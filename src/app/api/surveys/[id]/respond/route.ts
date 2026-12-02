@@ -50,13 +50,21 @@ export async function POST(
           error: `「${q.questionText}」は必須です`,
         });
       }
+      // この質問の選択肢以外のIDが送られてきたら無視する
+      const valid = q.options.some((o) => o.id === value);
+      if (q.required && !valid) {
+        return redirectWithMessage(request, `/surveys/${surveyId}`, {
+          error: `「${q.questionText}」は必須です`,
+        });
+      }
       answersToInsert.push({
         questionId: q.id,
         textAnswer: null,
-        optionIds: value ? [value] : [],
+        optionIds: valid ? [value] : [],
       });
     } else {
-      const values = formData.getAll(fieldName).map((v) => String(v)).filter(Boolean);
+      const optionIds = new Set(q.options.map((o) => o.id));
+      const values = [...new Set(formData.getAll(fieldName).map((v) => String(v)))].filter((v) => optionIds.has(v));
       if (q.required && values.length === 0) {
         return redirectWithMessage(request, `/surveys/${surveyId}`, {
           error: `「${q.questionText}」は必須です`,
@@ -66,31 +74,28 @@ export async function POST(
     }
   }
 
-  // 既存の回答があれば作り直す(再回答を許可)
-  const [existing] = await db
-    .select()
-    .from(surveyResponses)
-    .where(and(eq(surveyResponses.surveyId, surveyId), eq(surveyResponses.memberId, member.id)))
-    .limit(1);
-  if (existing) {
-    await db.delete(surveyResponses).where(eq(surveyResponses.id, existing.id));
-  }
+  // 既存の回答があれば作り直す（再回答を許可）。途中で失敗しても回答が消えないよう、まとめて保存する
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(surveyResponses)
+      .where(and(eq(surveyResponses.surveyId, surveyId), eq(surveyResponses.memberId, member.id)));
 
-  const responseId = newId();
-  await db.insert(surveyResponses).values({ id: responseId, surveyId, memberId: member.id });
+    const responseId = newId();
+    await tx.insert(surveyResponses).values({ id: responseId, surveyId, memberId: member.id });
 
-  for (const a of answersToInsert) {
-    const answerId = newId();
-    await db.insert(surveyAnswers).values({
-      id: answerId,
-      responseId,
-      questionId: a.questionId,
-      textAnswer: a.textAnswer,
-    });
-    for (const optionId of a.optionIds) {
-      await db.insert(surveyAnswerOptions).values({ id: newId(), answerId, optionId });
+    for (const a of answersToInsert) {
+      const answerId = newId();
+      await tx.insert(surveyAnswers).values({
+        id: answerId,
+        responseId,
+        questionId: a.questionId,
+        textAnswer: a.textAnswer,
+      });
+      if (a.optionIds.length > 0) {
+        await tx.insert(surveyAnswerOptions).values(a.optionIds.map((optionId) => ({ id: newId(), answerId, optionId })));
+      }
     }
-  }
+  });
 
   return redirectWithMessage(request, `/surveys/${surveyId}`, { ok: "回答を送信しました" });
 }

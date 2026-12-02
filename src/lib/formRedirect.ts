@@ -7,7 +7,8 @@ import { resolveAppUrl } from "@/lib/appUrl";
  */
 export function safeRedirectTarget(value: FormDataEntryValue | null, fallback: string) {
   if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
+  // "//evil.com" や "/\evil.com"（ブラウザは \ を / とみなす）で外部サイトへ飛ばされないようにする
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
   return value;
 }
 
