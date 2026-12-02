@@ -4,7 +4,7 @@ import { TERMS_TITLE } from "@/lib/terms";
 
 export const metadata = { title: TERMS_TITLE };
 
-/** 利用規約（ログインしていなくても読める） */
+/** 規約（ログインしているメンバーだけが読める。原本PDFも開ける） */
 export default function TermsPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-8">

@@ -73,7 +73,7 @@ export default async function ProfilePage({
       <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
         <Link href="/terms" className="flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-neutral-700">
           <span>
-            📄 利用規約
+            📄 部の規約
             {agreedAt && (
               <span className="ml-2 text-[11px] font-normal text-neutral-400">
                 {new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "medium" }).format(agreedAt)}に同意済み

@@ -48,5 +48,6 @@ export const config = {
     "/help/:path*",
     "/welcome/:path*",
     "/admin/:path*",
+    "/terms/:path*",
   ],
 };

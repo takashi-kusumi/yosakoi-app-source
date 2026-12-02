@@ -36,10 +36,10 @@ export default async function RequiredRegistrationPage({
           <h1 className="text-xl font-bold tracking-tight text-neutral-900">{member.displayName}さんへのお願い</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
             {needsBirthDate && needsTerms
-              ? "生年月日の登録と、利用規約への同意をお願いします。"
+              ? "生年月日の登録と、部の規約への同意をお願いします。"
               : needsBirthDate
                 ? "生年月日の登録をお願いします。"
-                : "利用規約の内容を確認し、同意をお願いします。"}
+                : "部の規約の内容を確認し、同意をお願いします。"}
           </p>
         </div>
 

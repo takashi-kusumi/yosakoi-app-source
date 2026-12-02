@@ -28,7 +28,7 @@
 
 ## 個人情報と利用規約
 - 生年月日は `member_private_info` に分けて保存している。表示・CSV出力は `canViewPersonalInfo()`（`src/lib/personalInfo.ts`）が true の管理者だけ。members の一覧クエリに生年月日を混ぜない
-- 利用規約の本文は `src/lib/terms.ts`。内容を変えて全員に同意し直してもらうときは `TERMS_VERSION` を新しい日付にする
+- 規約の本文は `src/lib/terms.ts`、原本PDFは `content/club-terms.pdf`（`/api/terms/pdf` でログイン中のメンバーだけに配信）。改定時は PDF・本文・`TERMS_VERSION` の3つをそろえて更新する（版が変わると全員に再同意を求める）
 
 ## やってはいけないこと
 - 本番の環境変数（DATABASE_URL、SESSION_SECRET、Google のクライアントシークレット、サービスアカウントの鍵など）を、コード・ログ・PR に書かない

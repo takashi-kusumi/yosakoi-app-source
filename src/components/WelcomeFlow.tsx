@@ -129,9 +129,9 @@ export function WelcomeFlow({ googleName, isAdmin }: { googleName: string; isAdm
       {/* ② 利用規約への同意 */}
       <div className={step === "terms" ? "space-y-4" : "hidden"}>
         <div className="text-center">
-          <h1 className="text-xl font-bold tracking-tight text-neutral-900">利用規約</h1>
+          <h1 className="text-xl font-bold tracking-tight text-neutral-900">部の規約</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-            部の活動とアプリの利用について、内容を確認してください。
+            部の規約・行動規範・会費の考え方を確認してください。原本はPDFでも確認できます。
           </p>
         </div>
         <TermsText scroll />
