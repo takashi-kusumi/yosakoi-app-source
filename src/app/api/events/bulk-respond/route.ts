@@ -6,6 +6,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { isEventOpen, MAX_RESPONSE_NOTE_LENGTH } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
+import { hasRoles, parseRoleValues } from "@/lib/roles";
 
 type Status = "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED";
 const VALID: Status[] = ["ATTENDING", "NOT_ATTENDING", "UNDECIDED"];
@@ -37,6 +38,20 @@ export async function POST(request: NextRequest) {
     .where(and(eq(responses.memberId, member.id), inArray(responses.eventId, ids)));
   const existingByEvent = new Map(existing.map((r) => [r.eventId, r]));
 
+  // よさこい祭りで「参加」にする場合は、役割の選択が必須（先にすべて確認してから保存する）
+  const roleByEvent = new Map<string, { role: string | null; roleOther: string | null }>();
+  for (const event of targetEvents) {
+    const answer = answers.get(event.id)!;
+    if (!hasRoles(event) || answer.status !== "ATTENDING" || !isEventOpen(event)) continue;
+    const parsed = parseRoleValues(formData.get(`role_${event.id}`), formData.get(`roleOther_${event.id}`));
+    if (parsed.error || !parsed.role?.role) {
+      return redirectWithMessage(request, "/events/answer", {
+        error: parsed.error ? `「${event.title}」: ${parsed.error}` : `「${event.title}」の役割を選んでください`,
+      });
+    }
+    roleByEvent.set(event.id, parsed.role);
+  }
+
   let saved = 0;
   let closed = 0;
   for (const event of targetEvents) {
@@ -46,8 +61,11 @@ export async function POST(request: NextRequest) {
       continue;
     }
     const prev = existingByEvent.get(event.id);
-    if (prev && prev.status === answer.status && (prev.note ?? "") === answer.note) continue;
+    const role = roleByEvent.get(event.id);
+    const roleSame = !role || (prev?.role === role.role && (prev?.roleOther ?? null) === role.roleOther);
+    if (prev && prev.status === answer.status && (prev.note ?? "") === answer.note && roleSame) continue;
     await saveResponse({
+      role,
       eventId: event.id,
       memberId: member.id,
       status: answer.status,

@@ -141,6 +141,7 @@ export default async function EventDetailPage({
           <p className="-mt-1 mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">⏰ 回答{deadline}</p>
         )}
         {open ? (
+          <>
           <RespondForm
             eventId={event.id}
             currentStatus={myAnswer?.response.status}
@@ -153,6 +154,16 @@ export default async function EventDetailPage({
             currentRole={myAnswer?.response.role}
             currentRoleOther={myAnswer?.response.roleOther}
           />
+          {myAnswer && (
+            <form action={`/api/events/${event.id}/respond`} method="POST" className="mt-2 text-right">
+              <input type="hidden" name="action" value="reset" />
+              <input type="hidden" name="redirectTo" value={selfPath} />
+              <button type="submit" className="text-xs font-semibold text-neutral-400 underline underline-offset-2">
+                回答を取り消す（未回答に戻す）
+              </button>
+            </form>
+          )}
+          </>
         ) : (
           <p className="text-sm text-neutral-500">
             回答の受付は終了しました

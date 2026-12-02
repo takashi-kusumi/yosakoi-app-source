@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { FESTIVAL_ROLES, MAX_ROLE_OTHER_LENGTH } from "@/lib/roles";
 
 type Status = "ATTENDING" | "UNDECIDED" | "NOT_ATTENDING";
 
@@ -15,6 +17,10 @@ export type BulkEventRow = {
   deadline: string | null;
   status: Status | null;
   note: string | null;
+  /** よさこい祭りなら、参加するときに役割も選ぶ */
+  hasRoles: boolean;
+  role: string | null;
+  roleOther: string | null;
 };
 
 const OPTIONS: { value: Status; label: string; active: string }[] = [
@@ -37,14 +43,23 @@ export function BulkAnswerForm({ rows }: { rows: BulkEventRow[] }) {
   const [openNotes, setOpenNotes] = useState<Record<string, boolean>>(
     Object.fromEntries(rows.map((r) => [r.id, !!r.note]))
   );
-
-  const changedCount = useMemo(
-    () =>
-      rows.filter(
-        (r) => statuses[r.id] && (statuses[r.id] !== r.status || (notes[r.id] ?? "") !== (r.note ?? ""))
-      ).length,
-    [rows, statuses, notes]
+  const [roles, setRoles] = useState<Record<string, string>>(Object.fromEntries(rows.map((r) => [r.id, r.role ?? ""])));
+  const [roleOthers, setRoleOthers] = useState<Record<string, string>>(
+    Object.fromEntries(rows.map((r) => [r.id, r.roleOther ?? ""]))
   );
+
+  const isChanged = (r: BulkEventRow) =>
+    !!statuses[r.id] &&
+    (statuses[r.id] !== r.status ||
+      (notes[r.id] ?? "") !== (r.note ?? "") ||
+      (r.hasRoles &&
+        statuses[r.id] === "ATTENDING" &&
+        ((roles[r.id] ?? "") !== (r.role ?? "") || (roleOthers[r.id] ?? "") !== (r.roleOther ?? ""))));
+  // よさこい祭りで「参加」を選んだのに役割が未選択のもの（保存できない）
+  const needsRole = (r: BulkEventRow) =>
+    r.hasRoles && statuses[r.id] === "ATTENDING" && (!roles[r.id] || (roles[r.id] === "OTHER" && !roleOthers[r.id]?.trim()));
+  const changedCount = useMemo(() => rows.filter(isChanged).length, [rows, statuses, notes, roles, roleOthers]); // eslint-disable-line react-hooks/exhaustive-deps
+  const missingRoleCount = rows.filter(needsRole).length;
   const unansweredCount = rows.filter((r) => !statuses[r.id]).length;
 
   function fillUnanswered(value: Status) {
@@ -75,7 +90,7 @@ export function BulkAnswerForm({ rows }: { rows: BulkEventRow[] }) {
 
       {rows.map((r) => {
         const current = statuses[r.id];
-        const changed = current && (current !== r.status || (notes[r.id] ?? "") !== (r.note ?? ""));
+        const changed = isChanged(r);
         return (
           <div
             key={r.id}
@@ -93,7 +108,18 @@ export function BulkAnswerForm({ rows }: { rows: BulkEventRow[] }) {
                     {r.typeLabel}
                   </span>
                 </p>
-                <p className="mt-0.5 truncate text-[15px] font-bold text-neutral-900">{r.title}</p>
+                <Link
+                  href={`/events/${r.id}`}
+                  onClick={(e) => {
+                    if (changedCount > 0 && !window.confirm("保存していない回答があります。保存せずに予定の詳細を開きますか？")) {
+                      e.preventDefault();
+                    }
+                  }}
+                  className="mt-0.5 flex min-w-0 items-center gap-1 text-[15px] font-bold text-neutral-900 underline-offset-2 active:underline"
+                >
+                  <span className="truncate">{r.title}</span>
+                  <span className="shrink-0 text-xs font-semibold text-orange-600">詳細 ›</span>
+                </Link>
                 {r.location && <p className="truncate text-xs text-neutral-400">📍 {r.location}</p>}
                 {r.deadline && !r.status && (
                   <p className="text-[11px] font-semibold text-amber-700">⏰ {r.deadline}</p>
@@ -127,6 +153,40 @@ export function BulkAnswerForm({ rows }: { rows: BulkEventRow[] }) {
               ))}
             </div>
 
+            {r.hasRoles && current === "ATTENDING" && (
+              <div className="mt-2 space-y-2">
+                <select
+                  name={`role_${r.id}`}
+                  value={roles[r.id] ?? ""}
+                  onChange={(e) => setRoles({ ...roles, [r.id]: e.target.value })}
+                  required
+                  aria-label={`${r.title}の役割`}
+                  className={`w-full rounded-xl border px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100 ${
+                    roles[r.id] ? "border-neutral-300 text-neutral-800" : "border-amber-300 bg-amber-50/50 text-neutral-500"
+                  }`}
+                >
+                  <option value="">役割を選んでください（必須）</option>
+                  {FESTIVAL_ROLES.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                {roles[r.id] === "OTHER" && (
+                  <input
+                    type="text"
+                    name={`roleOther_${r.id}`}
+                    required
+                    maxLength={MAX_ROLE_OTHER_LENGTH}
+                    value={roleOthers[r.id] ?? ""}
+                    onChange={(e) => setRoleOthers({ ...roleOthers, [r.id]: e.target.value })}
+                    placeholder="役割を入力（例: 衣装係）"
+                    className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                  />
+                )}
+              </div>
+            )}
+
             {openNotes[r.id] ? (
               <input
                 type="text"
@@ -157,10 +217,14 @@ export function BulkAnswerForm({ rows }: { rows: BulkEventRow[] }) {
         <div className="mx-auto max-w-2xl">
           <button
             type="submit"
-            disabled={changedCount === 0}
+            disabled={changedCount === 0 || missingRoleCount > 0}
             className="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white shadow-sm disabled:bg-neutral-300"
           >
-            {changedCount > 0 ? `${changedCount}件の回答をまとめて保存` : "回答を選んでください"}
+            {missingRoleCount > 0
+              ? `お祭りの役割を選んでください（${missingRoleCount}件）`
+              : changedCount > 0
+                ? `${changedCount}件の回答をまとめて保存`
+                : "回答を選んでください"}
           </button>
         </div>
       </div>

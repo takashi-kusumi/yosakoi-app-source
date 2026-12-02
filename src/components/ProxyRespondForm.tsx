@@ -86,6 +86,15 @@ export function ProxyRespondForm({
             不参加
           </button>
         </div>
+        <button
+          type="submit"
+          name="status"
+          value="RESET"
+          formNoValidate
+          className="w-full rounded-xl border border-neutral-200 bg-white py-2 text-xs font-semibold text-neutral-500"
+        >
+          選んだメンバーの回答を取り消す（未回答に戻す）
+        </button>
       </form>
     </section>
   );

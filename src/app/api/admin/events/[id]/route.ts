@@ -10,7 +10,7 @@ import { requireAdmin } from "@/lib/auth";
 import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { VALID_EVENT_TYPES as VALID_TYPES, MAX_RESPONSE_NOTE_LENGTH, parseJstDatetimeLocal, resolveEndDate, parseEventStart, parseEndDay } from "@/lib/labels";
-import { saveResponse } from "@/lib/responses";
+import { saveResponse, clearResponse } from "@/lib/responses";
 import { hasRoles, parseRoleForm } from "@/lib/roles";
 
 export async function POST(
@@ -111,7 +111,7 @@ export async function POST(
     const memberId = String(formData.get("memberId") || "");
     const status = formData.get("status");
     const note = String(formData.get("note") ?? "").trim().slice(0, MAX_RESPONSE_NOTE_LENGTH);
-    if (status !== "ATTENDING" && status !== "NOT_ATTENDING" && status !== "UNDECIDED") {
+    if (status !== "ATTENDING" && status !== "NOT_ATTENDING" && status !== "UNDECIDED" && status !== "RESET") {
       return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: "回答を選んでください" });
     }
     const [ev] = await db
@@ -131,6 +131,12 @@ export async function POST(
     const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
     if (!target || target.isGuest || !target.isActive) {
       return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: "メンバーを選んでください" });
+    }
+    if (status === "RESET") {
+      await clearResponse(eventId, memberId);
+      return redirectWithMessage(request, `/admin/events/${eventId}`, {
+        ok: `${target.displayName}さんの回答を取り消しました（未回答に戻しました）`,
+      });
     }
     const roleForm = hasRoles(ev) ? parseRoleForm(formData) : {};
     if (roleForm.error && status === "ATTENDING") {

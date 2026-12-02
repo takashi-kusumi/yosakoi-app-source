@@ -6,7 +6,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { MAX_RESPONSE_NOTE_LENGTH, isEventOpen } from "@/lib/labels";
-import { saveResponse } from "@/lib/responses";
+import { clearResponse, saveResponse } from "@/lib/responses";
 import { hasRoles, parseRoleForm } from "@/lib/roles";
 
 export async function POST(
@@ -20,6 +20,19 @@ export async function POST(
   }
 
   const formData = await request.formData();
+
+  // 回答の取り消し（未回答に戻す）。締切前だけできる
+  if (formData.get("action") === "reset") {
+    const back = safeRedirectTarget(formData.get("redirectTo"), `/events/${eventId}`);
+    const [ev] = await db.select().from(events).where(eq(events.id, eventId)).limit(1);
+    if (!ev) return redirectWithMessage(request, "/events", { error: "予定が見つかりません" });
+    if (!isEventOpen(ev)) {
+      return redirectWithMessage(request, back, { error: "この予定は回答受付を締め切っています" });
+    }
+    await clearResponse(eventId, member.id);
+    return redirectWithMessage(request, back, { ok: "回答を取り消しました（未回答に戻しました）" });
+  }
+
   // 片日参加: 「○/○(土)だけ参加」ボタン（days だけ送られる）か、日を選んで「選んだ日に参加」（partial=1）
   const selectedDays = formData.getAll("days").map(String);
   const partial = formData.get("partial") === "1" || (!formData.get("status") && selectedDays.length > 0);

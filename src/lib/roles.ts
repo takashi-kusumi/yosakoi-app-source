@@ -47,11 +47,19 @@ export function parseRoleForm(formData: FormData): {
   error?: string;
 } {
   if (!formData.has("role")) return {};
-  const v = String(formData.get("role") || "");
+  return parseRoleValues(formData.get("role"), formData.get("roleOther"));
+}
+
+/** 役割と「その他」の内容を検証する（まとめて回答では予定ごとに別の欄名で送られるため、値で受け取る版） */
+export function parseRoleValues(
+  roleValue: FormDataEntryValue | null,
+  otherValue: FormDataEntryValue | null
+): { role?: { role: string | null; roleOther: string | null }; error?: string } {
+  const v = String(roleValue || "");
   if (!v) return { role: { role: null, roleOther: null } };
   if (!isFestivalRole(v)) return { error: "役割が正しくありません" };
   if (v !== "OTHER") return { role: { role: v, roleOther: null } };
-  const other = String(formData.get("roleOther") || "").trim().slice(0, MAX_ROLE_OTHER_LENGTH);
+  const other = String(otherValue || "").trim().slice(0, MAX_ROLE_OTHER_LENGTH);
   if (!other) return { error: "「その他」の役割を入力してください" };
   return { role: { role: v, roleOther: other } };
 }

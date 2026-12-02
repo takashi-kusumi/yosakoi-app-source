@@ -83,6 +83,11 @@ export async function saveResponse(params: {
   }
 }
 
+/** 回答を取り消して「未回答」に戻す（メモ・参加日・役割・参加費の支払い記録もまとめて消える） */
+export async function clearResponse(eventId: string, memberId: string) {
+  await db.delete(responses).where(and(eq(responses.eventId, eventId), eq(responses.memberId, memberId)));
+}
+
 /**
  * 「直前の変更」の判定: 予定の前日0時（日本時間）以降、または回答締切の後に行われた変更。
  * 日時未定の予定では、締切後の変更だけを対象にする。

@@ -4,6 +4,7 @@ import { deadlineLabel, eventDateBlock, EVENT_TYPE_CHIP_CLASS, EVENT_TYPE_LABELS
 import { FlashMessage } from "@/components/FlashMessage";
 import { BulkAnswerForm, type BulkEventRow } from "@/components/BulkAnswerForm";
 import { BackLink, EmptyState, PageTitle } from "@/components/ui";
+import { hasRoles } from "@/lib/roles";
 
 export default async function BulkAnswerPage({
   searchParams,
@@ -28,6 +29,9 @@ export default async function BulkAnswerPage({
       deadline: deadlineLabel(event.responseDeadline),
       status: response?.status ?? null,
       note: response?.note ?? null,
+      hasRoles: hasRoles(event),
+      role: response?.status === "ATTENDING" ? (response.role ?? null) : null,
+      roleOther: response?.status === "ATTENDING" ? (response.roleOther ?? null) : null,
     };
   });
 
