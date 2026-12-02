@@ -4,6 +4,7 @@ import { getEventWithResponses } from "@/lib/queries";
 import { STATUS_LABEL, formatDateTime } from "@/lib/labels";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { attendDaysLabel, eventDayKeys } from "@/lib/multiday";
+import { hasRoles, roleLabel } from "@/lib/roles";
 
 function csvEscape(value: string): string {
   if (/[",\r\n]/.test(value)) {
@@ -36,8 +37,10 @@ export async function GET(
   // 複数日の予定（2日間のお祭りなど）は「参加日」の列も出す
   const dayKeys = eventDayKeys(detail.event);
   const multiDay = dayKeys.length > 1;
+  // よさこい祭りは「役割」の列も出す
+  const showRoles = hasRoles(detail.event);
   const rows: string[] = [
-    ["メンバー名", "メールアドレス", "区分", "回答", ...(multiDay ? ["参加日"] : []), "メモ", "回答日時", "代理入力"].join(","),
+    ["メンバー名", "メールアドレス", "区分", "回答", ...(multiDay ? ["参加日"] : []), ...(showRoles ? ["役割"] : []), "メモ", "回答日時", "代理入力"].join(","),
   ];
 
   const statusOrder: Record<string, number> = { ATTENDING: 0, UNDECIDED: 1, NOT_ATTENDING: 2 };
@@ -55,6 +58,7 @@ export async function GET(
         ...(multiDay
           ? [response.status === "ATTENDING" ? (attendDaysLabel(response.attendDays, dayKeys) ?? "全日") : ""]
           : []),
+        ...(showRoles ? [csvEscape(response.status === "ATTENDING" ? roleLabel(response.role, response.roleOther) : "")] : []),
         csvEscape(response.note ?? ""),
         csvEscape(formatDateTime(response.respondedAt)),
         response.proxyBy ? "代理入力" : "",
@@ -63,7 +67,7 @@ export async function GET(
   }
   for (const member of detail.unanswered) {
     rows.push(
-      [csvEscape(member.displayName), csvEscape(member.googleEmail ?? ""), "メンバー", "未回答", ...(multiDay ? [""] : []), "", "", ""].join(",")
+      [csvEscape(member.displayName), csvEscape(member.googleEmail ?? ""), "メンバー", "未回答", ...(multiDay ? [""] : []), ...(showRoles ? [""] : []), "", "", ""].join(",")
     );
   }
 

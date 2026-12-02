@@ -14,6 +14,7 @@ import { ShareTextCard } from "@/components/ShareTextCard";
 import { eventShareTemplates } from "@/lib/shareText";
 import { getAppUrl } from "@/lib/serverAppUrl";
 import { eventDayKeys, formatDayKey } from "@/lib/multiday";
+import { hasRoles } from "@/lib/roles";
 
 export default async function AdminEventDetailPage({
   params,
@@ -170,10 +171,11 @@ export default async function AdminEventDetailPage({
           redirectTo={selfPath}
           lastMinuteIds={lastMinuteIds}
           dayKeys={dayKeys}
+          showRoles={hasRoles(event)}
         />
       </section>
 
-      <ProxyRespondForm action={action} options={proxyOptions} days={dayKeys.map((k) => ({ key: k, label: formatDayKey(k) }))} />
+      <ProxyRespondForm action={action} options={proxyOptions} days={dayKeys.map((k) => ({ key: k, label: formatDayKey(k) }))} showRoles={hasRoles(event)} />
 
       <EventComments eventId={event.id} comments={comments} viewer={{ id: me.id, isAdmin: true }} redirectTo={selfPath} />
 

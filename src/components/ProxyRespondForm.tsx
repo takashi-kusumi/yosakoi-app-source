@@ -1,13 +1,18 @@
+import { RoleSelect } from "@/components/RoleSelect";
+
 /** 管理者がメンバーの代わりに回答を入力するフォーム（未回答の人を先頭に並べる） */
 export function ProxyRespondForm({
   action,
   options,
   days = [],
+  showRoles = false,
 }: {
   action: string;
   options: { id: string; displayName: string; currentLabel: string | null }[];
   /** 複数日の予定の各日（"YYYY-MM-DD" と表示名）。2日以上あるときだけ参加日を選べる */
   days?: { key: string; label: string }[];
+  /** よさこい祭りなら、役割も選べる */
+  showRoles?: boolean;
 }) {
   const unanswered = options.filter((o) => !o.currentLabel);
   const answered = options.filter((o) => o.currentLabel);
@@ -47,6 +52,7 @@ export function ProxyRespondForm({
             </optgroup>
           )}
         </select>
+        {showRoles && <RoleSelect label="役割（「参加」のとき）" />}
         {days.length > 1 && (
           <select
             name="proxyDays"

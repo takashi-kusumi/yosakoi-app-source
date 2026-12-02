@@ -11,6 +11,7 @@ import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { TypeChip, StatusBadge } from "@/components/EventCard";
 import { AttendanceList } from "@/components/AttendanceList";
 import { attendDaysLabel, eventDayKeys } from "@/lib/multiday";
+import { hasRoles, roleShortLabel } from "@/lib/roles";
 
 export default async function EventDetailPage({
   params,
@@ -35,6 +36,12 @@ export default async function EventDetailPage({
   const myAnswer = detail.answered.find((a) => a.member.id === member.id);
   // 複数日の予定（2日間のお祭りなど）の各日と、自分が片日参加ならその表示
   const dayKeys = eventDayKeys(event);
+  // よさこい祭りでは、参加するときの役割を選ぶ
+  const showRoles = hasRoles(event);
+  const myRole =
+    showRoles && myAnswer?.response.status === "ATTENDING"
+      ? (roleShortLabel(myAnswer.response.role, myAnswer.response.roleOther) ?? "役割未選択")
+      : null;
   const myPartial =
     myAnswer?.response.status === "ATTENDING" ? attendDaysLabel(myAnswer.response.attendDays, dayKeys) : null;
   const selfPath = `/events/${event.id}`;
@@ -125,6 +132,7 @@ export default async function EventDetailPage({
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-bold text-neutral-800">あなたの回答</h2>
           <span className="flex items-center gap-1.5">
+            {myRole && <span className="text-[11px] font-semibold text-orange-700">{myRole}</span>}
             {myPartial && <span className="text-[11px] font-semibold text-emerald-700">{myPartial}</span>}
             <StatusBadge status={myAnswer?.response.status} />
           </span>
@@ -141,6 +149,9 @@ export default async function EventDetailPage({
             variant="full"
             dayKeys={dayKeys}
             currentAttendDays={myAnswer?.response.attendDays}
+            showRoles={showRoles}
+            currentRole={myAnswer?.response.role}
+            currentRoleOther={myAnswer?.response.roleOther}
           />
         ) : (
           <p className="text-sm text-neutral-500">
@@ -164,6 +175,7 @@ export default async function EventDetailPage({
           viewer={{ id: member.id, isAdmin }}
           redirectTo={selfPath}
           dayKeys={dayKeys}
+          showRoles={showRoles}
         />
       </section>
 

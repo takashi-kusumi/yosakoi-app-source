@@ -13,6 +13,7 @@ type Status = "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED";
  * - note: undefined ならメモは変更しない（ホームのクイック回答など）
  * - proxyBy: 管理者が代理入力した場合はその管理者のID。本人の回答ならnull
  * - attendDays: 複数日の予定の参加日（null は全日参加）。undefined なら、参加のままのときは今の参加日を残す
+ * - role: よさこい祭りでの役割（{ role, roleOther }）。undefined なら、参加のままのときは今の役割を残す
  *   （ホームのクイック回答などで、片日参加の人が「参加」を押し直しても全日参加に変わらないように）
  */
 export async function saveResponse(params: {
@@ -23,8 +24,9 @@ export async function saveResponse(params: {
   changedBy: string;
   proxyBy: string | null;
   attendDays?: string | null;
+  role?: { role: string | null; roleOther: string | null };
 }) {
-  const { eventId, memberId, status, note, changedBy, proxyBy, attendDays } = params;
+  const { eventId, memberId, status, note, changedBy, proxyBy, attendDays, role } = params;
   const [existing] = await db
     .select()
     .from(responses)
@@ -41,10 +43,20 @@ export async function saveResponse(params: {
           ? existing.attendDays
           : null;
 
+  const keepRole = existing?.status === "ATTENDING";
+  const nextRole =
+    status !== "ATTENDING"
+      ? { role: null, roleOther: null }
+      : role !== undefined
+        ? role
+        : keepRole
+          ? { role: existing!.role, roleOther: existing!.roleOther }
+          : { role: null, roleOther: null };
+
   if (existing) {
     await db
       .update(responses)
-      .set({ status, attendDays: nextDays, respondedAt: new Date(), proxyBy, ...(note !== undefined ? { note } : {}) })
+      .set({ status, attendDays: nextDays, ...nextRole, respondedAt: new Date(), proxyBy, ...(note !== undefined ? { note } : {}) })
       .where(eq(responses.id, existing.id));
   } else {
     await db.insert(responses).values({
@@ -53,6 +65,7 @@ export async function saveResponse(params: {
       memberId,
       status,
       attendDays: nextDays,
+      ...nextRole,
       note: note ?? null,
       proxyBy,
     });

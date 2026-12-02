@@ -129,6 +129,9 @@ export const responses = pgTable(
     status: responseStatusEnum("status").notNull(),
     // 複数日の予定で片日だけ参加する場合の参加日（"YYYY-MM-DD" のカンマ区切り）。null は全日参加
     attendDays: text("attend_days"),
+    // よさこい祭りでの役割（src/lib/roles.ts の値）。その他を選んだ場合は role_other に記入内容。参加以外・未選択は null
+    role: text("role"),
+    roleOther: text("role_other"),
     // 回答に添えるひとことメモ（例: 「30分遅れます」「途中で抜けます」）
     note: text("note"),
     // 管理者が本人の代わりに入力した場合、その管理者のID（本人が回答し直すとnullに戻る）

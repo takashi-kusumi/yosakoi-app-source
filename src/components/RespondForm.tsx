@@ -1,4 +1,5 @@
 import { attendDaysLabel, formatDayKey, parseAttendDays } from "@/lib/multiday";
+import { RoleSelect } from "@/components/RoleSelect";
 
 type Status = "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED" | null | undefined;
 
@@ -35,6 +36,9 @@ export function RespondForm({
   variant = "compact",
   dayKeys = [],
   currentAttendDays,
+  showRoles = false,
+  currentRole,
+  currentRoleOther,
 }: {
   eventId: string;
   currentStatus: Status;
@@ -44,6 +48,10 @@ export function RespondForm({
   /** 複数日の予定の各日。2日以上なら、詳細画面で片日参加を選べる */
   dayKeys?: string[];
   currentAttendDays?: string | null;
+  /** よさこい祭りなら、詳細画面で参加するときの役割を選べる */
+  showRoles?: boolean;
+  currentRole?: string | null;
+  currentRoleOther?: string | null;
 }) {
   const multiDay = variant === "full" && dayKeys.length > 1;
   const partialLabel = currentStatus === "ATTENDING" ? attendDaysLabel(currentAttendDays, dayKeys) : null;
@@ -68,6 +76,9 @@ export function RespondForm({
             className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
           />
         </div>
+      )}
+      {variant === "full" && showRoles && (
+        <RoleSelect defaultRole={currentStatus === "ATTENDING" ? currentRole : null} defaultOther={currentRoleOther} />
       )}
       <div className="grid grid-cols-3 gap-2">
         {OPTIONS.map((opt) => (

@@ -89,7 +89,7 @@ public/tutorial/        使い方の画像
 - `member_private_info`: 生年月日（保険の加入手続き用）。ふだんの画面で読み込まれないよう別テーブル。閲覧できるのは本人と閲覧権限を持つ管理者だけ
 - `terms_agreements`: 利用規約への同意の記録（誰が・どの版に・いつ）
 - `events`: 予定（種類・日時・開始時刻の有無（`has_start_time`。false なら「時間未定」）・終了時刻・複数日の予定の最終日（`end_day`）・場所・参加費・回答締切・GoogleカレンダーのID）
-- `responses`: 予定ごとの回答（参加/未定/不参加・片日参加の日（`attend_days`。null は全日参加）・メモ・参加費の支払い・代理入力者）
+- `responses`: 予定ごとの回答（参加/未定/不参加・片日参加の日（`attend_days`。null は全日参加）・よさこい祭りでの役割（`role` / `role_other`）・メモ・参加費の支払い・代理入力者）
 - `response_changes`: 回答の変更履歴（直前の変更の表示に使う）
 - `event_comments`: 予定ごとの質問・コメント
 - `event_photos`: 予定ごとの写真（本体はR2、DBにはメタデータのみ）

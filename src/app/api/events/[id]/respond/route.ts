@@ -7,6 +7,7 @@ import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { MAX_RESPONSE_NOTE_LENGTH, isEventOpen } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
+import { hasRoles, parseRoleForm } from "@/lib/roles";
 
 export async function POST(
   request: NextRequest,
@@ -52,11 +53,18 @@ export async function POST(
     attendDays = null;
   }
 
+  // よさこい祭りでは、参加するときの役割も一緒に保存する
+  const roleForm = hasRoles(event) ? parseRoleForm(formData) : {};
+  if (roleForm.error && status === "ATTENDING") {
+    return redirectWithMessage(request, redirectTo, { error: roleForm.error });
+  }
+
   await saveResponse({
     eventId,
     memberId: member.id,
     status,
     attendDays,
+    role: roleForm.error ? undefined : roleForm.role,
     note: hasNote ? note || null : undefined,
     changedBy: member.id,
     proxyBy: null,

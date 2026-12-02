@@ -11,6 +11,7 @@ import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { VALID_EVENT_TYPES as VALID_TYPES, MAX_RESPONSE_NOTE_LENGTH, parseJstDatetimeLocal, resolveEndDate, parseEventStart, parseEndDay } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
+import { hasRoles, parseRoleForm } from "@/lib/roles";
 
 export async function POST(
   request: NextRequest,
@@ -114,7 +115,7 @@ export async function POST(
       return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: "回答を選んでください" });
     }
     const [ev] = await db
-      .select({ id: events.id, eventDate: events.eventDate, endDay: events.endDay })
+      .select({ id: events.id, type: events.type, eventDate: events.eventDate, endDay: events.endDay })
       .from(events)
       .where(eq(events.id, eventId))
       .limit(1);
@@ -131,6 +132,10 @@ export async function POST(
     if (!target || target.isGuest || !target.isActive) {
       return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: "メンバーを選んでください" });
     }
+    const roleForm = hasRoles(ev) ? parseRoleForm(formData) : {};
+    if (roleForm.error && status === "ATTENDING") {
+      return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: roleForm.error });
+    }
     await saveResponse({
       eventId,
       memberId,
@@ -139,6 +144,7 @@ export async function POST(
       changedBy: admin.id,
       proxyBy: admin.id,
       attendDays,
+      role: roleForm.error ? undefined : roleForm.role,
     });
     return redirectWithMessage(request, `/admin/events/${eventId}`, {
       ok: `${target.displayName}さんの回答を代理で入力しました`,

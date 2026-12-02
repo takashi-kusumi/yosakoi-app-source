@@ -1,6 +1,7 @@
 import { Avatar } from "@/components/Avatar";
 import { GuestActions } from "@/components/GuestActions";
 import { attendDaysLabel, attendsOn, formatDayKey } from "@/lib/multiday";
+import { FESTIVAL_ROLES, roleShortLabel } from "@/lib/roles";
 
 type Member = {
   id: string;
@@ -14,6 +15,8 @@ type Response = {
   note: string | null;
   proxyBy?: string | null;
   attendDays?: string | null;
+  role?: string | null;
+  roleOther?: string | null;
 };
 
 const GROUPS = [
@@ -32,6 +35,7 @@ export function AttendanceList({
   redirectTo,
   lastMinuteIds,
   dayKeys,
+  showRoles = false,
 }: {
   eventId: string;
   answered: { member: Member; response: Response }[];
@@ -43,6 +47,8 @@ export function AttendanceList({
   lastMinuteIds?: Set<string>;
   /** 複数日の予定の各日（"YYYY-MM-DD"）。2日以上なら、日ごとの参加人数と片日参加の表示を出す */
   dayKeys?: string[];
+  /** よさこい祭りなら、参加者の役割と役割ごとの人数を出す */
+  showRoles?: boolean;
 }) {
   const multiDay = (dayKeys?.length ?? 0) > 1;
   return (
@@ -56,6 +62,18 @@ export function AttendanceList({
               <span className={`h-2 w-2 rounded-full ${g.dot}`} />
               {g.label} {list.length}人
             </p>
+            {showRoles && g.key === "ATTENDING" && (
+              <p className="-mt-0.5 mb-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold text-orange-800">
+                {[...FESTIVAL_ROLES.filter((r) => r.value !== "OTHER"), { value: "OTHER", short: "その他" }, { value: "", short: "役割未選択" }]
+                  .map((r) => ({ ...r, n: list.filter((a) => (a.response.role ?? "") === r.value).length }))
+                  .filter((r) => r.n > 0)
+                  .map((r) => (
+                    <span key={r.value || "none"} className={`rounded-full px-2 py-0.5 ${r.value ? "bg-orange-50" : "bg-amber-100 text-amber-800"}`}>
+                      {r.short} {r.n}人
+                    </span>
+                  ))}
+              </p>
+            )}
             {multiDay && g.key === "ATTENDING" && (
               <p className="-mt-0.5 mb-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold text-emerald-800">
                 {dayKeys!.map((k) => (
@@ -78,6 +96,15 @@ export function AttendanceList({
                         {m.isGuest && (
                           <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
                             体験
+                          </span>
+                        )}
+                        {showRoles && response.status === "ATTENDING" && !m.isGuest && (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                              response.role ? "bg-orange-50 text-orange-700" : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {roleShortLabel(response.role, response.roleOther) ?? "役割未選択"}
                           </span>
                         )}
                         {multiDay && response.status === "ATTENDING" && attendDaysLabel(response.attendDays, dayKeys!) && (
