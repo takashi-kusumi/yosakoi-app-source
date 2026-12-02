@@ -1,3 +1,5 @@
+import { eventDayKeys, formatDayKey } from "@/lib/multiday";
+
 export const EVENT_TYPE_LABELS: Record<string, string> = {
   PRACTICE: "練習",
   FESTIVAL: "よさこい祭り",
@@ -83,11 +85,15 @@ export function formatTimeRange(
 export function formatEventDate(
   date: Date | string | null,
   end?: Date | string | null,
-  hasStartTime: boolean = true
+  hasStartTime: boolean = true,
+  endDay?: string | null
 ): string {
   if (!date) return "日時未定";
   const p = jstParts(typeof date === "string" ? new Date(date) : date);
-  return `${p.month}/${p.day}(${p.weekday}) ${formatTimeRange(date, end, hasStartTime)}`;
+  // 複数日の予定は「8/28(土)〜8/29(日) 9:00〜17:00」
+  const days = eventDayKeys({ eventDate: date, endDay });
+  const range = days.length > 1 ? `〜${formatDayKey(days[days.length - 1])}` : "";
+  return `${p.month}/${p.day}(${p.weekday})${range} ${formatTimeRange(date, end, hasStartTime)}`;
 }
 
 /**
@@ -103,6 +109,19 @@ export function parseEventStart(formData: FormData): { eventDate: Date | null; h
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { eventDate: null, hasStartTime: true };
   if (/^\d{2}:\d{2}$/.test(time)) return { eventDate: parseJstDatetimeLocal(`${day}T${time}`), hasStartTime: true };
   return { eventDate: parseJstDatetimeLocal(`${day}T00:00`), hasStartTime: false };
+}
+
+/**
+ * 予定フォームの「最終日」（複数日の予定のとき）を検証する。
+ * 開始日より後で、開始日を含めて7日以内のときだけ有効。それ以外（空・開始日以前・日時未定）は null。
+ */
+export function parseEndDay(formData: FormData, eventDate: Date | null): string | null {
+  const v = String(formData.get("endDay") || "").trim();
+  if (!eventDate || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const first = toDatetimeLocalValue(eventDate).slice(0, 10);
+  if (v <= first) return null;
+  const days = eventDayKeys({ eventDate, endDay: v });
+  return days[days.length - 1];
 }
 
 /** <input type="date"> の value 用に、JSTの "YYYY-MM-DD" を返す */

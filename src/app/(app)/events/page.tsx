@@ -7,6 +7,7 @@ import { FlashMessage } from "@/components/FlashMessage";
 import { MonthCalendar } from "@/components/CalendarView";
 import { EventCard } from "@/components/EventCard";
 import { EmptyState } from "@/components/ui";
+import { eventLastDayKey } from "@/lib/multiday";
 
 type Params = { view?: string; month?: string; type?: string; past?: boolean };
 
@@ -50,7 +51,7 @@ export default async function EventsPage({
   const typedRows = typeFilter ? allRows.filter((r) => r.event.type === typeFilter) : allRows;
 
   const todayKey = jstTodayKey();
-  const isPast = (r: (typeof typedRows)[number]) => !!r.event.eventDate && jstDateKey(r.event.eventDate) < todayKey;
+  const isPast = (r: (typeof typedRows)[number]) => !!r.event.eventDate && eventLastDayKey(r.event)! < todayKey;
   const byDate = (a: (typeof typedRows)[number], b: (typeof typedRows)[number]) =>
     (a.event.eventDate?.getTime() ?? Infinity) - (b.event.eventDate?.getTime() ?? Infinity);
 

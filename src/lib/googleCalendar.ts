@@ -70,6 +70,7 @@ type SyncableEvent = {
   title: string;
   eventDate: Date | null;
   hasStartTime: boolean;
+  endDay: string | null;
   endDate: Date | null;
   location: string | null;
   description: string | null;
@@ -80,6 +81,13 @@ type SyncableEvent = {
 /** JSTの "YYYY-MM-DD"（終日の予定用） */
 function jstDay(d: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
+/** "YYYY-MM-DD" の翌日（Googleカレンダーの終日予定の end は「最終日の翌日」を指定する） */
+function nextDay(key: string): string {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
 }
 
 function buildBody(event: SyncableEvent, appUrl: string) {
@@ -96,7 +104,10 @@ function buildBody(event: SyncableEvent, appUrl: string) {
     location: event.location ?? undefined,
     description: lines.join("\n\n"),
     // 開始時刻が未定の予定は「終日」の予定として登録する
-    ...(event.hasStartTime
+    // 複数日の予定（2日間のお祭りなど）は、初日〜最終日の「終日」の予定として登録する
+    ...(event.endDay && event.endDay > jstDay(start)
+      ? { start: { date: jstDay(start) }, end: { date: nextDay(event.endDay) } }
+      : event.hasStartTime
       ? {
           start: { dateTime: start.toISOString(), timeZone: "Asia/Tokyo" },
           end: { dateTime: end.toISOString(), timeZone: "Asia/Tokyo" },

@@ -17,9 +17,10 @@ import {
   eventComments,
 } from "@/db/schema";
 import { eq, and, asc, desc, inArray, gt, gte } from "drizzle-orm";
-import { jstTodayKey, jstDateKey } from "@/lib/calendar";
+import { jstTodayKey } from "@/lib/calendar";
 import { isEventOpen, isSurveyOpen } from "@/lib/labels";
 import { lastMinuteSince } from "@/lib/responses";
+import { eventLastDayKey } from "@/lib/multiday";
 
 /** 今後（今日以降・日時未定を含む）の募集中イベントと、本人の回答。日付の近い順 */
 export async function getUpcomingOpenEventsForMember(memberId: string) {
@@ -30,7 +31,7 @@ export async function getUpcomingOpenEventsForMember(memberId: string) {
     .orderBy(asc(events.eventDate));
   const todayKey = jstTodayKey();
   return rows.filter(
-    (r) => isEventOpen(r.event) && (!r.event.eventDate || jstDateKey(r.event.eventDate) >= todayKey)
+    (r) => isEventOpen(r.event) && (!r.event.eventDate || eventLastDayKey(r.event)! >= todayKey)
   );
 }
 

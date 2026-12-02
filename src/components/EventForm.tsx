@@ -18,6 +18,7 @@ export function EventForm({
     type?: string;
     title?: string;
     eventDay?: string;
+    endDay?: string;
     startTime?: string;
     endTime?: string;
     responseDeadlineLocal?: string;
@@ -68,6 +69,13 @@ export function EventForm({
       <div>
         <label className="mb-1 block text-xs font-semibold text-neutral-600">開始日</label>
         <ClearableInput type="date" name="eventDay" defaultValue={defaultValues?.eventDay ?? ""} clearLabel="クリア" className={inputClass} />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-semibold text-neutral-600">最終日（2日以上にまたがる場合のみ）</label>
+        <ClearableInput type="date" name="endDay" defaultValue={defaultValues?.endDay ?? ""} clearLabel="クリア" className={inputClass} />
+        <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
+          2日間のお祭りなどは最終日を入れてください（最大7日間）。「参加」は全日参加の扱いになり、片日だけ参加する人は予定の画面で参加する日を選べます。
+        </p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>

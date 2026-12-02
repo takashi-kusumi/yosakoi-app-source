@@ -1,6 +1,6 @@
 import { getCurrentMember } from "@/lib/auth";
 import { getUpcomingOpenEventsForMember } from "@/lib/queries";
-import { deadlineLabel, eventDateBlock, EVENT_TYPE_CHIP_CLASS, EVENT_TYPE_LABELS, formatTimeRange } from "@/lib/labels";
+import { deadlineLabel, eventDateBlock, EVENT_TYPE_CHIP_CLASS, EVENT_TYPE_LABELS, formatEventDate } from "@/lib/labels";
 import { FlashMessage } from "@/components/FlashMessage";
 import { BulkAnswerForm, type BulkEventRow } from "@/components/BulkAnswerForm";
 import { BackLink, EmptyState, PageTitle } from "@/components/ui";
@@ -22,7 +22,7 @@ export default async function BulkAnswerPage({
       title: event.title,
       typeLabel: EVENT_TYPE_LABELS[event.type] ?? event.type,
       typeChipClass: EVENT_TYPE_CHIP_CLASS[event.type] ?? "bg-neutral-100 text-neutral-600",
-      dateLabel: d ? `${d.month}/${d.day}(${d.weekday}) ${formatTimeRange(event.eventDate, event.endDate, event.hasStartTime)}` : "日時未定",
+      dateLabel: formatEventDate(event.eventDate, event.endDate, event.hasStartTime, event.endDay),
       weekday: d?.weekday ?? "",
       location: event.location,
       deadline: deadlineLabel(event.responseDeadline),

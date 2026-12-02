@@ -12,6 +12,7 @@ import {
   deadlineLabel,
 } from "@/lib/labels";
 import { RespondForm } from "@/components/RespondForm";
+import { eventDayKeys, formatDayKey } from "@/lib/multiday";
 
 export type EventCardData = {
   id: string;
@@ -20,6 +21,7 @@ export type EventCardData = {
   eventDate: Date | string | null;
   endDate?: Date | string | null;
   hasStartTime?: boolean;
+  endDay?: string | null;
   location: string | null;
   isOpen: boolean;
   responseDeadline?: Date | string | null;
@@ -74,6 +76,7 @@ export function EventCard({
   footer?: React.ReactNode;
 }) {
   const date = eventDateBlock(event.eventDate);
+  const days = eventDayKeys(event);
   const open = isEventOpen(event);
   const deadline = open && !status ? deadlineLabel(event.responseDeadline) : null;
   const link = href ?? `/events/${event.id}`;
@@ -116,6 +119,11 @@ export function EventCard({
             <div className="min-w-0">
               <div className="mb-1 flex flex-wrap items-center gap-1.5">
                 <TypeChip type={event.type} />
+                {days.length > 1 && (
+                  <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-700">
+                    {days.length}日間（〜{formatDayKey(days[days.length - 1])}）
+                  </span>
+                )}
                 {!open && (
                   <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-500">
                     締切

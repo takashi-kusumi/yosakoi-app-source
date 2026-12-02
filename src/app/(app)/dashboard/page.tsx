@@ -13,6 +13,7 @@ import { NoticeListItem } from "@/components/NoticeListItem";
 import { ListLinkCard } from "@/components/ui";
 import { jstDateKey, jstTodayKey, parseMonthParam } from "@/lib/calendar";
 import { deadlineLabel, formatEventDate, isSurveyOpen, STATUS_LABEL } from "@/lib/labels";
+import { eventLastDayKey } from "@/lib/multiday";
 
 function daysUntilLabel(date: Date): string {
   const diff = Math.round(
@@ -53,7 +54,7 @@ export default async function DashboardPage({
   const nextAttending = allRows
     .filter(
       (r) =>
-        r.response?.status === "ATTENDING" && r.event.eventDate && jstDateKey(r.event.eventDate) >= todayKey
+        r.response?.status === "ATTENDING" && r.event.eventDate && eventLastDayKey(r.event)! >= todayKey
     )
     .sort((a, b) => a.event.eventDate!.getTime() - b.event.eventDate!.getTime())[0];
   const pendingSurveys = surveyRows.filter((r) => !r.answered && isSurveyOpen(r.survey));
@@ -127,7 +128,7 @@ export default async function DashboardPage({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-orange-100">{formatEventDate(nextAttending.event.eventDate, nextAttending.event.endDate, nextAttending.event.hasStartTime)}</p>
+                <p className="text-xs font-semibold text-orange-100">{formatEventDate(nextAttending.event.eventDate, nextAttending.event.endDate, nextAttending.event.hasStartTime, nextAttending.event.endDay)}</p>
                 <p className="mt-1 truncate text-lg font-bold">{nextAttending.event.title}</p>
                 {nextAttending.event.location && (
                   <p className="mt-0.5 truncate text-xs text-orange-100">📍 {nextAttending.event.location}</p>

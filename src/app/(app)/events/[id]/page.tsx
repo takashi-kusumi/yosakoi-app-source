@@ -10,6 +10,7 @@ import { EventPhotoUpload } from "@/components/EventPhotoUpload";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { TypeChip, StatusBadge } from "@/components/EventCard";
 import { AttendanceList } from "@/components/AttendanceList";
+import { attendDaysLabel, eventDayKeys } from "@/lib/multiday";
 
 export default async function EventDetailPage({
   params,
@@ -32,6 +33,10 @@ export default async function EventDetailPage({
   const deadline = open ? deadlineLabel(event.responseDeadline) : null;
   const isAdmin = member.role === "ADMIN";
   const myAnswer = detail.answered.find((a) => a.member.id === member.id);
+  // 複数日の予定（2日間のお祭りなど）の各日と、自分が片日参加ならその表示
+  const dayKeys = eventDayKeys(event);
+  const myPartial =
+    myAnswer?.response.status === "ATTENDING" ? attendDaysLabel(myAnswer.response.attendDays, dayKeys) : null;
   const selfPath = `/events/${event.id}`;
   const attendingCount = detail.answered.filter((a) => a.response.status === "ATTENDING").length;
   const mapUrl = event.location
@@ -70,7 +75,7 @@ export default async function EventDetailPage({
         <dl className="mt-3 space-y-1.5 text-sm">
           <div className="flex gap-2">
             <dt className="w-5 shrink-0 text-center" aria-label="日時">🗓</dt>
-            <dd className="font-semibold text-neutral-800">{formatEventDate(event.eventDate, event.endDate, event.hasStartTime)}</dd>
+            <dd className="font-semibold text-neutral-800">{formatEventDate(event.eventDate, event.endDate, event.hasStartTime, event.endDay)}</dd>
           </div>
           {event.location && (
             <div className="flex gap-2">
@@ -119,7 +124,10 @@ export default async function EventDetailPage({
       <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-bold text-neutral-800">あなたの回答</h2>
-          <StatusBadge status={myAnswer?.response.status} />
+          <span className="flex items-center gap-1.5">
+            {myPartial && <span className="text-[11px] font-semibold text-emerald-700">{myPartial}</span>}
+            <StatusBadge status={myAnswer?.response.status} />
+          </span>
         </div>
         {deadline && (
           <p className="-mt-1 mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">⏰ 回答{deadline}</p>
@@ -131,6 +139,8 @@ export default async function EventDetailPage({
             currentNote={myAnswer?.response.note}
             redirectTo={selfPath}
             variant="full"
+            dayKeys={dayKeys}
+            currentAttendDays={myAnswer?.response.attendDays}
           />
         ) : (
           <p className="text-sm text-neutral-500">
@@ -153,6 +163,7 @@ export default async function EventDetailPage({
           nameById={detail.nameById}
           viewer={{ id: member.id, isAdmin }}
           redirectTo={selfPath}
+          dayKeys={dayKeys}
         />
       </section>
 

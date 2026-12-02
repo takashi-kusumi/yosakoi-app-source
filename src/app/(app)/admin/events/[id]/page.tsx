@@ -13,6 +13,7 @@ import { AttendanceList } from "@/components/AttendanceList";
 import { ShareTextCard } from "@/components/ShareTextCard";
 import { eventShareTemplates } from "@/lib/shareText";
 import { getAppUrl } from "@/lib/serverAppUrl";
+import { eventDayKeys, formatDayKey } from "@/lib/multiday";
 
 export default async function AdminEventDetailPage({
   params,
@@ -39,6 +40,7 @@ export default async function AdminEventDetailPage({
       .map((a) => ({ id: a.member.id, displayName: a.member.displayName, currentLabel: STATUS_SHORT[a.response.status] })),
   ];
   const selfPath = `/admin/events/${event.id}`;
+  const dayKeys = eventDayKeys(event);
   const action = `/api/admin/events/${event.id}`;
 
   const feeTargets = detail.answered.filter(
@@ -75,7 +77,7 @@ export default async function AdminEventDetailPage({
           </span>
         </div>
         <h1 className="mt-2 text-xl font-bold tracking-tight text-neutral-900">{event.title}</h1>
-        <p className="mt-1 text-sm text-neutral-600">🗓 {formatEventDate(event.eventDate, event.endDate, event.hasStartTime)}</p>
+        <p className="mt-1 text-sm text-neutral-600">🗓 {formatEventDate(event.eventDate, event.endDate, event.hasStartTime, event.endDay)}</p>
         {event.location && <p className="text-sm text-neutral-600">📍 {event.location}</p>}
         {event.responseDeadline && (
           <p className="text-sm text-neutral-600">⏰ 回答締切 {formatDateTime(event.responseDeadline)}</p>
@@ -167,10 +169,11 @@ export default async function AdminEventDetailPage({
           viewer={{ id: me.id, isAdmin: true }}
           redirectTo={selfPath}
           lastMinuteIds={lastMinuteIds}
+          dayKeys={dayKeys}
         />
       </section>
 
-      <ProxyRespondForm action={action} options={proxyOptions} />
+      <ProxyRespondForm action={action} options={proxyOptions} days={dayKeys.map((k) => ({ key: k, label: formatDayKey(k) }))} />
 
       <EventComments eventId={event.id} comments={comments} viewer={{ id: me.id, isAdmin: true }} redirectTo={selfPath} />
 

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { events } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getCurrentMember } from "@/lib/auth";
+import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { MAX_RESPONSE_NOTE_LENGTH, isEventOpen } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
@@ -18,7 +19,10 @@ export async function POST(
   }
 
   const formData = await request.formData();
-  const status = formData.get("status");
+  // 片日参加: 「○/○(土)だけ参加」ボタン（days だけ送られる）か、日を選んで「選んだ日に参加」（partial=1）
+  const selectedDays = formData.getAll("days").map(String);
+  const partial = formData.get("partial") === "1" || (!formData.get("status") && selectedDays.length > 0);
+  const status = partial ? "ATTENDING" : formData.get("status");
   const redirectTo = safeRedirectTarget(formData.get("redirectTo"), `/events/${eventId}`);
   // メモ欄の無いフォーム（ホームのクイック回答）から送られた場合は、既存のメモを消さずに残す
   const hasNote = formData.has("note");
@@ -37,10 +41,22 @@ export async function POST(
     return redirectWithMessage(request, redirectTo, { error: "この予定は回答受付を締め切っています" });
   }
 
+  let attendDays: string | null | undefined = undefined;
+  if (partial) {
+    attendDays = normalizeAttendDays(selectedDays, eventDayKeys(event));
+    if (attendDays === undefined) {
+      return redirectWithMessage(request, redirectTo, { error: "参加する日を選んでください" });
+    }
+  } else if (status === "ATTENDING" && formData.get("resetDays") === "1") {
+    // 予定の詳細の「参加」ボタンは全日参加
+    attendDays = null;
+  }
+
   await saveResponse({
     eventId,
     memberId: member.id,
     status,
+    attendDays,
     note: hasNote ? note || null : undefined,
     changedBy: member.id,
     proxyBy: null,

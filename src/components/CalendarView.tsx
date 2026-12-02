@@ -1,9 +1,17 @@
 import Link from "next/link";
-import { buildMonthCells, jstDateKey, addMonths, monthParam, WEEKDAY_LABELS } from "@/lib/calendar";
+import { buildMonthCells, addMonths, monthParam, WEEKDAY_LABELS } from "@/lib/calendar";
+import { eventDayKeys } from "@/lib/multiday";
 import { STATUS_DOT_CLASS, UNANSWERED_DOT_CLASS } from "@/lib/labels";
 
 export type CalendarRow = {
-  event: { id: string; type: string; title: string; eventDate: Date | string | null; isOpen: boolean };
+  event: {
+    id: string;
+    type: string;
+    title: string;
+    eventDate: Date | string | null;
+    endDay?: string | null;
+    isOpen: boolean;
+  };
   response: { status: string } | null;
 };
 
@@ -36,11 +44,12 @@ export function MonthCalendar({
 
   const byDay = new Map<string, CalendarRow[]>();
   for (const row of rows) {
-    if (!row.event.eventDate) continue;
-    const key = jstDateKey(new Date(row.event.eventDate));
-    const list = byDay.get(key) ?? [];
-    list.push(row);
-    byDay.set(key, list);
+    // 複数日の予定（2日間のお祭りなど）は、各日に表示する
+    for (const key of eventDayKeys(row.event)) {
+      const list = byDay.get(key) ?? [];
+      list.push(row);
+      byDay.set(key, list);
+    }
   }
 
   return (

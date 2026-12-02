@@ -2,9 +2,12 @@
 export function ProxyRespondForm({
   action,
   options,
+  days = [],
 }: {
   action: string;
   options: { id: string; displayName: string; currentLabel: string | null }[];
+  /** 複数日の予定の各日（"YYYY-MM-DD" と表示名）。2日以上あるときだけ参加日を選べる */
+  days?: { key: string; label: string }[];
 }) {
   const unanswered = options.filter((o) => !o.currentLabel);
   const answered = options.filter((o) => o.currentLabel);
@@ -44,6 +47,21 @@ export function ProxyRespondForm({
             </optgroup>
           )}
         </select>
+        {days.length > 1 && (
+          <select
+            name="proxyDays"
+            defaultValue="all"
+            aria-label="参加する日"
+            className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+          >
+            <option value="all">「参加」のとき: 全日参加</option>
+            {days.map((d) => (
+              <option key={d.key} value={d.key}>
+                「参加」のとき: {d.label}のみ参加
+              </option>
+            ))}
+          </select>
+        )}
         <input
           type="text"
           name="note"

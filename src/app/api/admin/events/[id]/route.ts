@@ -7,8 +7,9 @@ import { syncEventById } from "@/lib/eventSync";
 import { CALENDAR_ERROR_NOTE, removeEventFromCalendar } from "@/lib/googleCalendar";
 import { and, eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
+import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
-import { VALID_EVENT_TYPES as VALID_TYPES, MAX_RESPONSE_NOTE_LENGTH, parseJstDatetimeLocal, resolveEndDate, parseEventStart } from "@/lib/labels";
+import { VALID_EVENT_TYPES as VALID_TYPES, MAX_RESPONSE_NOTE_LENGTH, parseJstDatetimeLocal, resolveEndDate, parseEventStart, parseEndDay } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
 
 export async function POST(
@@ -61,6 +62,7 @@ export async function POST(
     }
 
     const { eventDate, hasStartTime } = parseEventStart(formData);
+    const endDay = parseEndDay(formData, eventDate);
     // 開始時刻が未定の予定には、終了時刻を付けない
     const endDate = hasStartTime ? resolveEndDate(eventDate, String(formData.get("endTime") || "")) : null;
     const responseDeadline = parseJstDatetimeLocal(String(formData.get("responseDeadline") || ""));
@@ -72,6 +74,7 @@ export async function POST(
         title,
         eventDate,
         hasStartTime,
+        endDay,
         endDate,
         responseDeadline,
         location: location || null,
@@ -110,10 +113,20 @@ export async function POST(
     if (status !== "ATTENDING" && status !== "NOT_ATTENDING" && status !== "UNDECIDED") {
       return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: "回答を選んでください" });
     }
-    const [ev] = await db.select({ id: events.id }).from(events).where(eq(events.id, eventId)).limit(1);
+    const [ev] = await db
+      .select({ id: events.id, eventDate: events.eventDate, endDay: events.endDay })
+      .from(events)
+      .where(eq(events.id, eventId))
+      .limit(1);
     if (!ev) {
       return redirectWithMessage(request, "/admin", { error: "予定が見つかりません" });
     }
+    // 複数日の予定では、参加する日も選べる（"all" は全日参加）
+    const proxyDays = String(formData.get("proxyDays") || "all");
+    const attendDays =
+      status === "ATTENDING" && proxyDays !== "all"
+        ? (normalizeAttendDays([proxyDays], eventDayKeys(ev)) ?? null)
+        : null;
     const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
     if (!target || target.isGuest || !target.isActive) {
       return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: "メンバーを選んでください" });
@@ -125,6 +138,7 @@ export async function POST(
       note: note || null,
       changedBy: admin.id,
       proxyBy: admin.id,
+      attendDays,
     });
     return redirectWithMessage(request, `/admin/events/${eventId}`, {
       ok: `${target.displayName}さんの回答を代理で入力しました`,

@@ -4,8 +4,10 @@ import { db } from "@/db";
 import { events, members, responses } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { resolveAppUrl } from "@/lib/appUrl";
-import { jstDateKey, jstTodayKey } from "@/lib/calendar";
+import { jstTodayKey } from "@/lib/calendar";
 import { VALID_EVENT_TYPES, formatTime } from "@/lib/labels";
+import { eventLastDayKey } from "@/lib/multiday";
+import { attendDaysLabel, eventDayKeys, formatDayKey } from "@/lib/multiday";
 
 /**
  * これからの予定をまとめた出欠一覧のCSV（管理者のみ）。
@@ -51,7 +53,7 @@ export async function GET(request: NextRequest) {
   // これからの予定（今日以降。日時未定の予定は最後）
   const todayKey = jstTodayKey();
   const upcoming = (await db.select().from(events).where(type ? eq(events.type, type) : undefined))
-    .filter((e) => !e.eventDate || jstDateKey(e.eventDate) >= todayKey)
+    .filter((e) => !e.eventDate || eventLastDayKey(e)! >= todayKey)
     .sort((a, b) => (a.eventDate?.getTime() ?? Infinity) - (b.eventDate?.getTime() ?? Infinity));
   const eventIds = upcoming.map((e) => e.id);
 
@@ -82,7 +84,15 @@ export async function GET(request: NextRequest) {
   const blank = ["", "", "", ""];
   const rows: string[][] = [
     ["Name", "Email", "最終更新日", "〇計", ...upcoming.map((e) => cell(e.title))],
-    [...blank, ...upcoming.map((e) => (e.eventDate ? eventDay(e.eventDate) : "日時未定"))],
+    [
+      ...blank,
+      ...upcoming.map((e) => {
+        if (!e.eventDate) return "日時未定";
+        // 複数日の予定は「2027/8/28~8/29」
+        const days = eventDayKeys(e);
+        return days.length > 1 ? `${eventDay(e.eventDate)}~${formatDayKey(days[days.length - 1]).replace(/\(.\)$/, "")}` : eventDay(e.eventDate);
+      }),
+    ],
     [
       ...blank,
       ...upcoming.map((e) =>
@@ -105,7 +115,9 @@ export async function GET(request: NextRequest) {
       }
       if (r.status === "ATTENDING") total++;
       if (!lastUpdated || r.respondedAt > lastUpdated) lastUpdated = r.respondedAt;
-      marks.push(MARK[r.status] ?? "");
+      // 片日参加は「〇8/28」のように参加日を添える
+      const partial = r.status === "ATTENDING" ? attendDaysLabel(r.attendDays, eventDayKeys(e)) : null;
+      marks.push(partial ? `〇${partial.replace(/\([^)]*\)/g, "").replace(/のみ$/, "")}` : (MARK[r.status] ?? ""));
     }
     rows.push([
       cell(m.isGuest ? `${m.displayName}（体験）` : m.displayName),

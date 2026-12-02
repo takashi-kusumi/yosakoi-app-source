@@ -97,6 +97,8 @@ export const events = pgTable(
     eventDate: timestamp("event_date", { withTimezone: true }),
     // 開始時刻が決まっているか。false のときは日付だけ決まっている予定（eventDate はその日のJST 0:00）で、「時間未定」と表示する
     hasStartTime: boolean("has_start_time").notNull().default(true),
+    // 複数日にまたがる予定（2日間のお祭りなど）の最終日 "YYYY-MM-DD"。1日だけの予定は null
+    endDay: date("end_day", { mode: "string" }),
     // 終了日時（任意）。開始日時と同じ日の終了時刻として入力する（開始より前の時刻なら翌日扱い）
     endDate: timestamp("end_date", { withTimezone: true }),
     location: text("location"),
@@ -125,6 +127,8 @@ export const responses = pgTable(
       .notNull()
       .references(() => members.id, { onDelete: "cascade" }),
     status: responseStatusEnum("status").notNull(),
+    // 複数日の予定で片日だけ参加する場合の参加日（"YYYY-MM-DD" のカンマ区切り）。null は全日参加
+    attendDays: text("attend_days"),
     // 回答に添えるひとことメモ（例: 「30分遅れます」「途中で抜けます」）
     note: text("note"),
     // 管理者が本人の代わりに入力した場合、その管理者のID（本人が回答し直すとnullに戻る）

@@ -7,7 +7,7 @@ import { redirectWithMessage } from "@/lib/formRedirect";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { syncEventById } from "@/lib/eventSync";
 import { CALENDAR_ERROR_NOTE } from "@/lib/googleCalendar";
-import { VALID_EVENT_TYPES as VALID_TYPES, parseJstDatetimeLocal, resolveEndDate, parseEventStart } from "@/lib/labels";
+import { VALID_EVENT_TYPES as VALID_TYPES, parseJstDatetimeLocal, resolveEndDate, parseEventStart, parseEndDay } from "@/lib/labels";
 
 export async function POST(request: NextRequest) {
   try {
@@ -37,6 +37,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { eventDate, hasStartTime } = parseEventStart(formData);
+  const endDay = parseEndDay(formData, eventDate);
   // 開始時刻が未定の予定には、終了時刻を付けない
   const endDate = hasStartTime ? resolveEndDate(eventDate, String(formData.get("endTime") || "")) : null;
   const responseDeadline = parseJstDatetimeLocal(String(formData.get("responseDeadline") || ""));
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
     title,
     eventDate,
     hasStartTime,
+    endDay,
     endDate,
     responseDeadline,
     location: location || null,

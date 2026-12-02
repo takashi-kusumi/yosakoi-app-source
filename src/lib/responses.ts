@@ -12,6 +12,8 @@ type Status = "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED";
  * 出欠の回答を保存し、回答が変わった場合は変更履歴に残す。
  * - note: undefined ならメモは変更しない（ホームのクイック回答など）
  * - proxyBy: 管理者が代理入力した場合はその管理者のID。本人の回答ならnull
+ * - attendDays: 複数日の予定の参加日（null は全日参加）。undefined なら、参加のままのときは今の参加日を残す
+ *   （ホームのクイック回答などで、片日参加の人が「参加」を押し直しても全日参加に変わらないように）
  */
 export async function saveResponse(params: {
   eventId: string;
@@ -20,18 +22,29 @@ export async function saveResponse(params: {
   note?: string | null;
   changedBy: string;
   proxyBy: string | null;
+  attendDays?: string | null;
 }) {
-  const { eventId, memberId, status, note, changedBy, proxyBy } = params;
+  const { eventId, memberId, status, note, changedBy, proxyBy, attendDays } = params;
   const [existing] = await db
     .select()
     .from(responses)
     .where(and(eq(responses.eventId, eventId), eq(responses.memberId, memberId)))
     .limit(1);
 
+  // 参加以外の回答では参加日を消す
+  const nextDays =
+    status !== "ATTENDING"
+      ? null
+      : attendDays !== undefined
+        ? attendDays
+        : existing?.status === "ATTENDING"
+          ? existing.attendDays
+          : null;
+
   if (existing) {
     await db
       .update(responses)
-      .set({ status, respondedAt: new Date(), proxyBy, ...(note !== undefined ? { note } : {}) })
+      .set({ status, attendDays: nextDays, respondedAt: new Date(), proxyBy, ...(note !== undefined ? { note } : {}) })
       .where(eq(responses.id, existing.id));
   } else {
     await db.insert(responses).values({
@@ -39,6 +52,7 @@ export async function saveResponse(params: {
       eventId,
       memberId,
       status,
+      attendDays: nextDays,
       note: note ?? null,
       proxyBy,
     });

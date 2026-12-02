@@ -29,6 +29,7 @@ type EventForShare = {
   eventDate: Date | null;
   endDate: Date | null;
   hasStartTime?: boolean;
+  endDay?: string | null;
   location: string | null;
   feeAmount: number | null;
   responseDeadline: Date | null;
@@ -36,7 +37,7 @@ type EventForShare = {
 
 function eventDetailLines(e: EventForShare): string[] {
   return [
-    `📅 ${formatEventDate(e.eventDate, e.endDate, e.hasStartTime !== false)}`,
+    `📅 ${formatEventDate(e.eventDate, e.endDate, e.hasStartTime !== false, e.endDay)}`,
     `🏷 ${e.title}（${EVENT_TYPE_LABELS[e.type] ?? "予定"}）`,
     e.location ? `📍 ${e.location}` : "",
     e.feeAmount != null ? `💴 参加費 ${e.feeAmount.toLocaleString()}円` : "",
@@ -134,7 +135,7 @@ export function noticeShareTemplates(
 /** これからの予定をまとめた一覧（例: 今月の練習予定の共有） */
 export function scheduleShareTemplate(rows: EventForShare[], opts: { appUrl: string }): ShareTemplate[] {
   const lines = rows.map(
-    (e) => `・${formatEventDate(e.eventDate, e.endDate, e.hasStartTime !== false)} ${e.title}${e.location ? `（${e.location}）` : ""}`
+    (e) => `・${formatEventDate(e.eventDate, e.endDate, e.hasStartTime !== false, e.endDay)} ${e.title}${e.location ? `（${e.location}）` : ""}`
   );
   const text = [
     "【これからの予定】",

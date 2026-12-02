@@ -1,3 +1,5 @@
+import { attendDaysLabel, formatDayKey, parseAttendDays } from "@/lib/multiday";
+
 type Status = "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED" | null | undefined;
 
 const OPTIONS = [
@@ -31,16 +33,26 @@ export function RespondForm({
   currentNote,
   redirectTo,
   variant = "compact",
+  dayKeys = [],
+  currentAttendDays,
 }: {
   eventId: string;
   currentStatus: Status;
   currentNote?: string | null;
   redirectTo: string;
   variant?: "compact" | "full";
+  /** 複数日の予定の各日。2日以上なら、詳細画面で片日参加を選べる */
+  dayKeys?: string[];
+  currentAttendDays?: string | null;
 }) {
+  const multiDay = variant === "full" && dayKeys.length > 1;
+  const partialLabel = currentStatus === "ATTENDING" ? attendDaysLabel(currentAttendDays, dayKeys) : null;
+  const chosen = parseAttendDays(currentAttendDays);
   return (
     <form action={`/api/events/${eventId}/respond`} method="POST" className="space-y-3">
       <input type="hidden" name="redirectTo" value={redirectTo} />
+      {/* 詳細画面の「参加」は全日参加（片日参加は下の「片日だけ参加する」から） */}
+      {multiDay && <input type="hidden" name="resetDays" value="1" />}
       {variant === "full" && (
         <div>
           <label htmlFor={`note-${eventId}`} className="mb-1 block text-xs font-semibold text-neutral-500">
@@ -64,15 +76,76 @@ export function RespondForm({
             type="submit"
             name="status"
             value={opt.value}
-            aria-pressed={currentStatus === opt.value}
+            aria-pressed={currentStatus === opt.value && !(opt.value === "ATTENDING" && partialLabel)}
             className={`rounded-xl border py-2.5 text-sm font-bold transition ${
-              currentStatus === opt.value ? opt.active : idle
+              currentStatus === opt.value && !(opt.value === "ATTENDING" && partialLabel) ? opt.active : idle
             }`}
           >
-            {opt.label}
+            {multiDay && opt.value === "ATTENDING" ? "全日参加" : opt.label}
           </button>
         ))}
       </div>
+      {multiDay && (
+        <details open={!!partialLabel} className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-neutral-700">
+            <span>
+              片日だけ参加する
+              {partialLabel && <span className="ml-2 text-xs font-semibold text-emerald-700">（{partialLabel}で回答中）</span>}
+            </span>
+            <span className="text-neutral-400">▾</span>
+          </summary>
+          <p className="mt-1.5 text-[11px] text-neutral-500">参加する日を選んでください。</p>
+          {dayKeys.length === 2 ? (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {dayKeys.map((k) => {
+                const active = partialLabel && chosen?.length === 1 && chosen[0] === k;
+                return (
+                  <button
+                    key={k}
+                    type="submit"
+                    name="days"
+                    value={k}
+                    aria-pressed={!!active}
+                    className={`rounded-xl border py-2.5 text-sm font-bold transition ${
+                      active ? "border-emerald-600 bg-emerald-600 text-white shadow-sm" : idle
+                    }`}
+                  >
+                    {formatDayKey(k)}だけ参加
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-2 space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {dayKeys.map((k) => (
+                  <label
+                    key={k}
+                    className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-neutral-700 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50"
+                  >
+                    <input
+                      type="checkbox"
+                      name="days"
+                      value={k}
+                      defaultChecked={!!partialLabel && !!chosen?.includes(k)}
+                      className="h-4 w-4 accent-emerald-600"
+                    />
+                    {formatDayKey(k)}
+                  </label>
+                ))}
+              </div>
+              <button
+                type="submit"
+                name="partial"
+                value="1"
+                className="w-full rounded-xl border border-emerald-600 bg-white py-2.5 text-sm font-bold text-emerald-700"
+              >
+                選んだ日に参加する
+              </button>
+            </div>
+          )}
+        </details>
+      )}
       {variant === "full" && currentStatus && (
         <p className="text-[11px] text-neutral-400">メモだけ変えたいときは、今の回答のボタンをもう一度押してください。</p>
       )}

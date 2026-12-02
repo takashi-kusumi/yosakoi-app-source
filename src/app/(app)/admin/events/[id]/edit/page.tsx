@@ -32,6 +32,7 @@ export default async function EditEventPage({
           type: event.type,
           title: event.title,
           eventDay: toDateInputValue(event.eventDate),
+          endDay: event.endDay ?? "",
           startTime: event.hasStartTime ? toTimeInputValue(event.eventDate) : "",
           endTime: toTimeInputValue(event.endDate),
           responseDeadlineLocal: toDatetimeLocalValue(event.responseDeadline),

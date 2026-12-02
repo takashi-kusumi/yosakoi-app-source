@@ -1,5 +1,6 @@
 import { Avatar } from "@/components/Avatar";
 import { GuestActions } from "@/components/GuestActions";
+import { attendDaysLabel, attendsOn, formatDayKey } from "@/lib/multiday";
 
 type Member = {
   id: string;
@@ -12,6 +13,7 @@ type Response = {
   status: "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED";
   note: string | null;
   proxyBy?: string | null;
+  attendDays?: string | null;
 };
 
 const GROUPS = [
@@ -29,6 +31,7 @@ export function AttendanceList({
   viewer,
   redirectTo,
   lastMinuteIds,
+  dayKeys,
 }: {
   eventId: string;
   answered: { member: Member; response: Response }[];
@@ -38,7 +41,10 @@ export function AttendanceList({
   redirectTo: string;
   /** 「直前の変更」があったメンバー（管理画面で目立たせる） */
   lastMinuteIds?: Set<string>;
+  /** 複数日の予定の各日（"YYYY-MM-DD"）。2日以上なら、日ごとの参加人数と片日参加の表示を出す */
+  dayKeys?: string[];
 }) {
+  const multiDay = (dayKeys?.length ?? 0) > 1;
   return (
     <div className="space-y-4">
       {GROUPS.map((g) => {
@@ -50,6 +56,15 @@ export function AttendanceList({
               <span className={`h-2 w-2 rounded-full ${g.dot}`} />
               {g.label} {list.length}人
             </p>
+            {multiDay && g.key === "ATTENDING" && (
+              <p className="-mt-0.5 mb-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold text-emerald-800">
+                {dayKeys!.map((k) => (
+                  <span key={k} className="rounded-full bg-emerald-50 px-2 py-0.5">
+                    {formatDayKey(k)} {list.filter((a) => attendsOn(a.response.attendDays, k)).length}人
+                  </span>
+                ))}
+              </p>
+            )}
             <ul className="divide-y divide-neutral-100">
               {list.map(({ member: m, response }) => {
                 const canEditGuest = m.isGuest && (viewer.isAdmin || m.guestAddedBy === viewer.id);
@@ -63,6 +78,11 @@ export function AttendanceList({
                         {m.isGuest && (
                           <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
                             体験
+                          </span>
+                        )}
+                        {multiDay && response.status === "ATTENDING" && attendDaysLabel(response.attendDays, dayKeys!) && (
+                          <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                            {attendDaysLabel(response.attendDays, dayKeys!)}
                           </span>
                         )}
                         {response.proxyBy && (

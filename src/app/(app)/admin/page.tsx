@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getEventsWithCounts, getLastMinuteChangeCounts } from "@/lib/queries";
-import { jstDateKey, jstTodayKey } from "@/lib/calendar";
+import { jstTodayKey } from "@/lib/calendar";
 import { isCalendarSyncConfigured } from "@/lib/googleCalendar";
 import { FlashMessage } from "@/components/FlashMessage";
 import { EventCard } from "@/components/EventCard";
@@ -9,6 +9,7 @@ import { ShareTextCard } from "@/components/ShareTextCard";
 import { scheduleShareTemplate } from "@/lib/shareText";
 import { getAppUrl } from "@/lib/serverAppUrl";
 import { EVENT_TYPE_OPTIONS } from "@/lib/labels";
+import { eventLastDayKey } from "@/lib/multiday";
 
 const tile = "flex flex-col gap-1 rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm active:scale-[0.99]";
 
@@ -24,14 +25,14 @@ export default async function AdminPage({
   const calendarOn = isCalendarSyncConfigured();
 
   const upcoming = rows
-    .filter((r) => !r.event.eventDate || jstDateKey(r.event.eventDate) >= todayKey)
+    .filter((r) => !r.event.eventDate || eventLastDayKey(r.event)! >= todayKey)
     .sort((a, b) => (a.event.eventDate?.getTime() ?? Infinity) - (b.event.eventDate?.getTime() ?? Infinity));
   const scheduleTemplates = scheduleShareTemplate(
     upcoming.filter((r) => r.event.eventDate).slice(0, 15).map((r) => r.event),
     { appUrl: await getAppUrl() }
   );
   const lastMinuteCounts = await getLastMinuteChangeCounts(upcoming.map((r) => r.event));
-  const pastRows = rows.filter((r) => r.event.eventDate && jstDateKey(r.event.eventDate) < todayKey);
+  const pastRows = rows.filter((r) => r.event.eventDate && eventLastDayKey(r.event)! < todayKey);
 
   const renderRow = ({ event, counts, activeMemberCount }: (typeof rows)[number], muted = false) => (
     <EventCard
