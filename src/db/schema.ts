@@ -170,7 +170,7 @@ export const responseChanges = pgTable(
   (table) => [index("response_changes_event_idx").on(table.eventId, table.changedAt)]
 );
 
-// 予定ごとのコメント
+// 予定ごとのコメント（コメント機能は廃止。過去のデータを消さないためテーブルだけ残している）
 export const eventComments = pgTable(
   "event_comments",
   {

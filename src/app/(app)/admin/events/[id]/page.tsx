@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
-import { getEventWithResponses, getLastMinuteChanges, getEventComments } from "@/lib/queries";
+import { getEventWithResponses, getLastMinuteChanges } from "@/lib/queries";
 import { formatEventDate, isEventOpen, formatDateTime, STATUS_SHORT } from "@/lib/labels";
 import { LastMinuteChanges } from "@/components/LastMinuteChanges";
 import { ProxyRespondForm } from "@/components/ProxyRespondForm";
-import { EventComments } from "@/components/EventComments";
 import { FlashMessage } from "@/components/FlashMessage";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { TypeChip } from "@/components/EventCard";
@@ -32,7 +31,7 @@ export default async function AdminEventDetailPage({
   if (!detail) notFound();
   const { event } = detail;
   const open = isEventOpen(event);
-  const [lastMinute, comments] = await Promise.all([getLastMinuteChanges(event), getEventComments(event.id)]);
+  const lastMinute = await getLastMinuteChanges(event);
   const lastMinuteIds = new Set(lastMinute.map((c) => c.change.memberId));
   const proxyOptions = [
     ...detail.unanswered.map((m) => ({ id: m.id, displayName: m.displayName, currentLabel: null })),
@@ -176,8 +175,6 @@ export default async function AdminEventDetailPage({
       </section>
 
       <ProxyRespondForm action={action} options={proxyOptions} days={dayKeys.map((k) => ({ key: k, label: formatDayKey(k) }))} showRoles={hasRoles(event)} />
-
-      <EventComments eventId={event.id} comments={comments} viewer={{ id: me.id, isAdmin: true }} redirectTo={selfPath} />
 
       <form action={action} method="POST">
         <input type="hidden" name="action" value="delete" />

@@ -14,7 +14,6 @@ import {
   surveyAnswers,
   surveyAnswerOptions,
   responseChanges,
-  eventComments,
 } from "@/db/schema";
 import { eq, and, asc, desc, inArray, gt, gte } from "drizzle-orm";
 import { jstTodayKey } from "@/lib/calendar";
@@ -455,16 +454,3 @@ export async function getLastMinuteChangeCounts(eventRows: { id: string; eventDa
   return counts;
 }
 
-export async function getEventComments(eventId: string) {
-  return db
-    .select({
-      comment: eventComments,
-      memberName: members.displayName,
-      pictureUrl: members.pictureUrl,
-      role: members.role,
-    })
-    .from(eventComments)
-    .innerJoin(members, eq(members.id, eventComments.memberId))
-    .where(eq(eventComments.eventId, eventId))
-    .orderBy(asc(eventComments.createdAt));
-}

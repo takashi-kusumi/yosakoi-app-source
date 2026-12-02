@@ -1,5 +1,6 @@
 import { attendDaysLabel, formatDayKey, parseAttendDays } from "@/lib/multiday";
 import { RoleSelect } from "@/components/RoleSelect";
+import { MemoInput } from "@/components/MemoInput";
 
 type Status = "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED" | null | undefined;
 
@@ -56,27 +57,19 @@ export function RespondForm({
   const multiDay = variant === "full" && dayKeys.length > 1;
   const partialLabel = currentStatus === "ATTENDING" ? attendDaysLabel(currentAttendDays, dayKeys) : null;
   const chosen = parseAttendDays(currentAttendDays);
+  // メモ欄で Enter（完了）を押したときに、今の回答のまま保存するためのボタン
+  const saveSelector = !currentStatus
+    ? null
+    : partialLabel
+      ? dayKeys.length === 2 && chosen?.length === 1
+        ? `button[name="days"][value="${chosen[0]}"]`
+        : 'button[name="partial"]'
+      : `button[name="status"][value="${currentStatus}"]`;
   return (
     <form action={`/api/events/${eventId}/respond`} method="POST" className="space-y-3">
       <input type="hidden" name="redirectTo" value={redirectTo} />
       {/* 詳細画面の「参加」は全日参加（片日参加は下の「片日だけ参加する」から） */}
       {multiDay && <input type="hidden" name="resetDays" value="1" />}
-      {variant === "full" && (
-        <div>
-          <label htmlFor={`note-${eventId}`} className="mb-1 block text-xs font-semibold text-neutral-500">
-            メモ（任意）
-          </label>
-          <input
-            id={`note-${eventId}`}
-            type="text"
-            name="note"
-            maxLength={100}
-            defaultValue={currentNote ?? ""}
-            placeholder="例: 30分遅れます / 途中で抜けます"
-            className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-          />
-        </div>
-      )}
       {variant === "full" && showRoles && (
         <RoleSelect
           defaultRole={currentStatus === "ATTENDING" ? currentRole : null}
@@ -167,8 +160,21 @@ export function RespondForm({
           )}
         </details>
       )}
-      {variant === "full" && currentStatus && (
-        <p className="text-[11px] text-neutral-400">メモだけ変えたいときは、今の回答のボタンをもう一度押してください。</p>
+      {/* メモは回答ボタンの下に置く（入力してから回答ボタンを押すと一緒に保存される） */}
+      {variant === "full" && (
+        <div>
+          <label htmlFor={`note-${eventId}`} className="mb-1 block text-xs font-semibold text-neutral-500">
+            メモ（任意）
+          </label>
+          <MemoInput id={`note-${eventId}`} defaultValue={currentNote ?? ""} saveSelector={saveSelector} />
+        </div>
+      )}
+      {variant === "full" && (
+        <p className="text-[11px] text-neutral-400">
+          {currentStatus
+            ? "メモを書いたら、キーボードの「完了」か、今の回答のボタンをもう一度押すと保存されます。"
+            : "メモを付けるときは、先にメモを書いてから回答のボタンを押してください。"}
+        </p>
       )}
     </form>
   );
