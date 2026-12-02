@@ -83,6 +83,16 @@ export async function saveResponse(params: {
   }
 }
 
+/** 参加と回答していて役割を選んである場合、その役割（なければ null） */
+export async function currentRoleOf(eventId: string, memberId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ status: responses.status, role: responses.role })
+    .from(responses)
+    .where(and(eq(responses.eventId, eventId), eq(responses.memberId, memberId)))
+    .limit(1);
+  return row?.status === "ATTENDING" ? row.role : null;
+}
+
 /** 回答を取り消して「未回答」に戻す（メモ・参加日・役割・参加費の支払い記録もまとめて消える） */
 export async function clearResponse(eventId: string, memberId: string) {
   await db.delete(responses).where(and(eq(responses.eventId, eventId), eq(responses.memberId, memberId)));

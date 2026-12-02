@@ -52,7 +52,7 @@ export function ProxyRespondForm({
             </optgroup>
           )}
         </select>
-        {showRoles && <RoleSelect label="役割（「参加」のとき）" />}
+        {showRoles && <RoleSelect label="役割（「参加」のときは必須）" required />}
         {days.length > 1 && (
           <select
             name="proxyDays"
@@ -79,10 +79,10 @@ export function ProxyRespondForm({
           <button type="submit" name="status" value="ATTENDING" className="rounded-xl border border-emerald-600 bg-emerald-600 py-2.5 text-sm font-bold text-white">
             参加
           </button>
-          <button type="submit" name="status" value="UNDECIDED" className="rounded-xl border border-sky-600 bg-sky-600 py-2.5 text-sm font-bold text-white">
+          <button type="submit" name="status" value="UNDECIDED" formNoValidate className="rounded-xl border border-sky-600 bg-sky-600 py-2.5 text-sm font-bold text-white">
             未定
           </button>
-          <button type="submit" name="status" value="NOT_ATTENDING" className="rounded-xl border border-neutral-600 bg-neutral-600 py-2.5 text-sm font-bold text-white">
+          <button type="submit" name="status" value="NOT_ATTENDING" formNoValidate className="rounded-xl border border-neutral-600 bg-neutral-600 py-2.5 text-sm font-bold text-white">
             不参加
           </button>
         </div>

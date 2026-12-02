@@ -78,7 +78,11 @@ export function RespondForm({
         </div>
       )}
       {variant === "full" && showRoles && (
-        <RoleSelect defaultRole={currentStatus === "ATTENDING" ? currentRole : null} defaultOther={currentRoleOther} />
+        <RoleSelect
+          defaultRole={currentStatus === "ATTENDING" ? currentRole : null}
+          defaultOther={currentRoleOther}
+          required
+        />
       )}
       <div className="grid grid-cols-3 gap-2">
         {OPTIONS.map((opt) => (
@@ -87,6 +91,8 @@ export function RespondForm({
             type="submit"
             name="status"
             value={opt.value}
+            // お祭りでは役割を選ばないと「参加」を押せない（未定・不参加は役割なしで押せる）
+            formNoValidate={opt.value !== "ATTENDING"}
             aria-pressed={currentStatus === opt.value && !(opt.value === "ATTENDING" && partialLabel)}
             className={`rounded-xl border py-2.5 text-sm font-bold transition ${
               currentStatus === opt.value && !(opt.value === "ATTENDING" && partialLabel) ? opt.active : idle

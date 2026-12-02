@@ -6,7 +6,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { MAX_RESPONSE_NOTE_LENGTH, isEventOpen } from "@/lib/labels";
-import { clearResponse, saveResponse } from "@/lib/responses";
+import { clearResponse, currentRoleOf, saveResponse } from "@/lib/responses";
 import { hasRoles, parseRoleForm } from "@/lib/roles";
 
 export async function POST(
@@ -67,9 +67,14 @@ export async function POST(
   }
 
   // よさこい祭りでは、参加するときの役割も一緒に保存する
+  // お祭りで「参加」にする場合、役割は必須（フォームで選ぶか、すでに選んである役割を引き継ぐ）
   const roleForm = hasRoles(event) ? parseRoleForm(formData) : {};
-  if (roleForm.error && status === "ATTENDING") {
-    return redirectWithMessage(request, redirectTo, { error: roleForm.error });
+  if (hasRoles(event) && status === "ATTENDING") {
+    if (roleForm.error) return redirectWithMessage(request, redirectTo, { error: roleForm.error });
+    const keepsRole = roleForm.role === undefined && (await currentRoleOf(eventId, member.id));
+    if (!roleForm.role?.role && !keepsRole) {
+      return redirectWithMessage(request, redirectTo, { error: "お祭りに参加する場合は、役割を選んでください" });
+    }
   }
 
   await saveResponse({
