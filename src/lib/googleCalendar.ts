@@ -151,8 +151,10 @@ export async function syncEventToCalendar(event: SyncableEvent, appUrl: string):
     const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
     if (event.googleCalendarEventId) {
+      // PATCH（部分更新）だと、時刻ありの予定を「終日」に変えたときに、カレンダー側に残った時刻と
+      // 新しい日付が混ざって 400 エラーになる。PUT（全体を置き換え）で更新する
       const res = await fetch(calendarEventsUrl(event.googleCalendarEventId), {
-        method: "PATCH",
+        method: "PUT",
         headers,
         body,
         cache: "no-store",
@@ -207,3 +209,8 @@ export function explainCalendarError(message: string): string {
 
 /** 予定の作成・更新後に呼ぶ: カレンダーへ反映し、IDをDBに保存する。失敗時はメッセージの補足文を返す */
 export const CALENDAR_ERROR_NOTE = "（Googleカレンダーへの反映に失敗しました。管理画面の「カレンダーに再反映」をお試しください）";
+
+/** 1件の予定の反映に失敗したときの補足文（原因の推測も付ける） */
+export function calendarErrorNote(message: string): string {
+  return `（Googleカレンダーへの反映に失敗しました。${explainCalendarError(message)}）`;
+}

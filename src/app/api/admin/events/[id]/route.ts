@@ -4,7 +4,7 @@ import { events, responses, eventPhotos, members } from "@/db/schema";
 import { deleteObject } from "@/lib/storage";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { syncEventById } from "@/lib/eventSync";
-import { CALENDAR_ERROR_NOTE, removeEventFromCalendar } from "@/lib/googleCalendar";
+import { calendarErrorNote, removeEventFromCalendar } from "@/lib/googleCalendar";
 import { and, eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
@@ -87,7 +87,7 @@ export async function POST(
 
     const sync = await syncEventById(eventId, resolveAppUrl(request.nextUrl.origin));
     return redirectWithMessage(request, `/admin/events/${eventId}`, {
-      ok: `更新しました${sync.status === "error" ? CALENDAR_ERROR_NOTE : ""}`,
+      ok: `更新しました${sync.status === "error" ? calendarErrorNote(sync.message) : ""}`,
     });
   } else if (action === "toggleFeePaid") {
     const memberId = String(formData.get("memberId") || "");

@@ -6,7 +6,7 @@ import { newId } from "@/lib/id";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { syncEventById } from "@/lib/eventSync";
-import { CALENDAR_ERROR_NOTE } from "@/lib/googleCalendar";
+import { calendarErrorNote } from "@/lib/googleCalendar";
 import { VALID_EVENT_TYPES as VALID_TYPES, parseJstDatetimeLocal, resolveEndDate, parseEventStart, parseEndDay } from "@/lib/labels";
 
 export async function POST(request: NextRequest) {
@@ -59,6 +59,6 @@ export async function POST(request: NextRequest) {
 
   const sync = await syncEventById(id, resolveAppUrl(request.nextUrl.origin));
   return redirectWithMessage(request, `/admin/events/${id}`, {
-    ok: `予定を作成しました${sync.status === "error" ? CALENDAR_ERROR_NOTE : ""}`,
+    ok: `予定を作成しました${sync.status === "error" ? calendarErrorNote(sync.message) : ""}`,
   });
 }
