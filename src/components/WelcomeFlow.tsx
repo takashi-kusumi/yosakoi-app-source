@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { TutorialSlides } from "@/components/TutorialSlides";
-import { MEMBER_SLIDES, ADMIN_SLIDE } from "@/lib/tutorial";
+import { WELCOME_MEMBER_SLIDES, WELCOME_ADMIN_SLIDE } from "@/lib/tutorial";
 import { AppLogo } from "@/components/AppLogo";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { TermsCheckbox, TermsText } from "@/components/TermsText";
@@ -27,7 +27,7 @@ export function WelcomeFlow({ googleName, isAdmin }: { googleName: string; isAdm
   // 姓と名を別々に入力してもらい、「姓 名」の形で保存する（保険の手続きで本名のフルネームが必要なため）
   const trimmed = `${clean(lastName)} ${clean(firstName)}`.trim();
   const nameValid = clean(lastName).length >= 1 && clean(firstName).length >= 1 && trimmed.length <= 30;
-  const slides = isAdmin ? [...MEMBER_SLIDES, ADMIN_SLIDE] : MEMBER_SLIDES;
+  const slides = isAdmin ? [...WELCOME_MEMBER_SLIDES, WELCOME_ADMIN_SLIDE] : WELCOME_MEMBER_SLIDES;
 
   const goToTerms = () => {
     const form = formRef.current;

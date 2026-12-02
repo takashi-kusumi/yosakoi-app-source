@@ -1,20 +1,19 @@
 import { getCurrentMember } from "@/lib/auth";
-import { TutorialSlides } from "@/components/TutorialSlides";
-import { MEMBER_SLIDES, ADMIN_SLIDE } from "@/lib/tutorial";
+import { TutorialGuide } from "@/components/TutorialGuide";
+import { MEMBER_GUIDE, ADMIN_GUIDE } from "@/lib/tutorial";
 import { BackLink, Card, PageTitle } from "@/components/ui";
 
 export default async function HelpPage() {
   const member = await getCurrentMember();
   if (!member) return null;
-  const slides = member.role === "ADMIN" ? [...MEMBER_SLIDES, ADMIN_SLIDE] : MEMBER_SLIDES;
+  const isAdmin = member.role === "ADMIN";
 
   return (
     <div className="space-y-4">
       <BackLink href="/me" label="プロフィール" />
       <PageTitle>使い方</PageTitle>
-      <Card>
-        <TutorialSlides slides={slides} />
-      </Card>
+      <TutorialGuide title={isAdmin ? "メンバー向け" : undefined} slides={MEMBER_GUIDE} />
+      {isAdmin && <TutorialGuide title="管理者向け" slides={ADMIN_GUIDE} startAt={MEMBER_GUIDE.length + 1} />}
       <Card>
         <h2 className="mb-2 text-sm font-bold text-neutral-800">よくある質問</h2>
         <dl className="space-y-3 text-sm">

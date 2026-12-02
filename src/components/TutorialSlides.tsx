@@ -21,8 +21,8 @@ export function TutorialSlides({
   return (
     <div className="flex flex-col">
       <div className="flex flex-col items-center px-1 text-center">
-        <div className="flex h-56 w-full items-center justify-center overflow-hidden rounded-2xl bg-neutral-100 p-3">
-          {/* 全スライドの画像を先に読み込んでおき、表示中の1枚だけ見せる（切り替え時のちらつき防止） */}
+        {/* スマホ1画面分のスクリーンショット。全スライドの画像を先に読み込み、表示中の1枚だけ見せる（ちらつき防止） */}
+        <div className="w-full max-w-[15rem] overflow-hidden rounded-[1.4rem] border-4 border-neutral-800 bg-neutral-100 shadow-md">
           {slides.map((s, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -30,7 +30,9 @@ export function TutorialSlides({
               src={s.image}
               alt={i === index ? s.imageAlt : ""}
               aria-hidden={i !== index}
-              className={`max-h-full max-w-full rounded-xl object-contain shadow-sm ${i === index ? "" : "hidden"}`}
+              width={375}
+              height={720}
+              className={`block h-auto w-full ${i === index ? "" : "hidden"}`}
             />
           ))}
         </div>
