@@ -6,7 +6,9 @@ import { Avatar } from "@/components/Avatar";
 import {
   canViewPersonalInfo,
   formatBirthDate,
-  getBirthDates,
+  GENDER_LABEL,
+  getPrivateInfos,
+  type PrivateInfo,
   getCurrentTermsAgreements,
 } from "@/lib/personalInfo";
 
@@ -23,9 +25,9 @@ export default async function AdminMembersPage({
   const ids = memberList.map((m) => m.id);
   // 生年月日は、閲覧権限を持つ管理者のときだけ読み込む
   const viewer = await canViewPersonalInfo(me);
-  const [agreements, birthDates] = await Promise.all([
+  const [agreements, privateInfos] = await Promise.all([
     getCurrentTermsAgreements(ids),
-    viewer ? getBirthDates(ids) : Promise.resolve(new Map<string, string>()),
+    viewer ? getPrivateInfos(ids) : Promise.resolve(new Map<string, PrivateInfo>()),
   ]);
   // 権限を自動で付けた直後でも正しく表示されるよう、自分の行は viewer の結果を使う
   const holds = (m: (typeof memberList)[number]) => (m.id === me?.id ? viewer : m.canViewPersonalInfo && m.role === "ADMIN");
@@ -55,7 +57,7 @@ export default async function AdminMembersPage({
         <section className="rounded-2xl border border-orange-200 bg-orange-50/60 px-4 py-3.5">
           <p className="text-sm font-bold text-neutral-800">🔒 保険用の名簿</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
-            あなたは生年月日の閲覧権限を持っています。氏名・生年月日・年齢の一覧をCSVでダウンロードできます。取り扱いに注意してください。
+            あなたは生年月日の閲覧権限を持っています。氏名・生年月日・年齢・性別の一覧をCSVでダウンロードできます。取り扱いに注意してください。
           </p>
           <form action="/api/admin/members/export" method="GET" className="mt-2.5">
             <button type="submit" className="w-full rounded-lg bg-neutral-900 py-2 text-sm font-bold text-white">
@@ -68,7 +70,7 @@ export default async function AdminMembersPage({
       <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
         {memberList.map((m) => {
           const agreedAt = agreements.get(m.id);
-          const birth = birthDates.get(m.id);
+          const info = privateInfos.get(m.id);
           return (
             <li key={m.id} className={`flex items-center gap-3 px-4 py-3 ${m.isActive ? "" : "bg-neutral-50"}`}>
               <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={36} />
@@ -94,7 +96,8 @@ export default async function AdminMembersPage({
                 {m.googleEmail && <p className="truncate text-[11px] text-neutral-400">{m.googleEmail}</p>}
                 {viewer && (
                   <p className="text-[11px] text-neutral-500">
-                    生年月日: {birth ? formatBirthDate(birth) : <span className="text-amber-700">未登録</span>}
+                    生年月日: {info ? formatBirthDate(info.birthDate) : <span className="text-amber-700">未登録</span>}
+                    {" ・ "}性別: {info?.gender ? GENDER_LABEL[info.gender] : <span className="text-amber-700">未登録</span>}
                   </p>
                 )}
                 <p className="text-[11px] text-neutral-400">

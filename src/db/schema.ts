@@ -22,6 +22,7 @@ export const responseStatusEnum = pgEnum("response_status", [
   "NOT_ATTENDING",
   "UNDECIDED",
 ]);
+export const genderEnum = pgEnum("gender", ["MALE", "FEMALE"]);
 export const surveyQuestionTypeEnum = pgEnum("survey_question_type", [
   "TEXT", // 自由記述
   "SINGLE", // 単一選択
@@ -68,6 +69,8 @@ export const memberPrivateInfo = pgTable("member_private_info", {
     .primaryKey()
     .references(() => members.id, { onDelete: "cascade" }),
   birthDate: date("birth_date", { mode: "string" }).notNull(), // "YYYY-MM-DD"
+  // 性別（保険の加入手続き用）。この項目を追加する前に登録した人は null
+  gender: genderEnum("gender"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

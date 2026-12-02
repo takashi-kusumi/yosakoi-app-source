@@ -5,7 +5,7 @@ import { members } from "@/db/schema";
 import { getCurrentMember } from "@/lib/auth";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { jstTodayKey } from "@/lib/calendar";
-import { ageOf, canViewPersonalInfo, getBirthDates, getCurrentTermsAgreements } from "@/lib/personalInfo";
+import { ageOf, canViewPersonalInfo, GENDER_LABEL, getCurrentTermsAgreements, getPrivateInfos } from "@/lib/personalInfo";
 
 /**
  * 保険の加入手続き用のメンバー名簿CSV（氏名・生年月日など）。
@@ -35,17 +35,19 @@ export async function GET(request: NextRequest) {
     .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
     .orderBy(asc(members.createdAt));
   const ids = list.map((m) => m.id);
-  const [birthDates, agreements] = await Promise.all([getBirthDates(ids), getCurrentTermsAgreements(ids)]);
+  const [infos, agreements] = await Promise.all([getPrivateInfos(ids), getCurrentTermsAgreements(ids)]);
 
-  const rows = [["氏名", "生年月日", "年齢", "メールアドレス", "区分", "利用規約の同意日"].join(",")];
+  const rows = [["氏名", "生年月日", "年齢", "性別", "メールアドレス", "区分", "規約の同意日"].join(",")];
   for (const m of list) {
-    const b = birthDates.get(m.id);
+    const info = infos.get(m.id);
+    const b = info?.birthDate;
     const agreedAt = agreements.get(m.id);
     rows.push(
       [
         cell(m.displayName),
         b ? b.replace(/-/g, "/") : "未登録",
         b ? String(ageOf(b)) : "",
+        info?.gender ? GENDER_LABEL[info.gender] : "未登録",
         cell(m.googleEmail ?? ""),
         m.role === "ADMIN" ? "管理者" : "メンバー",
         agreedAt ? ymd(agreedAt) : "未同意",

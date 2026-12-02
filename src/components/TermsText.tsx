@@ -1,4 +1,4 @@
-import { TERMS_DOCUMENTS, TERMS_PDF_URL, TERMS_TITLE, TERMS_VERSION_LABEL } from "@/lib/terms";
+import { TERMS_DOCUMENTS, TERMS_PDF_URL, TERMS_VERSION_LABEL } from "@/lib/terms";
 
 /** 原本のPDFを新しいタブで開くボタン */
 export function TermsPdfButton({ className = "" }: { className?: string }) {
@@ -23,10 +23,6 @@ export function TermsText({ scroll = false }: { scroll?: boolean }) {
           scroll ? "max-h-80 overflow-y-auto rounded-xl border border-neutral-200 bg-neutral-50 p-3.5" : ""
         }`}
       >
-        <div>
-          <p className="text-sm font-bold text-neutral-900">{TERMS_TITLE}</p>
-          <p className="text-[11px] text-neutral-400">{TERMS_VERSION_LABEL}</p>
-        </div>
         {TERMS_DOCUMENTS.map((doc) => (
           <article key={doc.title} className="space-y-2.5">
             <div className="border-b border-neutral-200 pb-1">
@@ -74,7 +70,12 @@ export function TermsCheckbox({
         {...(onChange ? { checked: !!checked, onChange: (e) => onChange(e.target.checked) } : {})}
         className="mt-0.5 h-4 w-4 shrink-0 accent-orange-600"
       />
-      規約（クラブ規約・行動規範・会費の考え方）を読み、内容に同意します
+      <span>
+        {TERMS_VERSION_LABEL}に同意します
+        <span className="mt-1 block text-[11px] font-normal leading-relaxed text-neutral-500">
+          ※学生・生徒・未成年の方は、親権者の同意を得てからチェックしてください
+        </span>
+      </span>
     </label>
   );
 }

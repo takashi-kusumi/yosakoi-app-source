@@ -3,6 +3,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { getMissingRegistration } from "@/lib/personalInfo";
 import { TERMS_VERSION } from "@/lib/terms";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
+import { GenderSelect } from "@/components/GenderSelect";
 import { TermsCheckbox, TermsText } from "@/components/TermsText";
 
 /**
@@ -17,8 +18,10 @@ export default async function RequiredRegistrationPage({
   const member = await getCurrentMember();
   if (!member) redirect("/login");
   if (!member.onboardedAt) redirect("/welcome");
-  const { needsBirthDate, needsTerms } = await getMissingRegistration(member.id);
-  if (!needsBirthDate && !needsTerms) redirect("/dashboard");
+  const { needsBirthDate, needsGender, needsTerms } = await getMissingRegistration(member.id);
+  if (!needsBirthDate && !needsGender && !needsTerms) redirect("/dashboard");
+  const needsProfile = needsBirthDate || needsGender;
+  const profileLabel = needsBirthDate && needsGender ? "生年月日・性別" : needsBirthDate ? "生年月日" : "性別";
   const { error } = await searchParams;
 
   return (
@@ -35,10 +38,10 @@ export default async function RequiredRegistrationPage({
         <div className="text-center">
           <h1 className="text-xl font-bold tracking-tight text-neutral-900">{member.displayName}さんへのお願い</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-            {needsBirthDate && needsTerms
-              ? "生年月日の登録と、部の規約への同意をお願いします。"
-              : needsBirthDate
-                ? "生年月日の登録をお願いします。"
+            {needsProfile && needsTerms
+              ? `${profileLabel}の登録と、部の規約への同意をお願いします。`
+              : needsProfile
+                ? `${profileLabel}の登録をお願いします。`
                 : "部の規約の内容を確認し、同意をお願いします。"}
           </p>
         </div>
@@ -52,12 +55,27 @@ export default async function RequiredRegistrationPage({
             </p>
           </div>
         )}
+        {needsGender && (
+          <div>
+            <p className="mb-1 text-xs font-semibold text-neutral-600">性別（必須）</p>
+            <GenderSelect />
+            {!needsBirthDate && (
+              <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+                部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
+              </p>
+            )}
+          </div>
+        )}
 
-        <TermsText scroll />
-        <TermsCheckbox />
+        {needsTerms && (
+          <>
+            <TermsText scroll />
+            <TermsCheckbox />
+          </>
+        )}
 
         <button type="submit" className="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white">
-          {needsBirthDate ? "登録して同意する" : "同意する"}
+          {needsProfile ? (needsTerms ? "登録して同意する" : "登録する") : "同意する"}
         </button>
       </form>
     </main>

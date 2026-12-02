@@ -15,6 +15,7 @@ type MemberLike = {
 };
 
 // ==================== 生年月日 ====================
+// 保険の加入手続きに使う個人情報（生年月日・性別）。閲覧できるのは本人と、閲覧権限を持つ管理者だけ。
 
 /** フォームの生年月日（"YYYY-MM-DD"）を検証する。実在しない日付・未来・1900年より前は null */
 export function normalizeBirthDate(value: FormDataEntryValue | null): string | null {
@@ -49,34 +50,55 @@ export function formatBirthDate(birthDate: string): string {
   return `${y}/${m}/${d}（${ageOf(birthDate)}歳）`;
 }
 
-export async function getBirthDate(memberId: string): Promise<string | null> {
+// ==================== 性別 ====================
+
+export type Gender = "MALE" | "FEMALE";
+export const GENDER_LABEL: Record<Gender, string> = { MALE: "男", FEMALE: "女" };
+
+export function genderFromForm(formData: FormData): Gender | null {
+  const v = formData.get("gender");
+  return v === "MALE" || v === "FEMALE" ? v : null;
+}
+
+// ==================== 保存・読み込み ====================
+
+export type PrivateInfo = { birthDate: string; gender: Gender | null };
+
+export async function getPrivateInfo(memberId: string): Promise<PrivateInfo | null> {
   const [row] = await db
-    .select({ birthDate: memberPrivateInfo.birthDate })
+    .select({ birthDate: memberPrivateInfo.birthDate, gender: memberPrivateInfo.gender })
     .from(memberPrivateInfo)
     .where(eq(memberPrivateInfo.memberId, memberId))
     .limit(1);
-  return row?.birthDate ?? null;
+  return row ?? null;
 }
 
-export async function getBirthDates(memberIds: string[]): Promise<Map<string, string>> {
+export async function getPrivateInfos(memberIds: string[]): Promise<Map<string, PrivateInfo>> {
   if (memberIds.length === 0) return new Map();
   const rows = await db
     .select()
     .from(memberPrivateInfo)
     .where(inArray(memberPrivateInfo.memberId, memberIds));
-  return new Map(rows.map((r) => [r.memberId, r.birthDate]));
+  return new Map(rows.map((r) => [r.memberId, { birthDate: r.birthDate, gender: r.gender }]));
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export async function saveBirthDate(memberId: string, birthDate: string, tx: Tx | typeof db = db) {
-  await tx
-    .insert(memberPrivateInfo)
-    .values({ memberId, birthDate, updatedAt: new Date() })
-    .onConflictDoUpdate({
-      target: memberPrivateInfo.memberId,
-      set: { birthDate, updatedAt: new Date() },
-    });
+/** 生年月日・性別を保存する。指定した項目だけ更新する（生年月日がまだ無い人は、生年月日の指定が必須） */
+export async function savePrivateInfo(
+  memberId: string,
+  info: { birthDate?: string; gender?: Gender },
+  tx: Tx | typeof db = db
+) {
+  const set = { ...info, updatedAt: new Date() };
+  if (info.birthDate) {
+    await tx
+      .insert(memberPrivateInfo)
+      .values({ memberId, birthDate: info.birthDate, gender: info.gender ?? null, updatedAt: new Date() })
+      .onConflictDoUpdate({ target: memberPrivateInfo.memberId, set });
+  } else {
+    await tx.update(memberPrivateInfo).set(set).where(eq(memberPrivateInfo.memberId, memberId));
+  }
 }
 
 // ==================== 利用規約への同意 ====================
@@ -108,10 +130,10 @@ export async function recordTermsAgreement(memberId: string, tx: Tx | typeof db 
     .onConflictDoNothing();
 }
 
-/** ログイン済みのメンバーに、まだ足りない登録（生年月日・規約への同意） */
+/** ログイン済みのメンバーに、まだ足りない登録（生年月日・性別・規約への同意） */
 export async function getMissingRegistration(memberId: string) {
-  const [birthDate, agreedAt] = await Promise.all([getBirthDate(memberId), getCurrentTermsAgreement(memberId)]);
-  return { needsBirthDate: !birthDate, needsTerms: !agreedAt };
+  const [info, agreedAt] = await Promise.all([getPrivateInfo(memberId), getCurrentTermsAgreement(memberId)]);
+  return { needsBirthDate: !info?.birthDate, needsGender: !info?.gender, needsTerms: !agreedAt };
 }
 
 // ==================== 個人情報（生年月日）を見られる人 ====================

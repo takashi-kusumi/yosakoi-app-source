@@ -5,6 +5,7 @@ import { TutorialSlides } from "@/components/TutorialSlides";
 import { WELCOME_MEMBER_SLIDES, WELCOME_ADMIN_SLIDE } from "@/lib/tutorial";
 import { AppLogo } from "@/components/AppLogo";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
+import { GenderSelect } from "@/components/GenderSelect";
 import { TermsCheckbox, TermsText } from "@/components/TermsText";
 import { TERMS_VERSION } from "@/lib/terms";
 
@@ -12,7 +13,7 @@ type Step = "profile" | "terms" | "tour";
 
 /**
  * 初回ログイン時のWelcome。
- * ①本名のフルネーム（姓・名）と生年月日 → ②利用規約への同意 → ③使い方のスライド → 登録完了。
+ * ①本名のフルネーム（姓・名）・生年月日・性別 → ②利用規約への同意 → ③使い方のスライド → 登録完了。
  * 全ステップが1つのフォームになっていて、最後の「はじめる」（またはスキップ）でまとめて送信する。
  * 前のステップは画面から隠すだけなので、入力した値はそのまま送られる。
  */
@@ -35,7 +36,8 @@ export function WelcomeFlow({ googleName, isAdmin }: { googleName: string; isAdm
     const fields = ["lastName", "firstName", "birthYear", "birthMonth", "birthDay"].map(
       (n) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement
     );
-    const invalid = fields.find((f) => !f.checkValidity());
+    const genderInput = form.querySelector<HTMLInputElement>('input[name="gender"]');
+    const invalid = [...fields, genderInput].find((f) => f && !f.checkValidity());
     if (invalid) {
       invalid.reportValidity();
       return;
@@ -112,8 +114,12 @@ export function WelcomeFlow({ googleName, isAdmin }: { googleName: string; isAdm
           <p className="mb-1 text-xs font-semibold text-neutral-600">生年月日（必須）</p>
           <BirthDateSelect />
           {dateError && <p className="mt-1.5 text-xs font-semibold text-red-600">{dateError}</p>}
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">性別（必須）</p>
+          <GenderSelect />
           <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
-            部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
+            生年月日と性別は、部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
           </p>
         </div>
         <button
@@ -131,7 +137,7 @@ export function WelcomeFlow({ googleName, isAdmin }: { googleName: string; isAdm
         <div className="text-center">
           <h1 className="text-xl font-bold tracking-tight text-neutral-900">部の規約</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-            部の規約・行動規範・会費の考え方を確認してください。原本はPDFでも確認できます。
+            行動規範と会費の考え方を確認し、同意する場合はチェックを付けてください。PDFでも確認できます。
           </p>
         </div>
         <TermsText scroll />

@@ -4,7 +4,8 @@ import { FlashMessage } from "@/components/FlashMessage";
 import { Avatar } from "@/components/Avatar";
 import { Card, PageTitle } from "@/components/ui";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
-import { formatBirthDate, getBirthDate, getCurrentTermsAgreement } from "@/lib/personalInfo";
+import { GenderSelect } from "@/components/GenderSelect";
+import { formatBirthDate, getCurrentTermsAgreement, getPrivateInfo } from "@/lib/personalInfo";
 
 export default async function ProfilePage({
   searchParams,
@@ -14,7 +15,8 @@ export default async function ProfilePage({
   const { ok, error } = await searchParams;
   const member = await getCurrentMember();
   if (!member) return null;
-  const [birthDate, agreedAt] = await Promise.all([getBirthDate(member.id), getCurrentTermsAgreement(member.id)]);
+  const [info, agreedAt] = await Promise.all([getPrivateInfo(member.id), getCurrentTermsAgreement(member.id)]);
+  const birthDate = info?.birthDate ?? null;
 
   return (
     <div className="space-y-4">
@@ -56,16 +58,18 @@ export default async function ProfilePage({
 
       <Card>
         <form action="/api/me" method="POST" className="space-y-2">
-          <input type="hidden" name="action" value="updateBirthDate" />
+          <input type="hidden" name="action" value="updatePrivateInfo" />
           <p className="text-xs font-semibold text-neutral-600">
             生年月日{birthDate && <span className="ml-1.5 font-normal text-neutral-400">{formatBirthDate(birthDate)}</span>}
           </p>
           <BirthDateSelect defaultValue={birthDate} />
+          <p className="pt-1 text-xs font-semibold text-neutral-600">性別</p>
+          <GenderSelect defaultValue={info?.gender} />
           <p className="text-[11px] leading-relaxed text-neutral-400">
             部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
           </p>
           <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
-            生年月日を変更する
+            生年月日・性別を変更する
           </button>
         </form>
       </Card>
