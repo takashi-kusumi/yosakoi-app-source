@@ -74,6 +74,11 @@ export default async function LoginPage({
             はじめてログインした人が管理者になります。
           </p>
         </div>
+        <p className="mt-4 text-center text-xs">
+          <a href="/terms" className="font-semibold text-neutral-500 underline underline-offset-2">
+            利用規約
+          </a>
+        </p>
       </div>
     </main>
   );

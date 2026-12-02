@@ -4,6 +4,7 @@ import {
   timestamp,
   boolean,
   integer,
+  date,
   pgEnum,
   uniqueIndex,
   index,
@@ -49,6 +50,8 @@ export const members = pgTable(
     onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
     // お知らせ一覧を最後に開いた日時（未読バッジの件数の算出に使う）
     lastSeenNoticesAt: timestamp("last_seen_notices_at", { withTimezone: true }),
+    // 生年月日などの個人情報（member_private_info）を閲覧できる管理者かどうか。管理者でなくなると外れる
+    canViewPersonalInfo: boolean("can_view_personal_info").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -56,6 +59,30 @@ export const members = pgTable(
     index("members_role_idx").on(table.role),
     index("members_is_guest_idx").on(table.isGuest),
   ]
+);
+
+// 保険の加入手続きに使う個人情報。ふだんの画面で読み込まれないよう members とは別のテーブルに分ける。
+// 閲覧できるのは本人と、canViewPersonalInfo の管理者だけ。
+export const memberPrivateInfo = pgTable("member_private_info", {
+  memberId: text("member_id")
+    .primaryKey()
+    .references(() => members.id, { onDelete: "cascade" }),
+  birthDate: date("birth_date", { mode: "string" }).notNull(), // "YYYY-MM-DD"
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// 利用規約への同意の記録（誰が・どの版に・いつ同意したか）。規約を改定したら版（TERMS_VERSION）を上げる
+export const termsAgreements = pgTable(
+  "terms_agreements",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    version: text("version").notNull(),
+    agreedAt: timestamp("agreed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("terms_agreement_member_version_unique").on(table.memberId, table.version)]
 );
 
 export const events = pgTable(

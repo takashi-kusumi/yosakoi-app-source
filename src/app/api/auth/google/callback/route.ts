@@ -65,6 +65,8 @@ export async function GET(request: NextRequest) {
           displayName,
           pictureUrl: profile.picture,
           role: hasAdmin ? "MEMBER" : "ADMIN",
+          // 最初の管理者は、生年月日などの個人情報も見られる
+          canViewPersonalInfo: !hasAdmin,
         })
         .returning();
       member = created;

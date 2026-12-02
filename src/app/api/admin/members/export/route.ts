@@ -1,0 +1,66 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, asc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { members } from "@/db/schema";
+import { getCurrentMember } from "@/lib/auth";
+import { resolveAppUrl } from "@/lib/appUrl";
+import { jstTodayKey } from "@/lib/calendar";
+import { ageOf, canViewPersonalInfo, getBirthDates, getCurrentTermsAgreements } from "@/lib/personalInfo";
+
+/**
+ * 保険の加入手続き用のメンバー名簿CSV（氏名・生年月日など）。
+ * ダウンロードできるのは、生年月日の閲覧権限を持つ管理者だけ。
+ */
+
+function cell(value: string): string {
+  let v = /^[=+@\t\r]/.test(value) ? `'${value}` : value;
+  if (/[",\r\n]/.test(v)) v = `"${v.replace(/"/g, '""')}"`;
+  return v;
+}
+
+const ymd = (d: Date) =>
+  new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
+export async function GET(request: NextRequest) {
+  const me = await getCurrentMember();
+  if (!(await canViewPersonalInfo(me))) {
+    const url = new URL("/dashboard", resolveAppUrl(request.nextUrl.origin));
+    url.searchParams.set("error", "この名簿をダウンロードできるのは、生年月日の閲覧権限を持つ管理者だけです");
+    return NextResponse.redirect(url);
+  }
+
+  const list = await db
+    .select()
+    .from(members)
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+    .orderBy(asc(members.createdAt));
+  const ids = list.map((m) => m.id);
+  const [birthDates, agreements] = await Promise.all([getBirthDates(ids), getCurrentTermsAgreements(ids)]);
+
+  const rows = [["氏名", "生年月日", "年齢", "メールアドレス", "区分", "利用規約の同意日"].join(",")];
+  for (const m of list) {
+    const b = birthDates.get(m.id);
+    const agreedAt = agreements.get(m.id);
+    rows.push(
+      [
+        cell(m.displayName),
+        b ? b.replace(/-/g, "/") : "未登録",
+        b ? String(ageOf(b)) : "",
+        cell(m.googleEmail ?? ""),
+        m.role === "ADMIN" ? "管理者" : "メンバー",
+        agreedAt ? ymd(agreedAt) : "未同意",
+      ].join(",")
+    );
+  }
+
+  const csv = "﻿" + rows.join("\r\n") + "\r\n";
+  const today = jstTodayKey();
+  return new NextResponse(csv, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="members_${today}.csv"; filename*=UTF-8''${encodeURIComponent(`保険用名簿_${today}.csv`)}`,
+      "Cache-Control": "no-store",
+    },
+  });
+}

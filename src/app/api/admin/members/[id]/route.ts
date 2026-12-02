@@ -4,6 +4,7 @@ import { members } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
+import { canViewPersonalInfo } from "@/lib/personalInfo";
 
 export async function POST(
   request: NextRequest,
@@ -35,7 +36,12 @@ export async function POST(
       }
       await db
         .update(members)
-        .set({ role: nextRole, updatedAt: new Date() })
+        // 管理者でなくなったら、生年月日の閲覧権限も外す
+        .set({
+          role: nextRole,
+          ...(nextRole === "MEMBER" ? { canViewPersonalInfo: false } : {}),
+          updatedAt: new Date(),
+        })
         .where(eq(members.id, memberId));
     }
   } else if (action === "toggleActive") {
@@ -48,9 +54,34 @@ export async function POST(
       }
       await db
         .update(members)
-        .set({ isActive: !target.isActive, updatedAt: new Date() })
+        .set({
+          isActive: !target.isActive,
+          ...(target.isActive ? { canViewPersonalInfo: false } : {}),
+          updatedAt: new Date(),
+        })
         .where(eq(members.id, memberId));
     }
+  } else if (action === "togglePersonalInfo") {
+    // 生年月日の閲覧権限の付け外しは、権限を持っている管理者だけができる
+    if (!(await canViewPersonalInfo(admin))) {
+      return redirectWithMessage(request, "/admin/members", { error: "この操作はできません" });
+    }
+    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    if (!target || target.id === admin.id) {
+      return redirectWithMessage(request, "/admin/members", { error: "自分自身の権限は変更できません" });
+    }
+    if (!target.canViewPersonalInfo && (target.role !== "ADMIN" || !target.isActive)) {
+      return redirectWithMessage(request, "/admin/members", { error: "生年月日の閲覧は管理者にだけ許可できます" });
+    }
+    await db
+      .update(members)
+      .set({ canViewPersonalInfo: !target.canViewPersonalInfo, updatedAt: new Date() })
+      .where(eq(members.id, memberId));
+    return redirectWithMessage(request, "/admin/members", {
+      ok: target.canViewPersonalInfo
+        ? `${target.displayName}さんの生年月日の閲覧権限を外しました`
+        : `${target.displayName}さんが生年月日を閲覧できるようにしました`,
+    });
   }
 
   return redirectWithMessage(request, "/admin/members");

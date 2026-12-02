@@ -1,95 +1,181 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { TutorialSlides } from "@/components/TutorialSlides";
 import { MEMBER_SLIDES, ADMIN_SLIDE } from "@/lib/tutorial";
 import { AppLogo } from "@/components/AppLogo";
+import { BirthDateSelect } from "@/components/BirthDateSelect";
+import { TermsCheckbox, TermsText } from "@/components/TermsText";
+import { TERMS_VERSION } from "@/lib/terms";
+
+type Step = "profile" | "terms" | "tour";
 
 /**
- * 初回ログイン時のWelcome。①フルネームの入力（必須） → ②使い方のスライド → 登録完了。
- * フルネームは最後の「はじめる」でまとめて送信する（スライドを飛ばしても名前は必ず送られる）。
+ * 初回ログイン時のWelcome。
+ * ①本名のフルネーム（姓・名）と生年月日 → ②利用規約への同意 → ③使い方のスライド → 登録完了。
+ * 全ステップが1つのフォームになっていて、最後の「はじめる」（またはスキップ）でまとめて送信する。
+ * 前のステップは画面から隠すだけなので、入力した値はそのまま送られる。
  */
 export function WelcomeFlow({ googleName, isAdmin }: { googleName: string; isAdmin: boolean }) {
-  const [name, setName] = useState("");
-  const [step, setStep] = useState<"name" | "tour">("name");
-  const trimmed = name.replace(/[\s　]+/g, " ").trim();
-  const valid = trimmed.length >= 2 && trimmed.length <= 30;
+  const formRef = useRef<HTMLFormElement>(null);
+  const [step, setStep] = useState<Step>("profile");
+  const [lastName, setLastName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const clean = (v: string) => v.replace(/[\s　]+/g, "").trim();
+  // 姓と名を別々に入力してもらい、「姓 名」の形で保存する（保険の手続きで本名のフルネームが必要なため）
+  const trimmed = `${clean(lastName)} ${clean(firstName)}`.trim();
+  const nameValid = clean(lastName).length >= 1 && clean(firstName).length >= 1 && trimmed.length <= 30;
   const slides = isAdmin ? [...MEMBER_SLIDES, ADMIN_SLIDE] : MEMBER_SLIDES;
 
-  const finishForm = (label: string, className: string) => (
-    <form action="/api/me" method="POST" className={className}>
-      <input type="hidden" name="action" value="completeOnboarding" />
-      <input type="hidden" name="fullName" value={trimmed} />
-      <button type="submit" className="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white">
-        {label}
-      </button>
-    </form>
+  const goToTerms = () => {
+    const form = formRef.current;
+    if (!form) return;
+    const fields = ["lastName", "firstName", "birthYear", "birthMonth", "birthDay"].map(
+      (n) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement
+    );
+    const invalid = fields.find((f) => !f.checkValidity());
+    if (invalid) {
+      invalid.reportValidity();
+      return;
+    }
+    const [, , y, m, d] = fields.map((f) => Number(f.value));
+    const date = new Date(Date.UTC(y, m - 1, d));
+    if (date.getUTCMonth() !== m - 1 || date.getTime() > Date.now()) {
+      setDateError("生年月日が正しくありません");
+      return;
+    }
+    setDateError(null);
+    setStep("terms");
+    window.scrollTo({ top: 0 });
+  };
+
+  const submit = (label: string, className: string) => (
+    <button type="submit" className={className}>
+      {label}
+    </button>
   );
 
-  if (step === "name") {
-    return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (valid) setStep("tour");
-        }}
-        className="space-y-4"
-      >
+  return (
+    <form ref={formRef} action="/api/me" method="POST">
+      <input type="hidden" name="action" value="completeOnboarding" />
+      <input type="hidden" name="termsVersion" value={TERMS_VERSION} />
+
+      {/* ① フルネームと生年月日 */}
+      <div className={step === "profile" ? "space-y-4" : "hidden"}>
         <div className="text-center">
           <AppLogo size={96} className="mx-auto mb-4 shadow-lg shadow-black/20" />
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900">ようこそ！</h1>
           <p className="mt-2 text-sm leading-relaxed text-neutral-500">
-            はじめに、あなたのフルネームを教えてください。
-            <br />
-            出欠の一覧などで、この名前がメンバーに表示されます。
+            はじめに、あなたのことを教えてください。
           </p>
         </div>
         <div>
-          <label htmlFor="fullName" className="mb-1 block text-xs font-semibold text-neutral-600">
-            フルネーム（必須）
-          </label>
-          <input
-            id="fullName"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            maxLength={30}
-            autoComplete="name"
-            autoFocus
-            placeholder="例: 山田 太郎"
-            className="w-full rounded-xl border border-neutral-300 px-4 py-3 text-base focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-          />
-          <p className="mt-1.5 text-[11px] text-neutral-400">
-            Googleの登録名は「{googleName}」です。名前はあとから「プロフィール」で変更できます。
+          <p className="mb-1 text-xs font-semibold text-neutral-600">お名前（本名のフルネーム・必須）</p>
+          <input type="hidden" name="fullName" value={trimmed} />
+          <div className="flex gap-2">
+            <input
+              name="lastName"
+              type="text"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              required
+              maxLength={15}
+              autoComplete="family-name"
+              autoFocus
+              placeholder="姓（例: 山田）"
+              aria-label="姓"
+              className="min-w-0 flex-1 rounded-xl border border-neutral-300 px-3.5 py-3 text-base focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+            />
+            <input
+              name="firstName"
+              type="text"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              required
+              maxLength={15}
+              autoComplete="given-name"
+              placeholder="名（例: 太郎）"
+              aria-label="名"
+              className="min-w-0 flex-1 rounded-xl border border-neutral-300 px-3.5 py-3 text-base focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+            />
+          </div>
+          <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-amber-800">
+            部の保険の手続きに使うため、ニックネームではなく本名（戸籍上の姓と名）を漢字で入力してください。
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
+            出欠の一覧などで、この名前がメンバーに表示されます。Googleの登録名は「{googleName}」です。
+          </p>
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">生年月日（必須）</p>
+          <BirthDateSelect />
+          {dateError && <p className="mt-1.5 text-xs font-semibold text-red-600">{dateError}</p>}
+          <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+            部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
           </p>
         </div>
         <button
-          type="submit"
-          disabled={!valid}
+          type="button"
+          onClick={goToTerms}
+          disabled={!nameValid}
           className="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white disabled:opacity-40"
         >
           次へ
         </button>
-      </form>
-    );
-  }
-
-  return (
-    <div>
-      <p className="mb-2 text-center text-xs font-semibold text-neutral-400">
-        {trimmed}さん、かんたんな使い方を紹介します
-      </p>
-      <TutorialSlides slides={slides} finish={finishForm("はじめる", "flex-1")} />
-      <div className="mt-3 text-center">
-        <form action="/api/me" method="POST">
-          <input type="hidden" name="action" value="completeOnboarding" />
-          <input type="hidden" name="fullName" value={trimmed} />
-          <button type="submit" className="text-xs font-semibold text-neutral-400 underline-offset-2 hover:underline">
-            説明をスキップしてはじめる
-          </button>
-        </form>
       </div>
-    </div>
+
+      {/* ② 利用規約への同意 */}
+      <div className={step === "terms" ? "space-y-4" : "hidden"}>
+        <div className="text-center">
+          <h1 className="text-xl font-bold tracking-tight text-neutral-900">利用規約</h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
+            部の活動とアプリの利用について、内容を確認してください。
+          </p>
+        </div>
+        <TermsText scroll />
+        <TermsCheckbox checked={agreed} onChange={setAgreed} />
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setStep("profile")}
+            className="flex-1 rounded-xl border border-neutral-200 bg-white py-3 text-sm font-bold text-neutral-600"
+          >
+            戻る
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStep("tour");
+              window.scrollTo({ top: 0 });
+            }}
+            disabled={!agreed}
+            className="flex-[2] rounded-xl bg-orange-600 py-3 text-sm font-bold text-white disabled:opacity-40"
+          >
+            同意して次へ
+          </button>
+        </div>
+      </div>
+
+      {/* ③ 使い方 */}
+      {step === "tour" && (
+        <div>
+          <p className="mb-2 text-center text-xs font-semibold text-neutral-400">
+            {trimmed}さん、かんたんな使い方を紹介します
+          </p>
+          <TutorialSlides
+            slides={slides}
+            finish={submit("はじめる", "flex-1 rounded-xl bg-orange-600 py-3 text-sm font-bold text-white")}
+          />
+          <div className="mt-3 text-center">
+            {submit(
+              "説明をスキップしてはじめる",
+              "text-xs font-semibold text-neutral-400 underline-offset-2 hover:underline"
+            )}
+          </div>
+        </div>
+      )}
+    </form>
   );
 }

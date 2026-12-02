@@ -1,0 +1,65 @@
+import { redirect } from "next/navigation";
+import { getCurrentMember } from "@/lib/auth";
+import { getMissingRegistration } from "@/lib/personalInfo";
+import { TERMS_VERSION } from "@/lib/terms";
+import { BirthDateSelect } from "@/components/BirthDateSelect";
+import { TermsCheckbox, TermsText } from "@/components/TermsText";
+
+/**
+ * すでに使っているメンバー向けの追加登録。
+ * 生年月日が未登録、または今の版の利用規約に同意していない場合に、アプリを開くとここに案内される。
+ */
+export default async function RequiredRegistrationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const member = await getCurrentMember();
+  if (!member) redirect("/login");
+  if (!member.onboardedAt) redirect("/welcome");
+  const { needsBirthDate, needsTerms } = await getMissingRegistration(member.id);
+  if (!needsBirthDate && !needsTerms) redirect("/dashboard");
+  const { error } = await searchParams;
+
+  return (
+    <main className="flex flex-1 flex-col items-center justify-center bg-gradient-to-b from-orange-50 to-neutral-50 px-5 py-10">
+      <form
+        action="/api/me"
+        method="POST"
+        className="w-full max-w-sm space-y-4 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm"
+      >
+        <input type="hidden" name="action" value="completeRequired" />
+        <input type="hidden" name="termsVersion" value={TERMS_VERSION} />
+        {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+
+        <div className="text-center">
+          <h1 className="text-xl font-bold tracking-tight text-neutral-900">{member.displayName}さんへのお願い</h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
+            {needsBirthDate && needsTerms
+              ? "生年月日の登録と、利用規約への同意をお願いします。"
+              : needsBirthDate
+                ? "生年月日の登録をお願いします。"
+                : "利用規約の内容を確認し、同意をお願いします。"}
+          </p>
+        </div>
+
+        {needsBirthDate && (
+          <div>
+            <p className="mb-1 text-xs font-semibold text-neutral-600">生年月日（必須）</p>
+            <BirthDateSelect />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+              部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
+            </p>
+          </div>
+        )}
+
+        <TermsText scroll />
+        <TermsCheckbox />
+
+        <button type="submit" className="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white">
+          {needsBirthDate ? "登録して同意する" : "同意する"}
+        </button>
+      </form>
+    </main>
+  );
+}

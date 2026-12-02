@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
+import { getMissingRegistration } from "@/lib/personalInfo";
 import {
   getPendingEventCountForMember,
   getPendingSurveyCountForMember,
@@ -17,6 +18,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // 初回ログインの人は、フルネームの入力と使い方の説明（Welcome）へ
   if (!member.onboardedAt) {
     redirect("/welcome");
+  }
+  // 生年月日が未登録、または今の版の利用規約に同意していない人は、追加登録へ
+  const missing = await getMissingRegistration(member.id);
+  if (missing.needsBirthDate || missing.needsTerms) {
+    redirect("/welcome/required");
   }
 
   const [pendingEvents, unreadNotices, pendingSurveys] = await Promise.all([

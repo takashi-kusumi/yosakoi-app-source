@@ -3,6 +3,15 @@ import { getAllMembers } from "@/lib/queries";
 import { getCurrentMember } from "@/lib/auth";
 import { FlashMessage } from "@/components/FlashMessage";
 import { Avatar } from "@/components/Avatar";
+import {
+  canViewPersonalInfo,
+  formatBirthDate,
+  getBirthDates,
+  getCurrentTermsAgreements,
+} from "@/lib/personalInfo";
+
+const shortDate = (d: Date) =>
+  new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric" }).format(d);
 
 export default async function AdminMembersPage({
   searchParams,
@@ -11,8 +20,18 @@ export default async function AdminMembersPage({
 }) {
   const { ok, error } = await searchParams;
   const [memberList, me] = await Promise.all([getAllMembers(), getCurrentMember()]);
+  const ids = memberList.map((m) => m.id);
+  // 生年月日は、閲覧権限を持つ管理者のときだけ読み込む
+  const viewer = await canViewPersonalInfo(me);
+  const [agreements, birthDates] = await Promise.all([
+    getCurrentTermsAgreements(ids),
+    viewer ? getBirthDates(ids) : Promise.resolve(new Map<string, string>()),
+  ]);
+  // 権限を自動で付けた直後でも正しく表示されるよう、自分の行は viewer の結果を使う
+  const holds = (m: (typeof memberList)[number]) => (m.id === me?.id ? viewer : m.canViewPersonalInfo && m.role === "ADMIN");
 
   const btn = "rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-50";
+  const notAgreed = memberList.filter((m) => m.isActive && m.onboardedAt && !agreements.has(m.id)).length;
 
   return (
     <div className="space-y-4">
@@ -25,47 +44,96 @@ export default async function AdminMembersPage({
         <p className="mt-1 text-xs text-neutral-400">
           Googleでログインした人が自動で追加されます（{memberList.length}人）。利用停止にした人はログインできなくなります。
         </p>
+        {notAgreed > 0 && (
+          <p className="mt-1 text-xs text-neutral-400">
+            利用規約に未同意の人が{notAgreed}人います（次にアプリを開いたときに同意画面が出ます）。
+          </p>
+        )}
       </div>
 
+      {viewer && (
+        <section className="rounded-2xl border border-orange-200 bg-orange-50/60 px-4 py-3.5">
+          <p className="text-sm font-bold text-neutral-800">🔒 保険用の名簿</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
+            あなたは生年月日の閲覧権限を持っています。氏名・生年月日・年齢の一覧をCSVでダウンロードできます。取り扱いに注意してください。
+          </p>
+          <form action="/api/admin/members/export" method="GET" className="mt-2.5">
+            <button type="submit" className="w-full rounded-lg bg-neutral-900 py-2 text-sm font-bold text-white">
+              保険用の名簿をダウンロード
+            </button>
+          </form>
+        </section>
+      )}
+
       <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-        {memberList.map((m) => (
-          <li key={m.id} className={`flex items-center gap-3 px-4 py-3 ${m.isActive ? "" : "bg-neutral-50"}`}>
-            <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={36} />
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-neutral-800">
-                <span className="truncate">{m.displayName}</span>
-                {m.role === "ADMIN" && (
-                  <span className="rounded-full bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">
-                    管理者
-                  </span>
+        {memberList.map((m) => {
+          const agreedAt = agreements.get(m.id);
+          const birth = birthDates.get(m.id);
+          return (
+            <li key={m.id} className={`flex items-center gap-3 px-4 py-3 ${m.isActive ? "" : "bg-neutral-50"}`}>
+              <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={36} />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-neutral-800">
+                  <span className="truncate">{m.displayName}</span>
+                  {m.role === "ADMIN" && (
+                    <span className="rounded-full bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">
+                      管理者
+                    </span>
+                  )}
+                  {holds(m) && (
+                    <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
+                      🔒 生年月日閲覧
+                    </span>
+                  )}
+                  {!m.isActive && (
+                    <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">
+                      利用停止中
+                    </span>
+                  )}
+                </p>
+                {m.googleEmail && <p className="truncate text-[11px] text-neutral-400">{m.googleEmail}</p>}
+                {viewer && (
+                  <p className="text-[11px] text-neutral-500">
+                    生年月日: {birth ? formatBirthDate(birth) : <span className="text-amber-700">未登録</span>}
+                  </p>
                 )}
-                {!m.isActive && (
-                  <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">
-                    利用停止中
-                  </span>
-                )}
-              </p>
-              {m.googleEmail && <p className="truncate text-[11px] text-neutral-400">{m.googleEmail}</p>}
-            </div>
-            {m.id !== me?.id && (
-              <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
-                <form action={`/api/admin/members/${m.id}`} method="POST">
-                  <input type="hidden" name="action" value="toggleRole" />
-                  <button type="submit" className={`${btn} w-full`}>
-                    {m.role === "ADMIN" ? "一般にする" : "管理者にする"}
-                  </button>
-                </form>
-                <form action={`/api/admin/members/${m.id}`} method="POST">
-                  <input type="hidden" name="action" value="toggleActive" />
-                  <button type="submit" className={`${btn} w-full`}>
-                    {m.isActive ? "利用停止" : "利用再開"}
-                  </button>
-                </form>
+                <p className="text-[11px] text-neutral-400">
+                  利用規約: {agreedAt ? `${shortDate(agreedAt)} 同意` : <span className="text-amber-700">未同意</span>}
+                </p>
               </div>
-            )}
-          </li>
-        ))}
+              {m.id !== me?.id && (
+                <div className="flex shrink-0 flex-col gap-1">
+                  <form action={`/api/admin/members/${m.id}`} method="POST">
+                    <input type="hidden" name="action" value="toggleRole" />
+                    <button type="submit" className={`${btn} w-full`}>
+                      {m.role === "ADMIN" ? "一般にする" : "管理者にする"}
+                    </button>
+                  </form>
+                  <form action={`/api/admin/members/${m.id}`} method="POST">
+                    <input type="hidden" name="action" value="toggleActive" />
+                    <button type="submit" className={`${btn} w-full`}>
+                      {m.isActive ? "利用停止" : "利用再開"}
+                    </button>
+                  </form>
+                  {viewer && m.role === "ADMIN" && m.isActive && (
+                    <form action={`/api/admin/members/${m.id}`} method="POST">
+                      <input type="hidden" name="action" value="togglePersonalInfo" />
+                      <button type="submit" className={`${btn} w-full`}>
+                        {m.canViewPersonalInfo ? "閲覧権限を外す" : "生年月日の閲覧を許可"}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {viewer && (
+        <p className="text-[11px] leading-relaxed text-neutral-400">
+          生年月日の閲覧を許可できるのは管理者だけです。「一般にする」「利用停止」にすると、閲覧権限も外れます。
+        </p>
+      )}
     </div>
   );
 }

@@ -3,6 +3,8 @@ import { getCurrentMember } from "@/lib/auth";
 import { FlashMessage } from "@/components/FlashMessage";
 import { Avatar } from "@/components/Avatar";
 import { Card, PageTitle } from "@/components/ui";
+import { BirthDateSelect } from "@/components/BirthDateSelect";
+import { formatBirthDate, getBirthDate, getCurrentTermsAgreement } from "@/lib/personalInfo";
 
 export default async function ProfilePage({
   searchParams,
@@ -12,6 +14,7 @@ export default async function ProfilePage({
   const { ok, error } = await searchParams;
   const member = await getCurrentMember();
   if (!member) return null;
+  const [birthDate, agreedAt] = await Promise.all([getBirthDate(member.id), getCurrentTermsAgreement(member.id)]);
 
   return (
     <div className="space-y-4">
@@ -31,8 +34,11 @@ export default async function ProfilePage({
         <form action="/api/me" method="POST" className="mt-5 space-y-2">
           <input type="hidden" name="action" value="updateName" />
           <label htmlFor="fullName" className="block text-xs font-semibold text-neutral-600">
-            フルネーム
+            フルネーム（本名）
           </label>
+          <p className="text-[11px] leading-relaxed text-neutral-400">
+            部の保険の手続きに使うため、本名の姓と名を入力してください（例: 山田 太郎）。
+          </p>
           <input
             id="fullName"
             name="fullName"
@@ -48,8 +54,35 @@ export default async function ProfilePage({
         </form>
       </Card>
 
+      <Card>
+        <form action="/api/me" method="POST" className="space-y-2">
+          <input type="hidden" name="action" value="updateBirthDate" />
+          <p className="text-xs font-semibold text-neutral-600">
+            生年月日{birthDate && <span className="ml-1.5 font-normal text-neutral-400">{formatBirthDate(birthDate)}</span>}
+          </p>
+          <BirthDateSelect defaultValue={birthDate} />
+          <p className="text-[11px] leading-relaxed text-neutral-400">
+            部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
+          </p>
+          <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
+            生年月日を変更する
+          </button>
+        </form>
+      </Card>
+
       <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-        <Link href="/help" className="flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-neutral-700">
+        <Link href="/terms" className="flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-neutral-700">
+          <span>
+            📄 利用規約
+            {agreedAt && (
+              <span className="ml-2 text-[11px] font-normal text-neutral-400">
+                {new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "medium" }).format(agreedAt)}に同意済み
+              </span>
+            )}
+          </span>
+          <span className="text-neutral-300">›</span>
+        </Link>
+        <Link href="/help" className="flex items-center justify-between border-t border-neutral-100 px-4 py-3.5 text-sm font-semibold text-neutral-700">
           📖 使い方を見る
           <span className="text-neutral-300">›</span>
         </Link>
