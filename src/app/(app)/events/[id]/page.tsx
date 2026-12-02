@@ -70,7 +70,7 @@ export default async function EventDetailPage({
         <dl className="mt-3 space-y-1.5 text-sm">
           <div className="flex gap-2">
             <dt className="w-5 shrink-0 text-center" aria-label="日時">🗓</dt>
-            <dd className="font-semibold text-neutral-800">{formatEventDate(event.eventDate, event.endDate)}</dd>
+            <dd className="font-semibold text-neutral-800">{formatEventDate(event.eventDate, event.endDate, event.hasStartTime)}</dd>
           </div>
           {event.location && (
             <div className="flex gap-2">

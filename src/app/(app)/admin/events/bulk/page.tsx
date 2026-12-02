@@ -3,6 +3,7 @@ import { BackLink, Card, PageTitle } from "@/components/ui";
 import { EVENT_TYPE_OPTIONS } from "@/lib/labels";
 import { jstTodayKey, WEEKDAY_LABELS } from "@/lib/calendar";
 import { addDaysKey, MAX_BULK_EVENTS } from "@/lib/recurrence";
+import { ClearableInput } from "@/components/ClearableInput";
 
 const input =
   "w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100";
@@ -70,12 +71,12 @@ export default async function BulkEventsPage({
               <input type="date" name="to" required defaultValue={addDaysKey(today, 56)} className={input} />
             </div>
             <div>
-              <label className={label}>開始時刻</label>
-              <input type="time" name="startTime" required defaultValue="18:30" className={input} />
+              <label className={label}>開始時刻（任意）</label>
+              <ClearableInput type="time" name="startTime" defaultValue="18:30" className={input} />
             </div>
             <div>
               <label className={label}>終了時刻（任意）</label>
-              <input type="time" name="endTime" defaultValue="21:00" className={input} />
+              <ClearableInput type="time" name="endTime" defaultValue="21:00" className={input} />
             </div>
           </div>
 

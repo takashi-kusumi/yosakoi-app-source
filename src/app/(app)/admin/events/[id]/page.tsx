@@ -75,7 +75,7 @@ export default async function AdminEventDetailPage({
           </span>
         </div>
         <h1 className="mt-2 text-xl font-bold tracking-tight text-neutral-900">{event.title}</h1>
-        <p className="mt-1 text-sm text-neutral-600">🗓 {formatEventDate(event.eventDate, event.endDate)}</p>
+        <p className="mt-1 text-sm text-neutral-600">🗓 {formatEventDate(event.eventDate, event.endDate, event.hasStartTime)}</p>
         {event.location && <p className="text-sm text-neutral-600">📍 {event.location}</p>}
         {event.responseDeadline && (
           <p className="text-sm text-neutral-600">⏰ 回答締切 {formatDateTime(event.responseDeadline)}</p>

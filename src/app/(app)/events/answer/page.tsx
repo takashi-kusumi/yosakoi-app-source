@@ -22,7 +22,7 @@ export default async function BulkAnswerPage({
       title: event.title,
       typeLabel: EVENT_TYPE_LABELS[event.type] ?? event.type,
       typeChipClass: EVENT_TYPE_CHIP_CLASS[event.type] ?? "bg-neutral-100 text-neutral-600",
-      dateLabel: d ? `${d.month}/${d.day}(${d.weekday}) ${formatTimeRange(event.eventDate, event.endDate)}` : "日時未定",
+      dateLabel: d ? `${d.month}/${d.day}(${d.weekday}) ${formatTimeRange(event.eventDate, event.endDate, event.hasStartTime)}` : "日時未定",
       weekday: d?.weekday ?? "",
       location: event.location,
       deadline: deadlineLabel(event.responseDeadline),

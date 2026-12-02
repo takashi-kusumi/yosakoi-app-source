@@ -68,17 +68,46 @@ export function formatTime(date: Date | string | null): string {
   return jstParts(typeof date === "string" ? new Date(date) : date).time;
 }
 
-/** 「18:30〜21:00」または終了時刻が無い場合は「18:30〜」 */
-export function formatTimeRange(start: Date | string | null, end?: Date | string | null): string {
+/** 「18:30〜21:00」、終了時刻が無い場合は「18:30〜」、開始時刻が未定なら「時間未定」 */
+export function formatTimeRange(
+  start: Date | string | null,
+  end?: Date | string | null,
+  hasStartTime: boolean = true
+): string {
   if (!start) return "";
+  if (!hasStartTime) return "時間未定";
   return `${formatTime(start)}〜${end ? formatTime(end) : ""}`;
 }
 
-/** 「11/15(土) 18:00〜21:00」のような短い表記。カードや詳細向け */
-export function formatEventDate(date: Date | string | null, end?: Date | string | null): string {
+/** 「11/15(土) 18:00〜21:00」のような短い表記。カードや詳細向け（開始時刻が未定なら「11/15(土) 時間未定」） */
+export function formatEventDate(
+  date: Date | string | null,
+  end?: Date | string | null,
+  hasStartTime: boolean = true
+): string {
   if (!date) return "日時未定";
   const p = jstParts(typeof date === "string" ? new Date(date) : date);
-  return `${p.month}/${p.day}(${p.weekday}) ${formatTimeRange(date, end)}`;
+  return `${p.month}/${p.day}(${p.weekday}) ${formatTimeRange(date, end, hasStartTime)}`;
+}
+
+/**
+ * 予定フォームの「開始日」（YYYY-MM-DD）と「開始時刻」（HH:mm・任意）から開始日時を作る。
+ * 開始時刻が空なら、その日のJST 0:00 を入れて hasStartTime=false にする。開始日が空なら日時未定（null）。
+ * 古いフォームの eventDate（YYYY-MM-DDTHH:mm）が送られてきた場合もそのまま受け付ける。
+ */
+export function parseEventStart(formData: FormData): { eventDate: Date | null; hasStartTime: boolean } {
+  const legacy = String(formData.get("eventDate") || "").trim();
+  if (legacy) return { eventDate: parseJstDatetimeLocal(legacy), hasStartTime: true };
+  const day = String(formData.get("eventDay") || "").trim();
+  const time = String(formData.get("startTime") || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { eventDate: null, hasStartTime: true };
+  if (/^\d{2}:\d{2}$/.test(time)) return { eventDate: parseJstDatetimeLocal(`${day}T${time}`), hasStartTime: true };
+  return { eventDate: parseJstDatetimeLocal(`${day}T00:00`), hasStartTime: false };
+}
+
+/** <input type="date"> の value 用に、JSTの "YYYY-MM-DD" を返す */
+export function toDateInputValue(date: Date | string | null): string {
+  return toDatetimeLocalValue(date).slice(0, 10);
 }
 
 /** <input type="time"> の value 用に、JSTの "HH:mm" を返す */

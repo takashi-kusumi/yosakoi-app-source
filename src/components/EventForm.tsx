@@ -1,4 +1,10 @@
 import { EVENT_TYPE_OPTIONS } from "@/lib/labels";
+import { ClearableInput } from "@/components/ClearableInput";
+
+const inputClass =
+  "w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100";
+const timeClass =
+  "w-full rounded-xl border border-neutral-300 px-2 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100";
 
 export function EventForm({
   action,
@@ -11,7 +17,8 @@ export function EventForm({
   defaultValues?: {
     type?: string;
     title?: string;
-    eventDateLocal?: string;
+    eventDay?: string;
+    startTime?: string;
     endTime?: string;
     responseDeadlineLocal?: string;
     location?: string;
@@ -58,28 +65,22 @@ export function EventForm({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
+      <div>
+        <label className="mb-1 block text-xs font-semibold text-neutral-600">開始日</label>
+        <ClearableInput type="date" name="eventDay" defaultValue={defaultValues?.eventDay ?? ""} clearLabel="クリア" className={inputClass} />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-neutral-600">開始日時</label>
-          <input
-            type="datetime-local"
-            name="eventDate"
-            defaultValue={defaultValues?.eventDateLocal ?? ""}
-            className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-          />
+          <label className="mb-1 block text-xs font-semibold text-neutral-600">開始時刻（任意）</label>
+          <ClearableInput type="time" name="startTime" defaultValue={defaultValues?.startTime ?? ""} className={timeClass} />
         </div>
         <div>
           <label className="mb-1 block text-xs font-semibold text-neutral-600">終了時刻（任意）</label>
-          <input
-            type="time"
-            name="endTime"
-            defaultValue={defaultValues?.endTime ?? ""}
-            className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm sm:w-36 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-          />
+          <ClearableInput type="time" name="endTime" defaultValue={defaultValues?.endTime ?? ""} className={timeClass} />
         </div>
       </div>
-      <p className="-mt-2 text-[11px] text-neutral-400">
-        終了時刻は開始日と同じ日の時刻です（開始より前の時刻を入れると、翌日の時刻として扱います）。
+      <p className="-mt-2 text-[11px] leading-relaxed text-neutral-400">
+        開始時刻を空にすると「時間未定」と表示されます（終了時刻も付きません）。開始日も空にすると「日時未定」になります。終了時刻は開始日と同じ日の時刻です（開始より前の時刻なら翌日として扱います）。
       </p>
 
       <div>
@@ -110,14 +111,15 @@ export function EventForm({
 
       <div>
         <label className="mb-1 block text-xs font-semibold text-neutral-600">回答締切（任意）</label>
-        <input
+        <ClearableInput
           type="datetime-local"
           name="responseDeadline"
           defaultValue={defaultValues?.responseDeadlineLocal ?? ""}
-          className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+          clearLabel="リセット"
+          className={inputClass}
         />
         <p className="mt-1 text-[11px] text-neutral-400">
-          設定すると、この日時を過ぎたら自動で回答を受け付けなくなります。ホームには「締切まであと○日」と表示されます。
+          設定すると、この日時を過ぎたら自動で回答を受け付けなくなります。ホームには「締切まであと○日」と表示されます。「リセット」を押して保存すると、締切なしに戻ります。
         </p>
       </div>
 

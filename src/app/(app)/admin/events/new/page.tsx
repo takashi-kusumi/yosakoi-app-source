@@ -19,6 +19,7 @@ export default async function NewEventPage({
         location?: string;
         description?: string;
         feeAmount?: number | null;
+        startTime?: string;
         endTime?: string;
       }
     | undefined;
@@ -31,6 +32,7 @@ export default async function NewEventPage({
         location: source.location ?? "",
         description: source.description ?? "",
         feeAmount: source.feeAmount,
+        startTime: source.hasStartTime ? toTimeInputValue(source.eventDate) : "",
         endTime: toTimeInputValue(source.endDate),
       };
     }

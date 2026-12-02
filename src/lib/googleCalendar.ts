@@ -69,12 +69,18 @@ type SyncableEvent = {
   type: string;
   title: string;
   eventDate: Date | null;
+  hasStartTime: boolean;
   endDate: Date | null;
   location: string | null;
   description: string | null;
   feeAmount: number | null;
   googleCalendarEventId: string | null;
 };
+
+/** JSTの "YYYY-MM-DD"（終日の予定用） */
+function jstDay(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
 
 function buildBody(event: SyncableEvent, appUrl: string) {
   const start = event.eventDate!;
@@ -89,8 +95,13 @@ function buildBody(event: SyncableEvent, appUrl: string) {
     summary: `【${EVENT_TYPE_LABELS[event.type] ?? "予定"}】${event.title}`,
     location: event.location ?? undefined,
     description: lines.join("\n\n"),
-    start: { dateTime: start.toISOString(), timeZone: "Asia/Tokyo" },
-    end: { dateTime: end.toISOString(), timeZone: "Asia/Tokyo" },
+    // 開始時刻が未定の予定は「終日」の予定として登録する
+    ...(event.hasStartTime
+      ? {
+          start: { dateTime: start.toISOString(), timeZone: "Asia/Tokyo" },
+          end: { dateTime: end.toISOString(), timeZone: "Asia/Tokyo" },
+        }
+      : { start: { date: jstDay(start) }, end: { date: jstDay(new Date(start.getTime() + 24 * 60 * 60 * 1000)) } }),
   };
 }
 

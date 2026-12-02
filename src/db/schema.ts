@@ -95,6 +95,8 @@ export const events = pgTable(
     type: eventTypeEnum("type").notNull(),
     title: text("title").notNull(),
     eventDate: timestamp("event_date", { withTimezone: true }),
+    // 開始時刻が決まっているか。false のときは日付だけ決まっている予定（eventDate はその日のJST 0:00）で、「時間未定」と表示する
+    hasStartTime: boolean("has_start_time").notNull().default(true),
     // 終了日時（任意）。開始日時と同じ日の終了時刻として入力する（開始より前の時刻なら翌日扱い）
     endDate: timestamp("end_date", { withTimezone: true }),
     location: text("location"),

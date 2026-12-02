@@ -8,12 +8,7 @@ import { CALENDAR_ERROR_NOTE, removeEventFromCalendar } from "@/lib/googleCalend
 import { and, eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
-import {
-  VALID_EVENT_TYPES as VALID_TYPES,
-  MAX_RESPONSE_NOTE_LENGTH,
-  parseJstDatetimeLocal,
-  resolveEndDate,
-} from "@/lib/labels";
+import { VALID_EVENT_TYPES as VALID_TYPES, MAX_RESPONSE_NOTE_LENGTH, parseJstDatetimeLocal, resolveEndDate, parseEventStart } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
 
 export async function POST(
@@ -44,8 +39,7 @@ export async function POST(
   } else if (action === "update") {
     const type = formData.get("type");
     const title = String(formData.get("title") || "").trim();
-    const eventDateRaw = String(formData.get("eventDate") || "").trim();
-    const location = String(formData.get("location") || "").trim();
+      const location = String(formData.get("location") || "").trim();
     const description = String(formData.get("description") || "").trim();
     const feeAmountRaw = String(formData.get("feeAmount") || "").trim();
 
@@ -66,8 +60,9 @@ export async function POST(
       feeAmount = parsed;
     }
 
-    const eventDate = parseJstDatetimeLocal(eventDateRaw);
-    const endDate = resolveEndDate(eventDate, String(formData.get("endTime") || ""));
+    const { eventDate, hasStartTime } = parseEventStart(formData);
+    // 開始時刻が未定の予定には、終了時刻を付けない
+    const endDate = hasStartTime ? resolveEndDate(eventDate, String(formData.get("endTime") || "")) : null;
     const responseDeadline = parseJstDatetimeLocal(String(formData.get("responseDeadline") || ""));
 
     await db
@@ -76,6 +71,7 @@ export async function POST(
         type: type as (typeof VALID_TYPES)[number],
         title,
         eventDate,
+        hasStartTime,
         endDate,
         responseDeadline,
         location: location || null,

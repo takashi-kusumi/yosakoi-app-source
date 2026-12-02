@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { toDatetimeLocalValue, toTimeInputValue } from "@/lib/labels";
+import { toDatetimeLocalValue, toTimeInputValue, toDateInputValue } from "@/lib/labels";
 import { FlashMessage } from "@/components/FlashMessage";
 import { EventForm } from "@/components/EventForm";
 
@@ -31,7 +31,8 @@ export default async function EditEventPage({
         defaultValues={{
           type: event.type,
           title: event.title,
-          eventDateLocal: toDatetimeLocalValue(event.eventDate),
+          eventDay: toDateInputValue(event.eventDate),
+          startTime: event.hasStartTime ? toTimeInputValue(event.eventDate) : "",
           endTime: toTimeInputValue(event.endDate),
           responseDeadlineLocal: toDatetimeLocalValue(event.responseDeadline),
           location: event.location ?? "",

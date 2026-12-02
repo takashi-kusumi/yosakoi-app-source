@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
     [
       ...blank,
       ...upcoming.map((e) =>
-        e.eventDate ? `${formatTime(e.eventDate)}~${e.endDate ? formatTime(e.endDate) : ""}` : ""
+        !e.eventDate ? "" : !e.hasStartTime ? "時間未定" : `${formatTime(e.eventDate)}~${e.endDate ? formatTime(e.endDate) : ""}`
       ),
     ],
     [...blank, ...upcoming.map((e) => cell(e.location ?? ""))],

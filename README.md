@@ -88,7 +88,7 @@ public/tutorial/        使い方の画像
 - `members`: メンバー（Googleアカウントと1対1）。役割は `ADMIN` / `MEMBER`。体験者（`is_guest`）もここに入る。`can_view_personal_info` は生年月日を閲覧できる管理者
 - `member_private_info`: 生年月日（保険の加入手続き用）。ふだんの画面で読み込まれないよう別テーブル。閲覧できるのは本人と閲覧権限を持つ管理者だけ
 - `terms_agreements`: 利用規約への同意の記録（誰が・どの版に・いつ）
-- `events`: 予定（種類・日時・終了時刻・場所・参加費・回答締切・GoogleカレンダーのID）
+- `events`: 予定（種類・日時・開始時刻の有無（`has_start_time`。false なら「時間未定」）・終了時刻・場所・参加費・回答締切・GoogleカレンダーのID）
 - `responses`: 予定ごとの回答（参加/未定/不参加・メモ・参加費の支払い・代理入力者）
 - `response_changes`: 回答の変更履歴（直前の変更の表示に使う）
 - `event_comments`: 予定ごとの質問・コメント

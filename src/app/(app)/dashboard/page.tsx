@@ -127,7 +127,7 @@ export default async function DashboardPage({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-orange-100">{formatEventDate(nextAttending.event.eventDate, nextAttending.event.endDate)}</p>
+                <p className="text-xs font-semibold text-orange-100">{formatEventDate(nextAttending.event.eventDate, nextAttending.event.endDate, nextAttending.event.hasStartTime)}</p>
                 <p className="mt-1 truncate text-lg font-bold">{nextAttending.event.title}</p>
                 {nextAttending.event.location && (
                   <p className="mt-0.5 truncate text-xs text-orange-100">📍 {nextAttending.event.location}</p>

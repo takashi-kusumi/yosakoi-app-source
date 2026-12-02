@@ -7,11 +7,7 @@ import { redirectWithMessage } from "@/lib/formRedirect";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { syncEventById } from "@/lib/eventSync";
 import { CALENDAR_ERROR_NOTE } from "@/lib/googleCalendar";
-import {
-  VALID_EVENT_TYPES as VALID_TYPES,
-  parseJstDatetimeLocal,
-  resolveEndDate,
-} from "@/lib/labels";
+import { VALID_EVENT_TYPES as VALID_TYPES, parseJstDatetimeLocal, resolveEndDate, parseEventStart } from "@/lib/labels";
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,7 +19,6 @@ export async function POST(request: NextRequest) {
   const formData = await request.formData();
   const type = formData.get("type");
   const title = String(formData.get("title") || "").trim();
-  const eventDateRaw = String(formData.get("eventDate") || "").trim();
   const location = String(formData.get("location") || "").trim();
   const description = String(formData.get("description") || "").trim();
   const feeAmountRaw = String(formData.get("feeAmount") || "").trim();
@@ -41,8 +36,9 @@ export async function POST(request: NextRequest) {
     feeAmount = parsed;
   }
 
-  const eventDate = parseJstDatetimeLocal(eventDateRaw);
-  const endDate = resolveEndDate(eventDate, String(formData.get("endTime") || ""));
+  const { eventDate, hasStartTime } = parseEventStart(formData);
+  // 開始時刻が未定の予定には、終了時刻を付けない
+  const endDate = hasStartTime ? resolveEndDate(eventDate, String(formData.get("endTime") || "")) : null;
   const responseDeadline = parseJstDatetimeLocal(String(formData.get("responseDeadline") || ""));
 
   const id = newId();
@@ -51,6 +47,7 @@ export async function POST(request: NextRequest) {
     type: type as (typeof VALID_TYPES)[number],
     title,
     eventDate,
+    hasStartTime,
     endDate,
     responseDeadline,
     location: location || null,

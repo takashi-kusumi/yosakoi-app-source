@@ -19,6 +19,7 @@ export type EventCardData = {
   title: string;
   eventDate: Date | string | null;
   endDate?: Date | string | null;
+  hasStartTime?: boolean;
   location: string | null;
   isOpen: boolean;
   responseDeadline?: Date | string | null;
@@ -126,7 +127,7 @@ export function EventCard({
             {rightSlot ?? <StatusBadge status={status} />}
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-neutral-500">
-            {date && <span>🕒 {formatTimeRange(event.eventDate, event.endDate)}</span>}
+            {date && <span>🕒 {formatTimeRange(event.eventDate, event.endDate, event.hasStartTime !== false)}</span>}
             {event.location && <span className="truncate">📍 {event.location}</span>}
           </p>
           {deadline && (

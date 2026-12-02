@@ -46,9 +46,8 @@ export async function POST(request: NextRequest) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fromKey) || !/^\d{4}-\d{2}-\d{2}$/.test(toKey) || fromKey > toKey) {
     return redirectWithMessage(request, BACK, { error: "期間を正しく入力してください（開始日 ≦ 終了日）" });
   }
-  if (!/^\d{2}:\d{2}$/.test(startTime)) {
-    return redirectWithMessage(request, BACK, { error: "開始時刻を入力してください" });
-  }
+  // 開始時刻は任意（空なら「時間未定」の予定として作る）
+  const hasStartTime = /^\d{2}:\d{2}$/.test(startTime);
   let feeAmount: number | null = null;
   if (feeRaw) {
     const n = Number(feeRaw);
@@ -69,8 +68,8 @@ export async function POST(request: NextRequest) {
   const appUrl = resolveAppUrl(request.nextUrl.origin);
   let calendarFailed = false;
   for (const key of dates) {
-    const eventDate = parseJstDatetimeLocal(`${key}T${startTime}`);
-    const endDate = resolveEndDate(eventDate, endTime);
+    const eventDate = parseJstDatetimeLocal(`${key}T${hasStartTime ? startTime : "00:00"}`);
+    const endDate = hasStartTime ? resolveEndDate(eventDate, endTime) : null;
     const responseDeadline =
       deadlineRule === "prev21"
         ? new Date(`${addDaysKey(key, -1)}T21:00:00+09:00`)
@@ -83,6 +82,7 @@ export async function POST(request: NextRequest) {
       type: type as (typeof VALID_TYPES)[number],
       title,
       eventDate,
+      hasStartTime,
       endDate,
       responseDeadline,
       location: location || null,
