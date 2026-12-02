@@ -7,7 +7,7 @@ import { newId } from "@/lib/id";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { MAX_COMMENT_LENGTH } from "@/lib/labels";
 
-/** 予定ごとの質問・コメントの投稿と削除（削除は書いた本人と管理者だけ） */
+/** 予定ごとのコメントの投稿と削除（削除は書いた本人と管理者だけ） */
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }

@@ -190,7 +190,8 @@ export default async function EventDetailPage({
         />
       </section>
 
-      {open && (
+      {/* よさこい祭りには体験者を追加しない */}
+      {open && !showRoles && (
         <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
           <h2 className="text-sm font-bold text-neutral-800">体験者を追加</h2>
           <p className="mt-1 text-xs text-neutral-400">

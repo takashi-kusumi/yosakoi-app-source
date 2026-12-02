@@ -9,7 +9,7 @@ type CommentRow = {
   role: "ADMIN" | "MEMBER";
 };
 
-/** 予定ごとの質問・コメント（古い順に表示し、下に投稿欄） */
+/** 予定ごとのコメント（古い順に表示し、下に投稿欄） */
 export function EventComments({
   eventId,
   comments,
@@ -25,10 +25,10 @@ export function EventComments({
   return (
     <section id="comments" className="scroll-mt-20 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
       <h2 className="text-sm font-bold text-neutral-800">
-        質問・コメント
+        コメント
         {comments.length > 0 && <span className="ml-1.5 text-xs font-semibold text-neutral-400">{comments.length}件</span>}
       </h2>
-      <p className="mt-0.5 text-[11px] text-neutral-400">集合場所や持ち物など、この予定についての質問をメンバー全員に共有できます。</p>
+      <p className="mt-0.5 text-[11px] text-neutral-400">この予定についてのひとことを、メンバー全員に共有できます。</p>
 
       {comments.length > 0 && (
         <ul className="mt-3 space-y-3">
@@ -75,7 +75,7 @@ export function EventComments({
           required
           rows={2}
           maxLength={MAX_COMMENT_LENGTH}
-          placeholder="例: 当日は何時に集合ですか？"
+          placeholder="コメントを入力"
           className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
         />
         <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">

@@ -8,6 +8,7 @@ import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { MAX_RESPONSE_NOTE_LENGTH, isEventOpen } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
 import { normalizeEmail } from "@/lib/profile";
+import { hasRoles } from "@/lib/roles";
 
 /**
  * 体験参加者（ゲスト）の追加・訂正・削除。
@@ -34,6 +35,9 @@ export async function POST(
   }
 
   if (action === "add") {
+    if (hasRoles(event)) {
+      return redirectWithMessage(request, back, { error: "よさこい祭りには体験者を追加できません" });
+    }
     if (!isEventOpen(event)) {
       return redirectWithMessage(request, back, { error: "この予定は回答受付を締め切っています" });
     }

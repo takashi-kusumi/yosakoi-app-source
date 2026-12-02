@@ -170,7 +170,7 @@ export const responseChanges = pgTable(
   (table) => [index("response_changes_event_idx").on(table.eventId, table.changedAt)]
 );
 
-// 予定ごとの質問・コメント
+// 予定ごとのコメント
 export const eventComments = pgTable(
   "event_comments",
   {
