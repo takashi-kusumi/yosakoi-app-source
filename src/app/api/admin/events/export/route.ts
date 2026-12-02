@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
     }
     rows.push([
       cell(m.isGuest ? `${m.displayName}（体験）` : m.displayName),
-      cell(m.googleEmail ?? ""),
+      cell(m.googleEmail ?? m.guestEmail ?? ""),
       lastUpdated ? updatedDay(lastUpdated) : "",
       String(total),
       ...marks,

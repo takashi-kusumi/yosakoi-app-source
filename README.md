@@ -85,7 +85,7 @@ public/tutorial/        使い方の画像
 
 ## データモデル
 
-- `members`: メンバー（Googleアカウントと1対1）。役割は `ADMIN` / `MEMBER`。体験者（`is_guest`）もここに入る。`can_view_personal_info` は生年月日を閲覧できる管理者
+- `members`: メンバー（Googleアカウントと1対1）。役割は `ADMIN` / `MEMBER`。体験者（`is_guest`）もここに入る（体験者のメールアドレスは `guest_email`）。`can_view_personal_info` は生年月日を閲覧できる管理者
 - `member_private_info`: 生年月日（保険の加入手続き用）。ふだんの画面で読み込まれないよう別テーブル。閲覧できるのは本人と閲覧権限を持つ管理者だけ
 - `terms_agreements`: 利用規約への同意の記録（誰が・どの版に・いつ）
 - `events`: 予定（種類・日時・開始時刻の有無（`has_start_time`。false なら「時間未定」）・終了時刻・複数日の予定の最終日（`end_day`）・場所・参加費・回答締切・GoogleカレンダーのID）

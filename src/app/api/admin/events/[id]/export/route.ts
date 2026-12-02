@@ -33,7 +33,7 @@ export async function GET(
   }
 
   // 入館証の発行などに使えるよう、メールアドレス（Googleアカウント）も出力する。
-  // 並び順は 参加 → 未定 → 不参加 → 未回答。体験参加者はメールアドレスが無いため空欄。
+  // 並び順は 参加 → 未定 → 不参加 → 未回答。体験参加者は、追加したときに入力されたメールアドレスを出す（未入力なら空欄）。
   // 複数日の予定（2日間のお祭りなど）は「参加日」の列も出す
   const dayKeys = eventDayKeys(detail.event);
   const multiDay = dayKeys.length > 1;
@@ -52,7 +52,7 @@ export async function GET(
     rows.push(
       [
         csvEscape(member.displayName),
-        csvEscape(member.googleEmail ?? ""),
+        csvEscape(member.googleEmail ?? member.guestEmail ?? ""),
         member.isGuest ? "体験参加" : "メンバー",
         csvEscape(STATUS_LABEL[response.status] ?? response.status),
         ...(multiDay

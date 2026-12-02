@@ -44,6 +44,8 @@ export const members = pgTable(
     // 体験参加者（ログインなし。メンバーがイベント画面から名前だけで追加する）
     isGuest: boolean("is_guest").notNull().default(false),
     // 体験参加者を追加したメンバー（追加した本人と管理者だけが、名前の訂正・削除をできる）
+    // 体験参加者のメールアドレス（任意。入館証の発行用）。見られるのは追加した本人と管理者、管理者向けのCSVだけ
+    guestEmail: text("guest_email"),
     guestAddedBy: text("guest_added_by").references((): AnyPgColumn => members.id, {
       onDelete: "set null",
     }),

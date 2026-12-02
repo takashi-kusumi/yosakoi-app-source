@@ -194,7 +194,7 @@ export default async function EventDetailPage({
         <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
           <h2 className="text-sm font-bold text-neutral-800">体験者を追加</h2>
           <p className="mt-1 text-xs text-neutral-400">
-            体験に来る人を、名前だけで参加者に追加できます（体験者本人のログインは不要です）。
+            体験に来る人を、名前だけで参加者に追加できます（体験者本人のログインは不要です）。会場の入館証が必要な場合は、メールアドレスも入れてください（見られるのは追加した人と管理者だけです）。
           </p>
           <form action={`/api/events/${event.id}/guests`} method="POST" className="mt-3 space-y-2">
             <input type="hidden" name="action" value="add" />
@@ -205,6 +205,14 @@ export default async function EventDetailPage({
               required
               maxLength={50}
               placeholder="体験者の名前"
+              className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+            />
+            <input
+              type="email"
+              name="email"
+              maxLength={254}
+              autoComplete="off"
+              placeholder="メールアドレス（任意）入館証の発行に使います"
               className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
             />
             <input

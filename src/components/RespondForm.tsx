@@ -97,15 +97,19 @@ export function RespondForm({
         ))}
       </div>
       {multiDay && (
-        <details open={!!partialLabel} className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-neutral-700">
-            <span>
-              片日だけ参加する
-              {partialLabel && <span className="ml-2 text-xs font-semibold text-emerald-700">（{partialLabel}で回答中）</span>}
-            </span>
-            <span className="text-neutral-400">▾</span>
+        // 片日参加はイレギュラーなので、目立たない小さな文字リンクにしておく（片日で回答中のときだけ開いた状態）
+        <details open={!!partialLabel} className="group [&_summary::-webkit-details-marker]:hidden">
+          <summary className="cursor-pointer list-none text-right text-[11px] font-semibold text-neutral-400 underline-offset-2 hover:underline">
+            {partialLabel ? (
+              <span className="text-emerald-700">{partialLabel}で回答中</span>
+            ) : (
+              <>
+                どうしても片日しか参加できない場合 <span className="group-open:hidden">▾</span>
+                <span className="hidden group-open:inline">▴</span>
+              </>
+            )}
           </summary>
-          <p className="mt-1.5 text-[11px] text-neutral-500">参加する日を選んでください。</p>
+          <p className="mt-1.5 text-[11px] text-neutral-500">参加できる日を選んでください（基本は全日参加です）。</p>
           {dayKeys.length === 2 ? (
             <div className="mt-2 grid grid-cols-2 gap-2">
               {dayKeys.map((k) => {

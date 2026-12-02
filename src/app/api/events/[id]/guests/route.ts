@@ -7,6 +7,7 @@ import { newId } from "@/lib/id";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { MAX_RESPONSE_NOTE_LENGTH, isEventOpen } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
+import { normalizeEmail } from "@/lib/profile";
 
 /**
  * 体験参加者（ゲスト）の追加・訂正・削除。
@@ -38,8 +39,12 @@ export async function POST(
     }
     const displayName = String(formData.get("displayName") || "").trim().slice(0, 50);
     const note = String(formData.get("note") || "").trim().slice(0, MAX_RESPONSE_NOTE_LENGTH);
+    const guestEmail = normalizeEmail(formData.get("email"));
     if (!displayName) {
       return redirectWithMessage(request, back, { error: "体験者の名前を入力してください" });
+    }
+    if (guestEmail === undefined) {
+      return redirectWithMessage(request, back, { error: "メールアドレスの形式が正しくありません" });
     }
 
     const [guest] = await db
@@ -50,6 +55,7 @@ export async function POST(
         role: "MEMBER",
         isActive: true,
         isGuest: true,
+        guestEmail,
         guestAddedBy: member.id,
       })
       .returning();
@@ -83,15 +89,19 @@ export async function POST(
     const displayName = String(formData.get("displayName") || "").trim().slice(0, 50);
     const note = String(formData.get("note") || "").trim().slice(0, MAX_RESPONSE_NOTE_LENGTH);
     const status = formData.get("status");
+    const guestEmail = normalizeEmail(formData.get("email"));
     if (!displayName) {
       return redirectWithMessage(request, back, { error: "名前を入力してください" });
+    }
+    if (guestEmail === undefined) {
+      return redirectWithMessage(request, back, { error: "メールアドレスの形式が正しくありません" });
     }
     if (status !== "ATTENDING" && status !== "NOT_ATTENDING") {
       return redirectWithMessage(request, back, { error: "参加状況が不正です" });
     }
     await db
       .update(members)
-      .set({ displayName, updatedAt: new Date() })
+      .set({ displayName, guestEmail, updatedAt: new Date() })
       .where(eq(members.id, guest.id));
     await saveResponse({
       eventId,

@@ -13,6 +13,8 @@ import {
 } from "@/lib/labels";
 import { RespondForm } from "@/components/RespondForm";
 import { eventDayKeys, formatDayKey } from "@/lib/multiday";
+import { QuickAttendForm } from "@/components/QuickAttendForm";
+import { hasRoles } from "@/lib/roles";
 
 export type EventCardData = {
   id: string;
@@ -152,7 +154,18 @@ export function EventCard({
 
       {quickRespond && open && (
         <div className="relative z-10 border-t border-neutral-100 px-3 pb-3 pl-4 pt-2.5">
-          <RespondForm eventId={event.id} currentStatus={status as never} redirectTo={quickRespond.redirectTo} />
+          {/* よさこい祭り・複数日の予定は、「参加」を押すとその場で役割や参加する日を選べる */}
+          {hasRoles(event) || days.length > 1 ? (
+            <QuickAttendForm
+              eventId={event.id}
+              redirectTo={quickRespond.redirectTo}
+              currentStatus={status as never}
+              days={days.length > 1 ? days.map((k) => ({ key: k, label: formatDayKey(k) })) : []}
+              showRoles={hasRoles(event)}
+            />
+          ) : (
+            <RespondForm eventId={event.id} currentStatus={status as never} redirectTo={quickRespond.redirectTo} />
+          )}
         </div>
       )}
     </div>

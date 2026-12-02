@@ -9,6 +9,7 @@ export function GuestActions({
   displayName,
   status,
   note,
+  email,
   redirectTo,
 }: {
   eventId: string;
@@ -16,6 +17,7 @@ export function GuestActions({
   displayName: string;
   status: "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED";
   note: string | null;
+  email?: string | null;
   redirectTo: string;
 }) {
   const [editing, setEditing] = useState(false);
@@ -44,6 +46,14 @@ export function GuestActions({
           defaultValue={displayName}
           required
           maxLength={50}
+          className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+        />
+        <input
+          type="email"
+          name="email"
+          defaultValue={email ?? ""}
+          maxLength={254}
+          placeholder="メールアドレス（任意・入館証用）"
           className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
         />
         <select

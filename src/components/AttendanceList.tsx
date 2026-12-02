@@ -9,6 +9,7 @@ type Member = {
   pictureUrl: string | null;
   isGuest: boolean;
   guestAddedBy: string | null;
+  guestEmail?: string | null;
 };
 type Response = {
   status: "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED";
@@ -126,6 +127,9 @@ export function AttendanceList({
                       {response.note && (
                         <p className="mt-0.5 break-words text-xs text-neutral-500">💬 {response.note}</p>
                       )}
+                      {canEditGuest && m.guestEmail && (
+                        <p className="truncate text-[11px] text-neutral-400">✉ {m.guestEmail}</p>
+                      )}
                       {m.isGuest && m.guestAddedBy && nameById.get(m.guestAddedBy) && (
                         <p className="text-[11px] text-neutral-400">{nameById.get(m.guestAddedBy)}さんが追加</p>
                       )}
@@ -137,6 +141,7 @@ export function AttendanceList({
                         displayName={m.displayName}
                         status={response.status}
                         note={response.note}
+                        email={m.guestEmail}
                         redirectTo={redirectTo}
                       />
                     )}
