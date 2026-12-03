@@ -18,7 +18,7 @@ type Step = "profile" | "terms" | "tour";
  * 全ステップが1つのフォームになっていて、最後の「はじめる」（またはスキップ）でまとめて送信する。
  * 前のステップは画面から隠すだけなので、入力した値はそのまま送られる。
  */
-export function WelcomeFlow({ googleName, isAdmin }: { googleName: string; isAdmin: boolean }) {
+export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState<Step>("profile");
   const [lastName, setLastName] = useState("");
@@ -108,7 +108,7 @@ export function WelcomeFlow({ googleName, isAdmin }: { googleName: string; isAdm
             部の保険の手続きに使うため、ニックネームではなく本名（戸籍上の姓と名）を漢字で入力してください。
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
-            出欠の一覧などで、この名前がメンバーに表示されます。Googleの登録名は「{googleName}」です。
+            出欠の一覧などで、この名前がメンバーに表示されます。
           </p>
         </div>
         <div>
