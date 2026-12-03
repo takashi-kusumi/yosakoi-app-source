@@ -30,7 +30,7 @@ export default async function AdminMembersPage({
   const viewer = await canViewPersonalInfo(me);
   // 退部処理・完全削除のボタンは、マスター管理者にだけ表示する
   const master = await isMasterAdmin(me);
-  // 住まい（市区町村）は管理者全員が見られる
+  // 住まい・勤務地（市区町村）は管理者全員が見られる
   const [agreements, privateInfos, addresses] = await Promise.all([
     getCurrentTermsAgreements(ids),
     viewer ? getPrivateInfos(ids) : Promise.resolve(new Map<string, PrivateInfo>()),
@@ -63,7 +63,7 @@ export default async function AdminMembersPage({
       <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
         <p className="text-sm font-bold text-neutral-800">🏫 団体登録用の名簿</p>
         <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
-          練習場所（公共施設）の団体登録に使う、氏名と住民票の住所（都道府県・市区町村）の一覧をCSVでダウンロードできます。
+          練習場所（公共施設）の団体登録に使う、氏名・住民票の住所・勤務地（都道府県・市区町村）の一覧をCSVでダウンロードできます。
         </p>
         <form action="/api/admin/members/roster" method="GET" className="mt-2.5">
           <button type="submit" className="w-full rounded-lg border border-neutral-300 bg-white py-2 text-sm font-bold text-neutral-800">
@@ -90,6 +90,7 @@ export default async function AdminMembersPage({
         {memberList.map((m) => {
           const agreedAt = agreements.get(m.id);
           const info = privateInfos.get(m.id);
+          const addr = addresses.get(m.id);
           return (
             <li key={m.id} className={`flex items-center gap-3 px-4 py-3 ${m.isActive ? "" : "bg-neutral-50"}`}>
               <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={36} />
@@ -121,11 +122,9 @@ export default async function AdminMembersPage({
                 )}
                 <p className="text-[11px] text-neutral-500">
                   住民票の住所:{" "}
-                  {addresses.get(m.id) ? (
-                    `${addresses.get(m.id)!.prefecture} ${addresses.get(m.id)!.city}`
-                  ) : (
-                    <span className="text-amber-700">未登録</span>
-                  )}
+                  {addr?.home ? `${addr.home.prefecture} ${addr.home.city}` : <span className="text-amber-700">未登録</span>}
+                  {" ・ "}勤務地:{" "}
+                  {addr?.work ? `${addr.work.prefecture} ${addr.work.city}` : <span className="text-amber-700">未登録</span>}
                 </p>
                 <p className="text-[11px] text-neutral-400">
                   利用規約: {agreedAt ? `${shortDate(agreedAt)} 同意` : <span className="text-amber-700">未同意</span>}
@@ -163,7 +162,7 @@ export default async function AdminMembersPage({
                           <form action={`/api/admin/members/${m.id}`} method="POST">
                             <input type="hidden" name="action" value="withdraw" />
                             <ConfirmSubmitButton
-                              message={`${m.displayName}さんの退部処理をしますか？\n生年月日・性別・お住まい・メールアドレスを削除し、ログインできなくします（名前と過去の出欠は残ります）。`}
+                              message={`${m.displayName}さんの退部処理をしますか？\n生年月日・性別・お住まい・勤務地・メールアドレスを削除し、ログインできなくします（名前と過去の出欠は残ります）。`}
                               className={`${btn} w-full text-amber-700`}
                             >
                               退部処理

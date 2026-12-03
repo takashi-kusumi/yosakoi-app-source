@@ -96,7 +96,7 @@ export async function POST(
       return redirectWithMessage(request, "/admin/members", { error: "自分自身は処理できません" });
     }
     if (action === "withdraw") {
-      // 退部処理: 個人情報（生年月日・性別・お住まい・メールアドレス）を消して、ログインできなくする。
+      // 退部処理: 個人情報（生年月日・性別・お住まい・勤務地・メールアドレス）を消して、ログインできなくする。
       // 名前と過去の出欠の記録は残す。Googleアカウントの紐づけ（google_sub）は残すので、再ログインしても入れない
       await db.transaction(async (tx) => {
         await tx.delete(memberPrivateInfo).where(eq(memberPrivateInfo.memberId, target.id));

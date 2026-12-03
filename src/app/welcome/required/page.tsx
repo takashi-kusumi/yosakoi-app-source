@@ -19,7 +19,7 @@ export default async function RequiredRegistrationPage({
   const member = await getCurrentMember();
   if (!member) redirect("/login");
   if (!member.onboardedAt) redirect("/welcome");
-  const { needsBirthDate, needsGender, needsAddress, needsTerms } = await getMissingRegistration(member.id);
+  const { needsBirthDate, needsGender, needsAddress, needsWorkAddress, needsTerms } = await getMissingRegistration(member.id);
   if (!needsBirthDate && !needsGender && !needsTerms) redirect("/dashboard");
   const needsProfile = needsBirthDate || needsGender;
   const profileLabel = [needsBirthDate && "生年月日", needsGender && "性別"]
@@ -74,9 +74,25 @@ export default async function RequiredRegistrationPage({
           <div>
             <p className="mb-1 text-xs font-semibold text-neutral-600">お住まい（住民票の住所・市区町村まで・任意）</p>
             <p className="mb-1.5 rounded-lg bg-sky-50 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-sky-800">
-              練習場所（公共施設）の確保のため、ご協力ください（団体登録に使います）。
+              練習場所（公共施設）の確保のため、ご協力ください（お住まいと勤務地を団体登録に使います）。
             </p>
             <AddressFields />
+            {!needsWorkAddress && (
+              <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+                メンバーには表示されず、見られるのは管理者だけです。
+              </p>
+            )}
+          </div>
+        )}
+        {needsWorkAddress && (
+          <div>
+            <p className="mb-1 text-xs font-semibold text-neutral-600">勤務地（市区町村まで・任意）</p>
+            {!needsAddress && (
+              <p className="mb-1.5 rounded-lg bg-sky-50 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-sky-800">
+                練習場所（公共施設）の確保のため、ご協力ください（団体登録に使います）。
+              </p>
+            )}
+            <AddressFields kind="work" />
             <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
               メンバーには表示されず、見られるのは管理者だけです。
             </p>

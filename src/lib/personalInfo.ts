@@ -5,6 +5,7 @@ import { members, memberPrivateInfo, termsAgreements } from "@/db/schema";
 import { jstTodayKey } from "@/lib/calendar";
 import { newId } from "@/lib/id";
 import { TERMS_VERSION } from "@/lib/terms";
+import type { Address } from "@/lib/address";
 
 type MemberLike = {
   id: string;
@@ -62,7 +63,14 @@ export function genderFromForm(formData: FormData): Gender | null {
 
 // ==================== 保存・読み込み ====================
 
-export type PrivateInfo = { birthDate: string; gender: Gender | null; prefecture: string | null; city: string | null };
+export type PrivateInfo = {
+  birthDate: string;
+  gender: Gender | null;
+  prefecture: string | null;
+  city: string | null;
+  workPrefecture: string | null;
+  workCity: string | null;
+};
 
 export async function getPrivateInfo(memberId: string): Promise<PrivateInfo | null> {
   const [row] = await db
@@ -71,6 +79,8 @@ export async function getPrivateInfo(memberId: string): Promise<PrivateInfo | nu
       gender: memberPrivateInfo.gender,
       prefecture: memberPrivateInfo.prefecture,
       city: memberPrivateInfo.city,
+      workPrefecture: memberPrivateInfo.workPrefecture,
+      workCity: memberPrivateInfo.workCity,
     })
     .from(memberPrivateInfo)
     .where(eq(memberPrivateInfo.memberId, memberId))
@@ -85,28 +95,59 @@ export async function getPrivateInfos(memberIds: string[]): Promise<Map<string, 
     .from(memberPrivateInfo)
     .where(inArray(memberPrivateInfo.memberId, memberIds));
   return new Map(
-    rows.map((r) => [r.memberId, { birthDate: r.birthDate, gender: r.gender, prefecture: r.prefecture, city: r.city }])
+    rows.map((r) => [
+      r.memberId,
+      {
+        birthDate: r.birthDate,
+        gender: r.gender,
+        prefecture: r.prefecture,
+        city: r.city,
+        workPrefecture: r.workPrefecture,
+        workCity: r.workCity,
+      },
+    ])
   );
 }
 
-/** 住まい（都道府県・市区町村）だけを読み込む。生年月日の閲覧権限が無い管理者にも見せてよい情報 */
-export async function getAddresses(memberIds: string[]): Promise<Map<string, { prefecture: string; city: string }>> {
+export type MemberAddresses = { home: Address | null; work: Address | null };
+
+/** 住まい（住民票の住所）と勤務地（都道府県・市区町村）だけを読み込む。生年月日の閲覧権限が無い管理者にも見せてよい情報 */
+export async function getAddresses(memberIds: string[]): Promise<Map<string, MemberAddresses>> {
   if (memberIds.length === 0) return new Map();
   const rows = await db
-    .select({ memberId: memberPrivateInfo.memberId, prefecture: memberPrivateInfo.prefecture, city: memberPrivateInfo.city })
+    .select({
+      memberId: memberPrivateInfo.memberId,
+      prefecture: memberPrivateInfo.prefecture,
+      city: memberPrivateInfo.city,
+      workPrefecture: memberPrivateInfo.workPrefecture,
+      workCity: memberPrivateInfo.workCity,
+    })
     .from(memberPrivateInfo)
     .where(inArray(memberPrivateInfo.memberId, memberIds));
   return new Map(
-    rows.filter((r) => r.prefecture && r.city).map((r) => [r.memberId, { prefecture: r.prefecture!, city: r.city! }])
+    rows.map((r) => [
+      r.memberId,
+      {
+        home: r.prefecture && r.city ? { prefecture: r.prefecture, city: r.city } : null,
+        work: r.workPrefecture && r.workCity ? { prefecture: r.workPrefecture, city: r.workCity } : null,
+      },
+    ])
   );
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** 生年月日・性別・住まいを保存する。指定した項目だけ更新する（生年月日がまだ無い人は、生年月日の指定が必須） */
+/** 生年月日・性別・住まい・勤務地を保存する。指定した項目だけ更新する（生年月日がまだ無い人は、生年月日の指定が必須） */
 export async function savePrivateInfo(
   memberId: string,
-  info: { birthDate?: string; gender?: Gender; prefecture?: string | null; city?: string | null },
+  info: {
+    birthDate?: string;
+    gender?: Gender;
+    prefecture?: string | null;
+    city?: string | null;
+    workPrefecture?: string | null;
+    workCity?: string | null;
+  },
   tx: Tx | typeof db = db
 ) {
   const set = { ...info, updatedAt: new Date() };
@@ -119,6 +160,8 @@ export async function savePrivateInfo(
         gender: info.gender ?? null,
         prefecture: info.prefecture ?? null,
         city: info.city ?? null,
+        workPrefecture: info.workPrefecture ?? null,
+        workCity: info.workCity ?? null,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({ target: memberPrivateInfo.memberId, set });
@@ -163,6 +206,7 @@ export async function getMissingRegistration(memberId: string) {
     needsBirthDate: !info?.birthDate,
     needsGender: !info?.gender,
     needsAddress: !info?.prefecture || !info?.city,
+    needsWorkAddress: !info?.workPrefecture || !info?.workCity,
     needsTerms: !agreedAt,
   };
 }

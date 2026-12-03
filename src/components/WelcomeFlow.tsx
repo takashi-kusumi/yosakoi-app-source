@@ -14,7 +14,7 @@ type Step = "profile" | "terms" | "tour";
 
 /**
  * 初回ログイン時のWelcome。
- * ①本名のフルネーム（姓・名）・生年月日・性別・住まい（任意） → ②利用規約への同意 → ③使い方のスライド → 登録完了。
+ * ①本名のフルネーム（姓・名）・生年月日・性別・住まいと勤務地（任意） → ②利用規約への同意 → ③使い方のスライド → 登録完了。
  * 全ステップが1つのフォームになっていて、最後の「はじめる」（またはスキップ）でまとめて送信する。
  * 前のステップは画面から隠すだけなので、入力した値はそのまま送られる。
  */
@@ -126,11 +126,15 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
         <div>
           <p className="mb-1 text-xs font-semibold text-neutral-600">お住まい（住民票の住所・市区町村まで・任意）</p>
           <p className="mb-1.5 rounded-lg bg-sky-50 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-sky-800">
-            練習場所（公共施設）の確保のため、ご協力ください（団体登録に使います）。
+            練習場所（公共施設）の確保のため、ご協力ください（お住まいと勤務地を団体登録に使います）。
           </p>
           <AddressFields />
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">勤務地（市区町村まで・任意）</p>
+          <AddressFields kind="work" />
           <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
-            メンバーには表示されず、見られるのは管理者だけです。あとからプロフィールでも入力できます。
+            お住まいと勤務地は、メンバーには表示されず、見られるのは管理者だけです。あとからプロフィールでも入力できます。
           </p>
         </div>
         <button

@@ -7,7 +7,7 @@ import { resolveAppUrl } from "@/lib/appUrl";
 import { jstTodayKey } from "@/lib/calendar";
 import { getAddresses } from "@/lib/personalInfo";
 
-/** 練習場所（公共施設）の団体登録に使う名簿CSV（氏名・都道府県・市区町村）。管理者だけがダウンロードできる */
+/** 練習場所（公共施設）の団体登録に使う名簿CSV（氏名・住民票の住所・勤務地）。管理者だけがダウンロードできる */
 
 function cell(value: string): string {
   let v = /^[=+@\t\r]/.test(value) ? `'${value}` : value;
@@ -31,11 +31,22 @@ export async function GET(request: NextRequest) {
     .orderBy(asc(members.createdAt));
   const addresses = await getAddresses(list.map((m) => m.id));
 
-  const rows = [["氏名", "都道府県", "市区町村", "区分"].join(",")];
+  const rows = [
+    ["氏名", "住所（都道府県）", "住所（市区町村）", "勤務地（都道府県）", "勤務地（市区町村）", "区分"].join(","),
+  ];
   for (const m of list) {
     const a = addresses.get(m.id);
+    const home = a?.home;
+    const work = a?.work;
     rows.push(
-      [cell(m.displayName), a ? cell(a.prefecture) : "未登録", a ? cell(a.city) : "", m.role === "ADMIN" ? "管理者" : "メンバー"].join(",")
+      [
+        cell(m.displayName),
+        home ? cell(home.prefecture) : "未登録",
+        home ? cell(home.city) : "",
+        work ? cell(work.prefecture) : "未登録",
+        work ? cell(work.city) : "",
+        m.role === "ADMIN" ? "管理者" : "メンバー",
+      ].join(",")
     );
   }
 

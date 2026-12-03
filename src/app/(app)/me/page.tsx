@@ -87,11 +87,20 @@ export default async function ProfilePage({
             )}
           </p>
           <AddressFields defaultPrefecture={info?.prefecture} defaultCity={info?.city} />
+          <p className="pt-2 text-xs font-semibold text-neutral-600">
+            勤務地（市区町村まで）
+            {info?.workPrefecture && info?.workCity && (
+              <span className="ml-1.5 font-normal text-neutral-400">
+                {info.workPrefecture} {info.workCity}
+              </span>
+            )}
+          </p>
+          <AddressFields kind="work" defaultPrefecture={info?.workPrefecture} defaultCity={info?.workCity} />
           <p className="text-[11px] leading-relaxed text-neutral-400">
             練習場所（公共施設）の確保のため、ご協力ください（団体登録に使います）。メンバーには表示されず、見られるのは管理者だけです。
           </p>
           <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
-            お住まいを保存する
+            お住まい・勤務地を保存する
           </button>
         </form>
       </Card>

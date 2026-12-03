@@ -76,6 +76,9 @@ export const memberPrivateInfo = pgTable("member_private_info", {
   // 住まいの都道府県・市区町村（練習場所の団体登録用）。見られるのは本人と管理者だけ。この項目を追加する前に登録した人は null
   prefecture: text("prefecture"),
   city: text("city"),
+  // 勤務地の都道府県・市区町村（練習場所の団体登録用・任意）。見られるのは本人と管理者だけ
+  workPrefecture: text("work_prefecture"),
+  workCity: text("work_city"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
