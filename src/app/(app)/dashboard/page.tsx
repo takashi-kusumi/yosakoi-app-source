@@ -90,7 +90,74 @@ export default async function DashboardPage({
         )}
       </section>
 
-      {/* 未読のお知らせ（見落とさないよう一番上に出す。開いたお知らせは既読になって消える） */}
+      {/* 次に参加する予定（一番上） */}
+      {nextAttending && (
+        <section className="space-y-2.5">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            次に参加する予定
+          </h2>
+          {/* 目立ちすぎないよう、白いカードに小さな「あと○日」を添えるだけにしている */}
+          <Link
+            href={`/events/${nextAttending.event.id}`}
+            className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm active:scale-[0.99]"
+          >
+            <span className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-emerald-50 py-1.5 text-emerald-700">
+              {(() => {
+                const label = daysUntilLabel(nextAttending.event.eventDate!);
+                const m = label.match(/^あと(\d+)日$/);
+                return m ? (
+                  <>
+                    <span className="text-[10px] font-semibold leading-none">あと</span>
+                    <span className="mt-0.5 text-lg font-bold leading-none">{m[1]}</span>
+                    <span className="mt-0.5 text-[10px] font-semibold leading-none">日</span>
+                  </>
+                ) : (
+                  <span className="py-1.5 text-sm font-bold">{label}</span>
+                );
+              })()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-semibold text-neutral-500">
+                {formatEventDate(
+                  nextAttending.event.eventDate,
+                  nextAttending.event.endDate,
+                  nextAttending.event.hasStartTime,
+                  nextAttending.event.endDay
+                )}
+              </p>
+              <p className="truncate text-[15px] font-bold text-neutral-900">{nextAttending.event.title}</p>
+              {(nextAttending.event.location || nextAttending.response?.note) && (
+                <p className="truncate text-[11px] text-neutral-400">
+                  {nextAttending.event.location && <>📍 {nextAttending.event.location}</>}
+                  {nextAttending.event.location && nextAttending.response?.note && "　"}
+                  {nextAttending.response?.note && <>💬 {nextAttending.response.note}</>}
+                </p>
+              )}
+            </div>
+            <span className="shrink-0 text-lg text-neutral-300">›</span>
+          </Link>
+        </section>
+      )}
+
+      {/* 自己紹介をまだ書いていない人への案内（書くまで出す。一番上） */}
+      {!myIntro && (
+        <Link
+          href="/me/intro"
+          className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 active:scale-[0.99]"
+        >
+          <span className="text-2xl" aria-hidden>
+            📝
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-sky-900">自己紹介を書きませんか？</span>
+            <span className="block text-[11px] text-sky-800/80">写真とひとことで、メンバー紹介に載ります</span>
+          </span>
+          <span className="text-lg text-sky-300">›</span>
+        </Link>
+      )}
+
+      {/* 未読のお知らせ（開いたお知らせは既読になって消える） */}
       {unreadNotices.length > 0 && (
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
@@ -143,56 +210,6 @@ export default async function DashboardPage({
         )}
       </section>
 
-      {/* 2. 次に参加する予定 */}
-      {nextAttending && (
-        <section className="space-y-2.5">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            次に参加する予定
-          </h2>
-          {/* 目立ちすぎないよう、白いカードに小さな「あと○日」を添えるだけにしている */}
-          <Link
-            href={`/events/${nextAttending.event.id}`}
-            className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm active:scale-[0.99]"
-          >
-            <span className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-emerald-50 py-1.5 text-emerald-700">
-              {(() => {
-                const label = daysUntilLabel(nextAttending.event.eventDate!);
-                const m = label.match(/^あと(\d+)日$/);
-                return m ? (
-                  <>
-                    <span className="text-[10px] font-semibold leading-none">あと</span>
-                    <span className="mt-0.5 text-lg font-bold leading-none">{m[1]}</span>
-                    <span className="mt-0.5 text-[10px] font-semibold leading-none">日</span>
-                  </>
-                ) : (
-                  <span className="py-1.5 text-sm font-bold">{label}</span>
-                );
-              })()}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[11px] font-semibold text-neutral-500">
-                {formatEventDate(
-                  nextAttending.event.eventDate,
-                  nextAttending.event.endDate,
-                  nextAttending.event.hasStartTime,
-                  nextAttending.event.endDay
-                )}
-              </p>
-              <p className="truncate text-[15px] font-bold text-neutral-900">{nextAttending.event.title}</p>
-              {(nextAttending.event.location || nextAttending.response?.note) && (
-                <p className="truncate text-[11px] text-neutral-400">
-                  {nextAttending.event.location && <>📍 {nextAttending.event.location}</>}
-                  {nextAttending.event.location && nextAttending.response?.note && "　"}
-                  {nextAttending.response?.note && <>💬 {nextAttending.response.note}</>}
-                </p>
-              )}
-            </div>
-            <span className="shrink-0 text-lg text-neutral-300">›</span>
-          </Link>
-        </section>
-      )}
-
       {/* 3. 回答待ちのアンケート */}
       {pendingSurveys.length > 0 && (
         <section className="space-y-2.5">
@@ -212,23 +229,6 @@ export default async function DashboardPage({
             </ListLinkCard>
           ))}
         </section>
-      )}
-
-      {/* 自己紹介をまだ書いていない人への案内（書くまで出す） */}
-      {!myIntro && (
-        <Link
-          href="/me/intro"
-          className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 active:scale-[0.99]"
-        >
-          <span className="text-2xl" aria-hidden>
-            📝
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-sky-900">自己紹介を書きませんか？</span>
-            <span className="block text-[11px] text-sky-800/80">写真とひとことで、メンバー紹介に載ります</span>
-          </span>
-          <span className="text-lg text-sky-300">›</span>
-        </Link>
       )}
 
       {/* 4. カレンダー（全体の予定は「予定」タブで） */}
