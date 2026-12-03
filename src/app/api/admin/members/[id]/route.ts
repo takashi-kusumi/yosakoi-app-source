@@ -1,10 +1,11 @@
 import { NextRequest } from "next/server";
 import { db } from "@/db";
-import { members } from "@/db/schema";
+import { members, memberPrivateInfo } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { canViewPersonalInfo } from "@/lib/personalInfo";
+import { isMasterAdmin } from "@/lib/master";
 
 export async function POST(
   request: NextRequest,
@@ -82,6 +83,42 @@ export async function POST(
         ? `${target.displayName}さんの生年月日の閲覧権限を外しました`
         : `${target.displayName}さんが生年月日を閲覧できるようにしました`,
     });
+  } else if (action === "withdraw" || action === "purge") {
+    // 退部処理・完全削除は、マスター管理者だけができる（画面にもマスター管理者にだけ表示する）
+    if (!(await isMasterAdmin(admin))) {
+      return redirectWithMessage(request, "/admin/members", { error: "この操作はできません" });
+    }
+    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    if (!target || target.isGuest) {
+      return redirectWithMessage(request, "/admin/members", { error: "メンバーが見つかりません" });
+    }
+    if (target.id === admin.id) {
+      return redirectWithMessage(request, "/admin/members", { error: "自分自身は処理できません" });
+    }
+    if (action === "withdraw") {
+      // 退部処理: 個人情報（生年月日・性別・お住まい・メールアドレス）を消して、ログインできなくする。
+      // 名前と過去の出欠の記録は残す。Googleアカウントの紐づけ（google_sub）は残すので、再ログインしても入れない
+      await db.transaction(async (tx) => {
+        await tx.delete(memberPrivateInfo).where(eq(memberPrivateInfo.memberId, target.id));
+        await tx
+          .update(members)
+          .set({
+            googleEmail: null,
+            pictureUrl: null,
+            isActive: false,
+            role: "MEMBER",
+            canViewPersonalInfo: false,
+            updatedAt: new Date(),
+          })
+          .where(eq(members.id, target.id));
+      });
+      return redirectWithMessage(request, "/admin/members", {
+        ok: `${target.displayName}さんの退部処理をしました（個人情報を削除し、利用停止にしました）`,
+      });
+    }
+    // 完全削除: 出欠の記録なども含めて、すべて消す（関連する記録は自動で削除される）
+    await db.delete(members).where(eq(members.id, target.id));
+    return redirectWithMessage(request, "/admin/members", { ok: `${target.displayName}さんを完全に削除しました` });
   }
 
   return redirectWithMessage(request, "/admin/members");

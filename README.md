@@ -60,6 +60,7 @@ npm run dev            # http://localhost:3000
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | ○ | GoogleログインのOAuthクライアント |
 | `GOOGLE_CALENDAR_ID` / `GOOGLE_SERVICE_ACCOUNT_JSON` | | Googleカレンダー連携（未設定なら連携しない） |
 | `R2_ENDPOINT` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` | | 写真の保存先（未設定なら写真のアップロード不可） |
+| `MASTER_ADMIN_EMAIL` | | メンバーの退部処理・完全削除ができるマスター管理者のGoogleアカウント（未設定なら最初に登録した管理者） |
 
 ## ディレクトリ構成（主要なもの）
 

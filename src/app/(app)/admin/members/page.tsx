@@ -3,6 +3,8 @@ import { getAllMembers } from "@/lib/queries";
 import { getCurrentMember } from "@/lib/auth";
 import { FlashMessage } from "@/components/FlashMessage";
 import { Avatar } from "@/components/Avatar";
+import { isMasterAdmin } from "@/lib/master";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import {
   canViewPersonalInfo,
   formatBirthDate,
@@ -26,6 +28,8 @@ export default async function AdminMembersPage({
   const ids = memberList.map((m) => m.id);
   // 生年月日は、閲覧権限を持つ管理者のときだけ読み込む
   const viewer = await canViewPersonalInfo(me);
+  // 退部処理・完全削除のボタンは、マスター管理者にだけ表示する
+  const master = await isMasterAdmin(me);
   // 住まい（市区町村）は管理者全員が見られる
   const [agreements, privateInfos, addresses] = await Promise.all([
     getCurrentTermsAgreements(ids),
@@ -148,6 +152,35 @@ export default async function AdminMembersPage({
                         {m.canViewPersonalInfo ? "閲覧権限を外す" : "生年月日の閲覧を許可"}
                       </button>
                     </form>
+                  )}
+                  {master && (
+                    <details className="text-right [&_summary::-webkit-details-marker]:hidden">
+                      <summary className="cursor-pointer list-none px-1 py-0.5 text-[11px] font-semibold text-neutral-400">
+                        その他 ▾
+                      </summary>
+                      <div className="mt-1 flex flex-col gap-1">
+                        {(m.isActive || m.googleEmail) && (
+                          <form action={`/api/admin/members/${m.id}`} method="POST">
+                            <input type="hidden" name="action" value="withdraw" />
+                            <ConfirmSubmitButton
+                              message={`${m.displayName}さんの退部処理をしますか？\n生年月日・性別・お住まい・メールアドレスを削除し、ログインできなくします（名前と過去の出欠は残ります）。`}
+                              className={`${btn} w-full text-amber-700`}
+                            >
+                              退部処理
+                            </ConfirmSubmitButton>
+                          </form>
+                        )}
+                        <form action={`/api/admin/members/${m.id}`} method="POST">
+                          <input type="hidden" name="action" value="purge" />
+                          <ConfirmSubmitButton
+                            message={`${m.displayName}さんを完全に削除しますか？\n出欠の記録も含めてすべて消え、元に戻せません。`}
+                            className={`${btn} w-full text-red-600`}
+                          >
+                            完全に削除
+                          </ConfirmSubmitButton>
+                        </form>
+                      </div>
+                    </details>
                   )}
                 </div>
               )}
