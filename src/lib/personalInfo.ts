@@ -62,11 +62,16 @@ export function genderFromForm(formData: FormData): Gender | null {
 
 // ==================== 保存・読み込み ====================
 
-export type PrivateInfo = { birthDate: string; gender: Gender | null };
+export type PrivateInfo = { birthDate: string; gender: Gender | null; prefecture: string | null; city: string | null };
 
 export async function getPrivateInfo(memberId: string): Promise<PrivateInfo | null> {
   const [row] = await db
-    .select({ birthDate: memberPrivateInfo.birthDate, gender: memberPrivateInfo.gender })
+    .select({
+      birthDate: memberPrivateInfo.birthDate,
+      gender: memberPrivateInfo.gender,
+      prefecture: memberPrivateInfo.prefecture,
+      city: memberPrivateInfo.city,
+    })
     .from(memberPrivateInfo)
     .where(eq(memberPrivateInfo.memberId, memberId))
     .limit(1);
@@ -79,22 +84,43 @@ export async function getPrivateInfos(memberIds: string[]): Promise<Map<string, 
     .select()
     .from(memberPrivateInfo)
     .where(inArray(memberPrivateInfo.memberId, memberIds));
-  return new Map(rows.map((r) => [r.memberId, { birthDate: r.birthDate, gender: r.gender }]));
+  return new Map(
+    rows.map((r) => [r.memberId, { birthDate: r.birthDate, gender: r.gender, prefecture: r.prefecture, city: r.city }])
+  );
+}
+
+/** 住まい（都道府県・市区町村）だけを読み込む。生年月日の閲覧権限が無い管理者にも見せてよい情報 */
+export async function getAddresses(memberIds: string[]): Promise<Map<string, { prefecture: string; city: string }>> {
+  if (memberIds.length === 0) return new Map();
+  const rows = await db
+    .select({ memberId: memberPrivateInfo.memberId, prefecture: memberPrivateInfo.prefecture, city: memberPrivateInfo.city })
+    .from(memberPrivateInfo)
+    .where(inArray(memberPrivateInfo.memberId, memberIds));
+  return new Map(
+    rows.filter((r) => r.prefecture && r.city).map((r) => [r.memberId, { prefecture: r.prefecture!, city: r.city! }])
+  );
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** 生年月日・性別を保存する。指定した項目だけ更新する（生年月日がまだ無い人は、生年月日の指定が必須） */
+/** 生年月日・性別・住まいを保存する。指定した項目だけ更新する（生年月日がまだ無い人は、生年月日の指定が必須） */
 export async function savePrivateInfo(
   memberId: string,
-  info: { birthDate?: string; gender?: Gender },
+  info: { birthDate?: string; gender?: Gender; prefecture?: string | null; city?: string | null },
   tx: Tx | typeof db = db
 ) {
   const set = { ...info, updatedAt: new Date() };
   if (info.birthDate) {
     await tx
       .insert(memberPrivateInfo)
-      .values({ memberId, birthDate: info.birthDate, gender: info.gender ?? null, updatedAt: new Date() })
+      .values({
+        memberId,
+        birthDate: info.birthDate,
+        gender: info.gender ?? null,
+        prefecture: info.prefecture ?? null,
+        city: info.city ?? null,
+        updatedAt: new Date(),
+      })
       .onConflictDoUpdate({ target: memberPrivateInfo.memberId, set });
   } else {
     await tx.update(memberPrivateInfo).set(set).where(eq(memberPrivateInfo.memberId, memberId));
@@ -133,7 +159,12 @@ export async function recordTermsAgreement(memberId: string, tx: Tx | typeof db 
 /** ログイン済みのメンバーに、まだ足りない登録（生年月日・性別・規約への同意） */
 export async function getMissingRegistration(memberId: string) {
   const [info, agreedAt] = await Promise.all([getPrivateInfo(memberId), getCurrentTermsAgreement(memberId)]);
-  return { needsBirthDate: !info?.birthDate, needsGender: !info?.gender, needsTerms: !agreedAt };
+  return {
+    needsBirthDate: !info?.birthDate,
+    needsGender: !info?.gender,
+    needsAddress: !info?.prefecture || !info?.city,
+    needsTerms: !agreedAt,
+  };
 }
 
 // ==================== 個人情報（生年月日）を見られる人 ====================

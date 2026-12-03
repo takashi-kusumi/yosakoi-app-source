@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, asc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { members } from "@/db/schema";
+import { requireAdmin } from "@/lib/auth";
+import { resolveAppUrl } from "@/lib/appUrl";
+import { jstTodayKey } from "@/lib/calendar";
+import { getAddresses } from "@/lib/personalInfo";
+
+/** 練習場所（公共施設）の団体登録に使う名簿CSV（氏名・都道府県・市区町村）。管理者だけがダウンロードできる */
+
+function cell(value: string): string {
+  let v = /^[=+@\t\r]/.test(value) ? `'${value}` : value;
+  if (/[",\r\n]/.test(v)) v = `"${v.replace(/"/g, '""')}"`;
+  return v;
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    await requireAdmin();
+  } catch {
+    const url = new URL("/dashboard", resolveAppUrl(request.nextUrl.origin));
+    url.searchParams.set("error", "管理者のみ操作できます");
+    return NextResponse.redirect(url);
+  }
+
+  const list = await db
+    .select()
+    .from(members)
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+    .orderBy(asc(members.createdAt));
+  const addresses = await getAddresses(list.map((m) => m.id));
+
+  const rows = [["氏名", "都道府県", "市区町村", "区分"].join(",")];
+  for (const m of list) {
+    const a = addresses.get(m.id);
+    rows.push(
+      [cell(m.displayName), a ? cell(a.prefecture) : "未登録", a ? cell(a.city) : "", m.role === "ADMIN" ? "管理者" : "メンバー"].join(",")
+    );
+  }
+
+  const csv = "﻿" + rows.join("\r\n") + "\r\n";
+  const today = jstTodayKey();
+  return new NextResponse(csv, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="roster_${today}.csv"; filename*=UTF-8''${encodeURIComponent(`団体登録用名簿_${today}.csv`)}`,
+      "Cache-Control": "no-store",
+    },
+  });
+}

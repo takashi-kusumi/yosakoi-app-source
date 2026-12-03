@@ -5,6 +5,7 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { GenderSelect } from "@/components/GenderSelect";
 import { TermsCheckbox, TermsText } from "@/components/TermsText";
+import { AddressFields } from "@/components/AddressFields";
 
 /**
  * すでに使っているメンバー向けの追加登録。
@@ -18,10 +19,12 @@ export default async function RequiredRegistrationPage({
   const member = await getCurrentMember();
   if (!member) redirect("/login");
   if (!member.onboardedAt) redirect("/welcome");
-  const { needsBirthDate, needsGender, needsTerms } = await getMissingRegistration(member.id);
+  const { needsBirthDate, needsGender, needsAddress, needsTerms } = await getMissingRegistration(member.id);
   if (!needsBirthDate && !needsGender && !needsTerms) redirect("/dashboard");
   const needsProfile = needsBirthDate || needsGender;
-  const profileLabel = needsBirthDate && needsGender ? "生年月日・性別" : needsBirthDate ? "生年月日" : "性別";
+  const profileLabel = [needsBirthDate && "生年月日", needsGender && "性別"]
+    .filter(Boolean)
+    .join("・");
   const { error } = await searchParams;
 
   return (
@@ -64,6 +67,19 @@ export default async function RequiredRegistrationPage({
                 部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
               </p>
             )}
+          </div>
+        )}
+
+        {needsAddress && (
+          <div>
+            <p className="mb-1 text-xs font-semibold text-neutral-600">お住まい（市区町村まで・任意）</p>
+            <p className="mb-1.5 rounded-lg bg-sky-50 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-sky-800">
+              練習場所（公共施設）の確保のため、ご協力ください（団体登録に使います）。
+            </p>
+            <AddressFields />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+              メンバーには表示されず、見られるのは管理者だけです。
+            </p>
           </div>
         )}
 

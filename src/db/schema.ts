@@ -73,6 +73,9 @@ export const memberPrivateInfo = pgTable("member_private_info", {
   birthDate: date("birth_date", { mode: "string" }).notNull(), // "YYYY-MM-DD"
   // 性別（保険の加入手続き用）。この項目を追加する前に登録した人は null
   gender: genderEnum("gender"),
+  // 住まいの都道府県・市区町村（練習場所の団体登録用）。見られるのは本人と管理者だけ。この項目を追加する前に登録した人は null
+  prefecture: text("prefecture"),
+  city: text("city"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

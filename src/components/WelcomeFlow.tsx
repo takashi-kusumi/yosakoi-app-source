@@ -8,12 +8,13 @@ import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { GenderSelect } from "@/components/GenderSelect";
 import { TermsCheckbox, TermsText } from "@/components/TermsText";
 import { TERMS_VERSION } from "@/lib/terms";
+import { AddressFields } from "@/components/AddressFields";
 
 type Step = "profile" | "terms" | "tour";
 
 /**
  * 初回ログイン時のWelcome。
- * ①本名のフルネーム（姓・名）・生年月日・性別 → ②利用規約への同意 → ③使い方のスライド → 登録完了。
+ * ①本名のフルネーム（姓・名）・生年月日・性別・住まい（任意） → ②利用規約への同意 → ③使い方のスライド → 登録完了。
  * 全ステップが1つのフォームになっていて、最後の「はじめる」（またはスキップ）でまとめて送信する。
  * 前のステップは画面から隠すだけなので、入力した値はそのまま送られる。
  */
@@ -120,6 +121,16 @@ export function WelcomeFlow({ googleName, isAdmin }: { googleName: string; isAdm
           <GenderSelect />
           <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
             生年月日と性別は、部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
+          </p>
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">お住まい（市区町村まで・任意）</p>
+          <p className="mb-1.5 rounded-lg bg-sky-50 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-sky-800">
+            練習場所（公共施設）の確保のため、ご協力ください（団体登録に使います）。
+          </p>
+          <AddressFields />
+          <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+            メンバーには表示されず、見られるのは管理者だけです。あとからプロフィールでも入力できます。
           </p>
         </div>
         <button

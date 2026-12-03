@@ -6,6 +6,7 @@ import { Card, PageTitle } from "@/components/ui";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { GenderSelect } from "@/components/GenderSelect";
 import { formatBirthDate, getCurrentTermsAgreement, getPrivateInfo } from "@/lib/personalInfo";
+import { AddressFields } from "@/components/AddressFields";
 
 export default async function ProfilePage({
   searchParams,
@@ -70,6 +71,27 @@ export default async function ProfilePage({
           </p>
           <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
             生年月日・性別を変更する
+          </button>
+        </form>
+      </Card>
+
+      <Card>
+        <form action="/api/me" method="POST" className="space-y-2">
+          <input type="hidden" name="action" value="updateAddress" />
+          <p className="text-xs font-semibold text-neutral-600">
+            お住まい
+            {info?.prefecture && info?.city && (
+              <span className="ml-1.5 font-normal text-neutral-400">
+                {info.prefecture} {info.city}
+              </span>
+            )}
+          </p>
+          <AddressFields defaultPrefecture={info?.prefecture} defaultCity={info?.city} />
+          <p className="text-[11px] leading-relaxed text-neutral-400">
+            練習場所（公共施設）の確保のため、ご協力ください（団体登録に使います）。メンバーには表示されず、見られるのは管理者だけです。
+          </p>
+          <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
+            お住まいを保存する
           </button>
         </form>
       </Card>

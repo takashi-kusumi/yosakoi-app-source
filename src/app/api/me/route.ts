@@ -14,6 +14,7 @@ import {
   savePrivateInfo,
 } from "@/lib/personalInfo";
 import { TERMS_VERSION } from "@/lib/terms";
+import { optionalAddressFromForm } from "@/lib/address";
 
 /**
  * 本人のプロフィール操作
@@ -34,8 +35,12 @@ export async function POST(request: NextRequest) {
     const fullName = normalizeFullName(formData.get("fullName"));
     const birthDate = birthDateFromForm(formData);
     const gender = genderFromForm(formData);
+    const addressForm = optionalAddressFromForm(formData);
     if (!fullName) {
       return redirectWithMessage(request, "/welcome", { error: "フルネームを2〜30文字で入力してください" });
+    }
+    if (addressForm.error) {
+      return redirectWithMessage(request, "/welcome", { error: addressForm.error });
     }
     if (!birthDate) {
       return redirectWithMessage(request, "/welcome", { error: "生年月日が正しくありません" });
@@ -47,7 +52,7 @@ export async function POST(request: NextRequest) {
       return redirectWithMessage(request, "/welcome", { error: "規約への同意が必要です" });
     }
     await db.transaction(async (tx) => {
-      await savePrivateInfo(member.id, { birthDate, gender }, tx);
+      await savePrivateInfo(member.id, { birthDate, gender, ...(addressForm.address ?? {}) }, tx);
       await recordTermsAgreement(member.id, tx);
       await tx
         .update(members)
@@ -61,6 +66,12 @@ export async function POST(request: NextRequest) {
     const [current, agreedAt] = await Promise.all([getPrivateInfo(member.id), getCurrentTermsAgreement(member.id)]);
     const birthDate = current?.birthDate ? null : birthDateFromForm(formData);
     const gender = current?.gender ? null : genderFromForm(formData);
+    // お住まいは任意（入力されたときだけ保存）
+    const addressForm = optionalAddressFromForm(formData);
+    if (addressForm.error) {
+      return redirectWithMessage(request, "/welcome/required", { error: addressForm.error });
+    }
+    const address = addressForm.address ?? null;
     if (!current?.birthDate && !birthDate) {
       return redirectWithMessage(request, "/welcome/required", { error: "生年月日が正しくありません" });
     }
@@ -71,8 +82,12 @@ export async function POST(request: NextRequest) {
       return redirectWithMessage(request, "/welcome/required", { error: "規約への同意が必要です" });
     }
     await db.transaction(async (tx) => {
-      if (birthDate || gender) {
-        await savePrivateInfo(member.id, { ...(birthDate ? { birthDate } : {}), ...(gender ? { gender } : {}) }, tx);
+      if (birthDate || gender || address) {
+        await savePrivateInfo(
+          member.id,
+          { ...(birthDate ? { birthDate } : {}), ...(gender ? { gender } : {}), ...(address ?? {}) },
+          tx
+        );
       }
       if (!agreedAt) await recordTermsAgreement(member.id, tx);
     });
@@ -102,6 +117,16 @@ export async function POST(request: NextRequest) {
     }
     await savePrivateInfo(member.id, { birthDate, gender });
     return redirectWithMessage(request, "/me", { ok: "生年月日・性別を変更しました" });
+  }
+
+  if (action === "updateAddress") {
+    const addressForm = optionalAddressFromForm(formData);
+    if (addressForm.error) {
+      return redirectWithMessage(request, "/me", { error: addressForm.error });
+    }
+    // 両方空にして保存すると、お住まいを消す
+    await savePrivateInfo(member.id, addressForm.address ?? { prefecture: null, city: null });
+    return redirectWithMessage(request, "/me", { ok: "お住まいを保存しました" });
   }
 
   return redirectWithMessage(request, "/me", { error: "操作が不正です" });

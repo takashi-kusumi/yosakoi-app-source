@@ -7,6 +7,7 @@ import {
   canViewPersonalInfo,
   formatBirthDate,
   GENDER_LABEL,
+  getAddresses,
   getPrivateInfos,
   type PrivateInfo,
   getCurrentTermsAgreements,
@@ -25,9 +26,11 @@ export default async function AdminMembersPage({
   const ids = memberList.map((m) => m.id);
   // 生年月日は、閲覧権限を持つ管理者のときだけ読み込む
   const viewer = await canViewPersonalInfo(me);
-  const [agreements, privateInfos] = await Promise.all([
+  // 住まい（市区町村）は管理者全員が見られる
+  const [agreements, privateInfos, addresses] = await Promise.all([
     getCurrentTermsAgreements(ids),
     viewer ? getPrivateInfos(ids) : Promise.resolve(new Map<string, PrivateInfo>()),
+    getAddresses(ids),
   ]);
   // 権限を自動で付けた直後でも正しく表示されるよう、自分の行は viewer の結果を使う
   const holds = (m: (typeof memberList)[number]) => (m.id === me?.id ? viewer : m.canViewPersonalInfo && m.role === "ADMIN");
@@ -52,6 +55,18 @@ export default async function AdminMembersPage({
           </p>
         )}
       </div>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
+        <p className="text-sm font-bold text-neutral-800">🏫 団体登録用の名簿</p>
+        <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
+          練習場所（公共施設）の団体登録に使う、氏名とお住まい（都道府県・市区町村）の一覧をCSVでダウンロードできます。
+        </p>
+        <form action="/api/admin/members/roster" method="GET" className="mt-2.5">
+          <button type="submit" className="w-full rounded-lg border border-neutral-300 bg-white py-2 text-sm font-bold text-neutral-800">
+            団体登録用の名簿をダウンロード
+          </button>
+        </form>
+      </section>
 
       {viewer && (
         <section className="rounded-2xl border border-orange-200 bg-orange-50/60 px-4 py-3.5">
@@ -100,6 +115,14 @@ export default async function AdminMembersPage({
                     {" ・ "}性別: {info?.gender ? GENDER_LABEL[info.gender] : <span className="text-amber-700">未登録</span>}
                   </p>
                 )}
+                <p className="text-[11px] text-neutral-500">
+                  お住まい:{" "}
+                  {addresses.get(m.id) ? (
+                    `${addresses.get(m.id)!.prefecture} ${addresses.get(m.id)!.city}`
+                  ) : (
+                    <span className="text-amber-700">未登録</span>
+                  )}
+                </p>
                 <p className="text-[11px] text-neutral-400">
                   利用規約: {agreedAt ? `${shortDate(agreedAt)} 同意` : <span className="text-amber-700">未同意</span>}
                 </p>
