@@ -79,7 +79,7 @@ export default async function ProfilePage({
         <form action="/api/me" method="POST" className="space-y-2">
           <input type="hidden" name="action" value="updateAddress" />
           <p className="text-xs font-semibold text-neutral-600">
-            お住まい
+            お住まい（住民票の住所・市区町村まで）
             {info?.prefecture && info?.city && (
               <span className="ml-1.5 font-normal text-neutral-400">
                 {info.prefecture} {info.city}

@@ -63,7 +63,7 @@ export default async function AdminMembersPage({
       <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
         <p className="text-sm font-bold text-neutral-800">🏫 団体登録用の名簿</p>
         <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
-          練習場所（公共施設）の団体登録に使う、氏名とお住まい（都道府県・市区町村）の一覧をCSVでダウンロードできます。
+          練習場所（公共施設）の団体登録に使う、氏名と住民票の住所（都道府県・市区町村）の一覧をCSVでダウンロードできます。
         </p>
         <form action="/api/admin/members/roster" method="GET" className="mt-2.5">
           <button type="submit" className="w-full rounded-lg border border-neutral-300 bg-white py-2 text-sm font-bold text-neutral-800">
@@ -120,7 +120,7 @@ export default async function AdminMembersPage({
                   </p>
                 )}
                 <p className="text-[11px] text-neutral-500">
-                  お住まい:{" "}
+                  住民票の住所:{" "}
                   {addresses.get(m.id) ? (
                     `${addresses.get(m.id)!.prefecture} ${addresses.get(m.id)!.city}`
                   ) : (
