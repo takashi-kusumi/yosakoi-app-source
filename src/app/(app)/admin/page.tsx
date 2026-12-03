@@ -69,9 +69,9 @@ export default async function AdminPage({
           <span className="text-lg">➕</span>
           <span className="text-sm font-bold text-orange-800">予定を作成</span>
         </Link>
-        <Link href="/admin/events/bulk" className={tile}>
-          <span className="text-lg">🔁</span>
-          <span className="text-sm font-bold text-neutral-800">毎週の予定を一括作成</span>
+        <Link href="/admin/events/import" className={tile}>
+          <span className="text-lg">📄</span>
+          <span className="text-sm font-bold text-neutral-800">CSVで予定を一括登録</span>
         </Link>
         <Link href="/admin/notices" className={tile}>
           <span className="text-lg">📢</span>
