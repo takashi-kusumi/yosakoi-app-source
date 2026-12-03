@@ -1,7 +1,9 @@
 // よさこい祭りに参加するときの役割。サーバー・クライアントどちらからも使える。
 
 export const FESTIVAL_ROLES = [
-  { value: "PERFORMER", label: "演者（踊り子/中旗/道具演出）", short: "演者" },
+  // PERFORMER は以前「演者（踊り子/中旗/道具演出）」だった（分ける前に回答した人は「演者（踊り子）」として表示される）
+  { value: "PERFORMER", label: "演者（踊り子）", short: "踊り子" },
+  { value: "PERFORMER_PROPS", label: "演者（中旗や道具演出など）", short: "中旗・道具" },
   { value: "BIG_FLAG", label: "専門職（大旗）", short: "大旗" },
   { value: "SINGER_MC", label: "専門職（歌手/MC）", short: "歌手/MC" },
   { value: "SUPPORT", label: "サポート（給水・鳴子拾い等）", short: "サポート" },
