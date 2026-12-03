@@ -6,9 +6,10 @@ import { getCurrentMember } from "@/lib/auth";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { jstTodayKey } from "@/lib/calendar";
 import { ageOf, canViewPersonalInfo, GENDER_LABEL, getCurrentTermsAgreements, getPrivateInfos } from "@/lib/personalInfo";
+import { getChildrenByParents } from "@/lib/children";
 
 /**
- * 保険の加入手続き用のメンバー名簿CSV（氏名・生年月日など）。
+ * 保険の加入手続き用のメンバー名簿CSV（氏名・生年月日など）。メンバーのお子さんも、親のすぐ下に並べる。
  * ダウンロードできるのは、生年月日の閲覧権限を持つ管理者だけ。
  */
 
@@ -35,7 +36,11 @@ export async function GET(request: NextRequest) {
     .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
     .orderBy(asc(members.createdAt));
   const ids = list.map((m) => m.id);
-  const [infos, agreements] = await Promise.all([getPrivateInfos(ids), getCurrentTermsAgreements(ids)]);
+  const [infos, agreements, childrenByParent] = await Promise.all([
+    getPrivateInfos(ids),
+    getCurrentTermsAgreements(ids),
+    getChildrenByParents(ids),
+  ]);
 
   const rows = [["氏名", "生年月日", "年齢", "性別", "メールアドレス", "区分", "規約の同意日"].join(",")];
   for (const m of list) {
@@ -53,6 +58,21 @@ export async function GET(request: NextRequest) {
         agreedAt ? ymd(agreedAt) : "未同意",
       ].join(",")
     );
+    // お子さん（規約は親が保護者として同意）
+    for (const c of (childrenByParent.get(m.id) ?? []).filter((c) => c.isActive)) {
+      const cb = c.birthDate;
+      rows.push(
+        [
+          cell(c.displayName),
+          cb ? cb.replace(/-/g, "/") : "未登録",
+          cb ? String(ageOf(cb)) : "",
+          c.gender ? GENDER_LABEL[c.gender] : "未登録",
+          cell(c.email ?? ""),
+          cell(`子ども（保護者: ${m.displayName}）`),
+          agreedAt ? `${ymd(agreedAt)}（保護者）` : "未同意",
+        ].join(",")
+      );
+    }
   }
 
   const csv = "﻿" + rows.join("\r\n") + "\r\n";

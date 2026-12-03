@@ -420,7 +420,7 @@ export async function getLastMinuteChanges(event: { id: string; eventDate: Date 
   const since = lastMinuteSince(event);
   if (!since) return [];
   const rows = await db
-    .select({ change: responseChanges, memberName: members.displayName, isGuest: members.isGuest })
+    .select({ change: responseChanges, memberName: members.displayName, isGuest: members.isGuest, parentId: members.parentId })
     .from(responseChanges)
     .innerJoin(members, eq(members.id, responseChanges.memberId))
     .where(and(eq(responseChanges.eventId, event.id), gte(responseChanges.changedAt, since)))

@@ -11,6 +11,8 @@ import { TypeChip, StatusBadge } from "@/components/EventCard";
 import { AttendanceList } from "@/components/AttendanceList";
 import { attendDaysLabel, eventDayKeys } from "@/lib/multiday";
 import { hasRoles, roleShortLabel } from "@/lib/roles";
+import { ChildrenAttendForm } from "@/components/ChildrenAttendForm";
+import { getChildren, getChildResponses } from "@/lib/children";
 
 export default async function EventDetailPage({
   params,
@@ -27,6 +29,9 @@ export default async function EventDetailPage({
   const detail = await getEventWithResponses(id);
   if (!detail) notFound();
   const photos = await getEventPhotos(id);
+  // 自分のお子さん（登録している人だけ「一緒に参加するお子さん」を出す）
+  const myChildren = await getChildren(member.id);
+  const childAnswers = await getChildResponses(id, myChildren.map((c) => c.id));
 
   const { event } = detail;
   const open = isEventOpen(event);
@@ -171,6 +176,23 @@ export default async function EventDetailPage({
           </p>
         )}
       </section>
+
+      {open && myChildren.length > 0 && (
+        <ChildrenAttendForm
+          eventId={event.id}
+          redirectTo={selfPath}
+          festival={showRoles}
+          parentAttending={myAnswer?.response.status === "ATTENDING"}
+          list={myChildren.map((c) => ({
+            id: c.id,
+            displayName: c.displayName,
+            hasEmail: !!c.email,
+            attending: childAnswers.has(c.id),
+            role: childAnswers.get(c.id)?.role ?? null,
+            roleOther: childAnswers.get(c.id)?.roleOther ?? null,
+          }))}
+        />
+      )}
 
       <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
         <h2 className="mb-3 text-sm font-bold text-neutral-800">

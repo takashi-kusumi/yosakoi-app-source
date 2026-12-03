@@ -130,7 +130,7 @@ export default async function AdminEventDetailPage({
                 <li key={m.id} className="flex items-center justify-between gap-2 py-2">
                   <span className="min-w-0 truncate text-sm text-neutral-800">
                     {m.displayName}
-                    {m.isGuest && <span className="ml-1 text-[11px] text-violet-600">（体験）</span>}
+                    {m.isGuest && <span className="ml-1 text-[11px] text-violet-600">（{m.parentId ? "子ども" : "体験"}）</span>}
                   </span>
                   <form action={action} method="POST">
                     <input type="hidden" name="action" value="toggleFeePaid" />

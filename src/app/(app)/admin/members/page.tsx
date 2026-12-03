@@ -5,6 +5,7 @@ import { FlashMessage } from "@/components/FlashMessage";
 import { Avatar } from "@/components/Avatar";
 import { isMasterAdmin } from "@/lib/master";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
+import { getChildrenByParents } from "@/lib/children";
 import {
   canViewPersonalInfo,
   formatBirthDate,
@@ -31,10 +32,11 @@ export default async function AdminMembersPage({
   // 退部処理・完全削除のボタンは、マスター管理者にだけ表示する
   const master = await isMasterAdmin(me);
   // 住まい・勤務地（市区町村）は管理者全員が見られる
-  const [agreements, privateInfos, addresses] = await Promise.all([
+  const [agreements, privateInfos, addresses, childrenByParent] = await Promise.all([
     getCurrentTermsAgreements(ids),
     viewer ? getPrivateInfos(ids) : Promise.resolve(new Map<string, PrivateInfo>()),
     getAddresses(ids),
+    getChildrenByParents(ids),
   ]);
   // 権限を自動で付けた直後でも正しく表示されるよう、自分の行は viewer の結果を使う
   const holds = (m: (typeof memberList)[number]) => (m.id === me?.id ? viewer : m.canViewPersonalInfo && m.role === "ADMIN");
@@ -129,6 +131,15 @@ export default async function AdminMembersPage({
                 <p className="text-[11px] text-neutral-400">
                   利用規約: {agreedAt ? `${shortDate(agreedAt)} 同意` : <span className="text-amber-700">未同意</span>}
                 </p>
+                {(childrenByParent.get(m.id) ?? [])
+                  .filter((c) => c.isActive)
+                  .map((c) => (
+                    <p key={c.id} className="mt-0.5 text-[11px] text-neutral-600">
+                      👪 {c.displayName}
+                      {viewer && c.birthDate && `（${formatBirthDate(c.birthDate)}${c.gender ? `・${GENDER_LABEL[c.gender]}` : ""}）`}
+                      {c.email ? ` ✉ ${c.email}` : ""}
+                    </p>
+                  ))}
               </div>
               {m.id !== me?.id && (
                 <div className="flex shrink-0 flex-col gap-1">
@@ -162,7 +173,7 @@ export default async function AdminMembersPage({
                           <form action={`/api/admin/members/${m.id}`} method="POST">
                             <input type="hidden" name="action" value="withdraw" />
                             <ConfirmSubmitButton
-                              message={`${m.displayName}さんの退部処理をしますか？\n生年月日・性別・お住まい・勤務地・メールアドレスを削除し、ログインできなくします（名前と過去の出欠は残ります）。`}
+                              message={`${m.displayName}さんの退部処理をしますか？\n生年月日・性別・お住まい・勤務地・メールアドレスを削除し、ログインできなくします（名前と過去の出欠は残ります）。登録しているお子さんの情報も削除します。`}
                               className={`${btn} w-full text-amber-700`}
                             >
                               退部処理
@@ -172,7 +183,7 @@ export default async function AdminMembersPage({
                         <form action={`/api/admin/members/${m.id}`} method="POST">
                           <input type="hidden" name="action" value="purge" />
                           <ConfirmSubmitButton
-                            message={`${m.displayName}さんを完全に削除しますか？\n出欠の記録も含めてすべて消え、元に戻せません。`}
+                            message={`${m.displayName}さんを完全に削除しますか？\n出欠の記録や登録しているお子さんも含めてすべて消え、元に戻せません。`}
                             className={`${btn} w-full text-red-600`}
                           >
                             完全に削除

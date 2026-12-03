@@ -7,6 +7,8 @@ import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { GenderSelect } from "@/components/GenderSelect";
 import { formatBirthDate, getCurrentTermsAgreement, getPrivateInfo } from "@/lib/personalInfo";
 import { AddressFields } from "@/components/AddressFields";
+import { ChildrenCard } from "@/components/ChildrenCard";
+import { getChildren } from "@/lib/children";
 
 export default async function ProfilePage({
   searchParams,
@@ -16,7 +18,11 @@ export default async function ProfilePage({
   const { ok, error } = await searchParams;
   const member = await getCurrentMember();
   if (!member) return null;
-  const [info, agreedAt] = await Promise.all([getPrivateInfo(member.id), getCurrentTermsAgreement(member.id)]);
+  const [info, agreedAt, children] = await Promise.all([
+    getPrivateInfo(member.id),
+    getCurrentTermsAgreement(member.id),
+    getChildren(member.id),
+  ]);
   const birthDate = info?.birthDate ?? null;
 
   return (
@@ -104,6 +110,8 @@ export default async function ProfilePage({
           </button>
         </form>
       </Card>
+
+      <ChildrenCard list={children} />
 
       <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
         <Link href="/terms" className="flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-neutral-700">

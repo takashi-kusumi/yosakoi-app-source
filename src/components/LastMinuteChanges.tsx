@@ -4,6 +4,7 @@ type ChangeRow = {
   change: { id: string; fromStatus: string | null; toStatus: string; changedAt: Date };
   memberName: string;
   isGuest: boolean;
+  parentId?: string | null;
   proxyName: string | null;
 };
 
@@ -28,11 +29,11 @@ export function LastMinuteChanges({ changes }: { changes: ChangeRow[] }) {
       </h2>
       <p className="mt-0.5 text-[11px] text-amber-800/80">予定の前日以降、または回答締切の後に変わった回答です（新しい順）。</p>
       <ul className="mt-3 divide-y divide-amber-200/70">
-        {changes.map(({ change, memberName, isGuest, proxyName }) => (
+        {changes.map(({ change, memberName, isGuest, parentId, proxyName }) => (
           <li key={change.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 text-sm">
             <span className="font-semibold text-neutral-800">
               {memberName}
-              {isGuest && <span className="ml-1 text-[11px] font-normal text-violet-600">（体験）</span>}
+              {isGuest && <span className="ml-1 text-[11px] font-normal text-violet-600">（{parentId ? "子ども" : "体験"}）</span>}
             </span>
             <span className="flex items-center gap-1">
               <Chip status={change.fromStatus} />

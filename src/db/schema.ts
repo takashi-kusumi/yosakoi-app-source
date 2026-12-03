@@ -44,8 +44,11 @@ export const members = pgTable(
     // 体験参加者（ログインなし。メンバーがイベント画面から名前だけで追加する）
     isGuest: boolean("is_guest").notNull().default(false),
     // 体験参加者を追加したメンバー（追加した本人と管理者だけが、名前の訂正・削除をできる）
-    // 体験参加者のメールアドレス（任意。入館証の発行用）。見られるのは追加した本人と管理者、管理者向けのCSVだけ
+    // 体験参加者・お子さんのメールアドレス（任意。入館証の発行用）。見られるのは追加した本人（親）と管理者、管理者向けのCSVだけ
     guestEmail: text("guest_email"),
+    // メンバーのお子さん（ログインしない）の場合、親のメンバー。お子さんは isGuest=true で、親のプロフィールから登録・編集する。
+    // 生年月日・性別は member_private_info に保存する（保険用の名簿に載せるため）。親を完全に削除すると、お子さんも消える
+    parentId: text("parent_id").references((): AnyPgColumn => members.id, { onDelete: "cascade" }),
     guestAddedBy: text("guest_added_by").references((): AnyPgColumn => members.id, {
       onDelete: "set null",
     }),
@@ -61,6 +64,7 @@ export const members = pgTable(
   (table) => [
     index("members_role_idx").on(table.role),
     index("members_is_guest_idx").on(table.isGuest),
+    index("members_parent_id_idx").on(table.parentId),
   ]
 );
 

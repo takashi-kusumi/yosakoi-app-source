@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/db";
-import { responses, responseChanges } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { members, responses, responseChanges } from "@/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
 import { newId } from "@/lib/id";
 import { jstDateKey } from "@/lib/calendar";
 import { addDaysKey } from "@/lib/recurrence";
@@ -81,6 +81,25 @@ export async function saveResponse(params: {
       changedBy,
     });
   }
+
+  await syncChildrenWithParent(eventId, memberId, status === "ATTENDING" ? nextDays : undefined);
+}
+
+/**
+ * 親の回答に、一緒に参加するお子さんの回答を合わせる。
+ * - 親が参加でなくなったら（attendDays が undefined）、お子さんの参加も取り消す
+ * - 親が参加なら、お子さんの参加日を親と同じにする
+ */
+async function syncChildrenWithParent(eventId: string, parentId: string, attendDays: string | null | undefined) {
+  const children = await db.select({ id: members.id }).from(members).where(eq(members.parentId, parentId));
+  if (children.length === 0) return;
+  const ids = children.map((c) => c.id);
+  const where = and(eq(responses.eventId, eventId), inArray(responses.memberId, ids));
+  if (attendDays === undefined) {
+    await db.delete(responses).where(where);
+  } else {
+    await db.update(responses).set({ attendDays }).where(where);
+  }
 }
 
 /** 参加と回答していて役割を選んである場合、その役割（なければ null） */
@@ -96,6 +115,8 @@ export async function currentRoleOf(eventId: string, memberId: string): Promise<
 /** 回答を取り消して「未回答」に戻す（メモ・参加日・役割・参加費の支払い記録もまとめて消える） */
 export async function clearResponse(eventId: string, memberId: string) {
   await db.delete(responses).where(and(eq(responses.eventId, eventId), eq(responses.memberId, memberId)));
+  // 親の回答を取り消したら、一緒に参加するお子さんの回答も取り消す
+  await syncChildrenWithParent(eventId, memberId, undefined);
 }
 
 /**

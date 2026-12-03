@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { members, memberPrivateInfo } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { canViewPersonalInfo } from "@/lib/personalInfo";
@@ -100,6 +100,16 @@ export async function POST(
       // 名前と過去の出欠の記録は残す。Googleアカウントの紐づけ（google_sub）は残すので、再ログインしても入れない
       await db.transaction(async (tx) => {
         await tx.delete(memberPrivateInfo).where(eq(memberPrivateInfo.memberId, target.id));
+        // お子さんも、生年月日・性別・メールアドレスを消して非表示にする（名前と過去の出欠は残す）
+        const kids = await tx.select({ id: members.id }).from(members).where(eq(members.parentId, target.id));
+        if (kids.length > 0) {
+          const kidIds = kids.map((k) => k.id);
+          await tx.delete(memberPrivateInfo).where(inArray(memberPrivateInfo.memberId, kidIds));
+          await tx
+            .update(members)
+            .set({ guestEmail: null, isActive: false, updatedAt: new Date() })
+            .where(inArray(members.id, kidIds));
+        }
         await tx
           .update(members)
           .set({

@@ -120,7 +120,7 @@ export async function GET(request: NextRequest) {
       marks.push(partial ? `〇${partial.replace(/\([^)]*\)/g, "").replace(/のみ$/, "")}` : (MARK[r.status] ?? ""));
     }
     rows.push([
-      cell(m.isGuest ? `${m.displayName}（体験）` : m.displayName),
+      cell(m.isGuest ? `${m.displayName}（${m.parentId ? "子ども" : "体験"}）` : m.displayName),
       cell(m.googleEmail ?? m.guestEmail ?? ""),
       lastUpdated ? updatedDay(lastUpdated) : "",
       String(total),

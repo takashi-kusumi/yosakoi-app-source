@@ -53,7 +53,11 @@ export async function GET(
       [
         csvEscape(member.displayName),
         csvEscape(member.googleEmail ?? member.guestEmail ?? ""),
-        member.isGuest ? "体験参加" : "メンバー",
+        member.isGuest
+          ? member.parentId
+            ? csvEscape(`子ども（${detail.nameById.get(member.parentId) ?? ""}さんの家族）`)
+            : "体験参加"
+          : "メンバー",
         csvEscape(STATUS_LABEL[response.status] ?? response.status),
         ...(multiDay
           ? [response.status === "ATTENDING" ? (attendDaysLabel(response.attendDays, dayKeys) ?? "全日") : ""]

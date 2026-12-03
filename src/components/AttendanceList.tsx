@@ -10,6 +10,8 @@ type Member = {
   isGuest: boolean;
   guestAddedBy: string | null;
   guestEmail?: string | null;
+  /** メンバーのお子さんなら親のID */
+  parentId?: string | null;
 };
 type Response = {
   status: "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED";
@@ -86,7 +88,10 @@ export function AttendanceList({
             )}
             <ul className="divide-y divide-neutral-100">
               {list.map(({ member: m, response }) => {
-                const canEditGuest = m.isGuest && (viewer.isAdmin || m.guestAddedBy === viewer.id);
+                // お子さんは親のプロフィールで編集するので、ここでは編集ボタンを出さない
+                const isChild = !!m.parentId;
+                const canEditGuest = m.isGuest && !isChild && (viewer.isAdmin || m.guestAddedBy === viewer.id);
+                const canSeeEmail = isChild ? viewer.isAdmin || m.parentId === viewer.id : canEditGuest;
                 return (
                   <li key={m.id} className="flex flex-wrap items-center gap-2.5 py-2">
                     <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={30} />
@@ -96,10 +101,10 @@ export function AttendanceList({
                         {m.id === viewer.id && <span className="text-[11px] font-normal text-neutral-400">（あなた）</span>}
                         {m.isGuest && (
                           <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
-                            体験
+                            {isChild ? "子ども" : "体験"}
                           </span>
                         )}
-                        {showRoles && response.status === "ATTENDING" && !m.isGuest && (
+                        {showRoles && response.status === "ATTENDING" && (!m.isGuest || isChild) && (
                           <span
                             className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                               response.role ? "bg-orange-50 text-orange-700" : "bg-amber-100 text-amber-800"
@@ -127,10 +132,13 @@ export function AttendanceList({
                       {response.note && (
                         <p className="mt-0.5 break-words text-xs text-neutral-500">💬 {response.note}</p>
                       )}
-                      {canEditGuest && m.guestEmail && (
+                      {canSeeEmail && m.guestEmail && (
                         <p className="truncate text-[11px] text-neutral-400">✉ {m.guestEmail}</p>
                       )}
-                      {m.isGuest && m.guestAddedBy && nameById.get(m.guestAddedBy) && (
+                      {isChild && nameById.get(m.parentId!) && (
+                        <p className="text-[11px] text-neutral-400">{nameById.get(m.parentId!)}さんの家族</p>
+                      )}
+                      {m.isGuest && !isChild && m.guestAddedBy && nameById.get(m.guestAddedBy) && (
                         <p className="text-[11px] text-neutral-400">{nameById.get(m.guestAddedBy)}さんが追加</p>
                       )}
                     </div>
