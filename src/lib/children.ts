@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { members, memberPrivateInfo, responses } from "@/db/schema";
 import { birthDateFromForm, genderFromForm, type Gender } from "@/lib/personalInfo";
 import { normalizeEmail } from "@/lib/profile";
+import { clearResponse, saveResponse } from "@/lib/responses";
+import { parseRoleValues } from "@/lib/roles";
 
 // ==================== メンバーのお子さん ====================
 // お子さんはログインしない。親が自分のプロフィールから登録し（本名・生年月日・性別・メールアドレス）、
@@ -87,4 +89,101 @@ export async function getChildResponses(eventId: string, childIds: string[]) {
     .from(responses)
     .where(and(eq(responses.eventId, eventId), inArray(responses.memberId, childIds)));
   return new Map(rows.filter((r) => r.status === "ATTENDING").map((r) => [r.memberId, { role: r.role, roleOther: r.roleOther }]));
+}
+
+/** 予定ごとの、お子さんの参加（参加しているお子さんだけ）。まとめて回答の画面用 */
+export async function getChildResponsesForEvents(eventIds: string[], childIds: string[]) {
+  const map = new Map<string, Map<string, { role: string | null; roleOther: string | null }>>();
+  if (eventIds.length === 0 || childIds.length === 0) return map;
+  const rows = await db
+    .select({
+      eventId: responses.eventId,
+      memberId: responses.memberId,
+      status: responses.status,
+      role: responses.role,
+      roleOther: responses.roleOther,
+    })
+    .from(responses)
+    .where(and(inArray(responses.eventId, eventIds), inArray(responses.memberId, childIds)));
+  for (const r of rows) {
+    if (r.status !== "ATTENDING") continue;
+    const m = map.get(r.eventId) ?? new Map();
+    m.set(r.memberId, { role: r.role, roleOther: r.roleOther });
+    map.set(r.eventId, m);
+  }
+  return map;
+}
+
+export type ChildPlan = { id: string; displayName: string; attend: boolean; role?: { role: string | null; roleOther: string | null } };
+
+/**
+ * 「一緒に参加するお子さん」の選択を検証して、お子さんごとの保存内容にする。
+ * - よさこい祭り: 選んだお子さんごとに役割が必須
+ * - 練習・イベント: 入館証のため、メールアドレスを登録したお子さんだけ選べる
+ */
+export function planChildren(params: {
+  festival: boolean;
+  children: Child[];
+  selectedIds: Set<string>;
+  roleValues: (childId: string) => { role: FormDataEntryValue | null; roleOther: FormDataEntryValue | null };
+  eventTitle?: string;
+}): { plans?: ChildPlan[]; error?: string } {
+  const { festival, children, selectedIds, roleValues, eventTitle } = params;
+  const prefix = eventTitle ? `「${eventTitle}」: ` : "";
+  const plans: ChildPlan[] = [];
+  for (const c of children) {
+    if (!selectedIds.has(c.id)) {
+      plans.push({ id: c.id, displayName: c.displayName, attend: false });
+      continue;
+    }
+    if (!festival && !c.email) {
+      return {
+        error: `${prefix}${c.displayName}さんのメールアドレスが未登録です。プロフィールで登録してください（入館証の発行に使います）`,
+      };
+    }
+    let role: ChildPlan["role"];
+    if (festival) {
+      const v = roleValues(c.id);
+      const parsed = parseRoleValues(v.role, v.roleOther);
+      if (parsed.error) return { error: `${prefix}${c.displayName}さん: ${parsed.error}` };
+      if (!parsed.role?.role) return { error: `${prefix}${c.displayName}さんの役割を選んでください` };
+      role = parsed.role;
+    }
+    plans.push({ id: c.id, displayName: c.displayName, attend: true, role });
+  }
+  return { plans };
+}
+
+/** お子さんの参加を保存する（親と同じ参加日）。変わったお子さんの人数を返す */
+export async function applyChildPlans(params: {
+  eventId: string;
+  plans: ChildPlan[];
+  attendDays: string | null;
+  changedBy: string;
+}): Promise<number> {
+  const { eventId, plans, attendDays, changedBy } = params;
+  if (plans.length === 0) return 0;
+  const current = await getChildResponses(eventId, plans.map((p) => p.id));
+  let changed = 0;
+  for (const p of plans) {
+    const now = current.get(p.id);
+    if (p.attend) {
+      const same = now && (!p.role || (now.role === p.role.role && (now.roleOther ?? null) === p.role.roleOther));
+      if (same) continue;
+      await saveResponse({
+        eventId,
+        memberId: p.id,
+        status: "ATTENDING",
+        changedBy,
+        proxyBy: null,
+        attendDays,
+        ...(p.role ? { role: p.role } : {}),
+      });
+      changed++;
+    } else if (now) {
+      await clearResponse(eventId, p.id);
+      changed++;
+    }
+  }
+  return changed;
 }

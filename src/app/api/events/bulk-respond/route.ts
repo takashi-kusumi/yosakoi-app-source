@@ -7,11 +7,16 @@ import { redirectWithMessage } from "@/lib/formRedirect";
 import { isEventOpen, MAX_RESPONSE_NOTE_LENGTH } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
 import { hasRoles, parseRoleValues } from "@/lib/roles";
+import { applyChildPlans, getChildren, planChildren, type ChildPlan } from "@/lib/children";
 
 type Status = "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED";
 const VALID: Status[] = ["ATTENDING", "NOT_ATTENDING", "UNDECIDED"];
 
-/** 複数の予定への回答をまとめて保存する（変わったものだけ保存し、締切済みの予定は飛ばす） */
+/**
+ * 複数の予定への回答をまとめて保存する（変わったものだけ保存し、締切済みの予定は飛ばす）。
+ * お子さんを登録している人は、「参加」にした予定ごとに一緒に参加するお子さんも選べる
+ * （children_{予定ID}=1 が送られた予定だけ、お子さんの選択を保存する）。
+ */
 export async function POST(request: NextRequest) {
   const member = await getCurrentMember();
   if (!member) {
@@ -52,6 +57,28 @@ export async function POST(request: NextRequest) {
     roleByEvent.set(event.id, parsed.role);
   }
 
+  // 一緒に参加するお子さん（これも先にすべて確認する）
+  const children = await getChildren(member.id);
+  const childPlansByEvent = new Map<string, ChildPlan[]>();
+  if (children.length > 0) {
+    for (const event of targetEvents) {
+      const answer = answers.get(event.id)!;
+      if (answer.status !== "ATTENDING" || !isEventOpen(event) || formData.get(`children_${event.id}`) !== "1") continue;
+      const { plans, error } = planChildren({
+        festival: hasRoles(event),
+        children,
+        selectedIds: new Set(formData.getAll(`child_${event.id}`).map(String)),
+        roleValues: (id) => ({
+          role: formData.get(`childRole_${event.id}_${id}`),
+          roleOther: formData.get(`childRoleOther_${event.id}_${id}`),
+        }),
+        eventTitle: event.title,
+      });
+      if (!plans) return redirectWithMessage(request, "/events/answer", { error: error ?? "入力が正しくありません" });
+      childPlansByEvent.set(event.id, plans);
+    }
+  }
+
   let saved = 0;
   let closed = 0;
   for (const event of targetEvents) {
@@ -63,17 +90,29 @@ export async function POST(request: NextRequest) {
     const prev = existingByEvent.get(event.id);
     const role = roleByEvent.get(event.id);
     const roleSame = !role || (prev?.role === role.role && (prev?.roleOther ?? null) === role.roleOther);
-    if (prev && prev.status === answer.status && (prev.note ?? "") === answer.note && roleSame) continue;
-    await saveResponse({
-      role,
-      eventId: event.id,
-      memberId: member.id,
-      status: answer.status,
-      note: answer.note || null,
-      changedBy: member.id,
-      proxyBy: null,
-    });
-    saved++;
+    const unchanged = prev && prev.status === answer.status && (prev.note ?? "") === answer.note && roleSame;
+    if (!unchanged) {
+      await saveResponse({
+        role,
+        eventId: event.id,
+        memberId: member.id,
+        status: answer.status,
+        note: answer.note || null,
+        changedBy: member.id,
+        proxyBy: null,
+      });
+    }
+    // お子さんの参加日は親と同じ（まとめて回答では参加日は変えないので、今の参加日のまま）
+    const plans = childPlansByEvent.get(event.id);
+    const childChanged = plans
+      ? await applyChildPlans({
+          eventId: event.id,
+          plans,
+          attendDays: prev?.status === "ATTENDING" ? prev.attendDays : null,
+          changedBy: member.id,
+        })
+      : 0;
+    if (!unchanged || childChanged > 0) saved++;
   }
 
   if (saved === 0 && closed > 0) {

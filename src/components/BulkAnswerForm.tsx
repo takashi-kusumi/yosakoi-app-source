@@ -21,7 +21,15 @@ export type BulkEventRow = {
   hasRoles: boolean;
   role: string | null;
   roleOther: string | null;
+  /** 一緒に参加すると回答済みのお子さん */
+  children: { id: string; role: string | null; roleOther: string | null }[];
 };
+
+/** 自分が登録しているお子さん（登録していない人は空） */
+export type BulkKid = { id: string; displayName: string; hasEmail: boolean };
+
+type KidAnswer = { on: boolean; role: string; roleOther: string };
+const kidKey = (eventId: string, kidId: string) => `${eventId}:${kidId}`;
 
 const OPTIONS: { value: Status; label: string; active: string }[] = [
   { value: "ATTENDING", label: "参加", active: "border-emerald-600 bg-emerald-600 text-white" },
@@ -33,7 +41,7 @@ const OPTIONS: { value: Status; label: string; active: string }[] = [
  * 複数の予定に、1画面でまとめて回答するフォーム。
  * ボタンを選ぶだけでは保存されず、最後の「まとめて保存」で一度に送信する。
  */
-export function BulkAnswerForm({ rows }: { rows: BulkEventRow[] }) {
+export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids?: BulkKid[] }) {
   const [statuses, setStatuses] = useState<Record<string, Status | null>>(
     Object.fromEntries(rows.map((r) => [r.id, r.status]))
   );
@@ -48,7 +56,36 @@ export function BulkAnswerForm({ rows }: { rows: BulkEventRow[] }) {
     Object.fromEntries(rows.map((r) => [r.id, r.roleOther ?? ""]))
   );
 
+  // 予定ごと・お子さんごとの「一緒に参加」と役割
+  const initialKids = (r: BulkEventRow, k: BulkKid): KidAnswer => {
+    const a = r.children.find((c) => c.id === k.id);
+    return { on: !!a, role: a?.role ?? "", roleOther: a?.roleOther ?? "" };
+  };
+  const [kidAnswers, setKidAnswers] = useState<Record<string, KidAnswer>>(
+    Object.fromEntries(rows.flatMap((r) => kids.map((k) => [kidKey(r.id, k.id), initialKids(r, k)])))
+  );
+  const setKid = (r: BulkEventRow, k: BulkKid, patch: Partial<KidAnswer>) =>
+    setKidAnswers((prev) => ({ ...prev, [kidKey(r.id, k.id)]: { ...prev[kidKey(r.id, k.id)], ...patch } }));
+  const kidSelectable = (r: BulkEventRow, k: BulkKid) => r.hasRoles || k.hasEmail;
+  const kidsChanged = (r: BulkEventRow) =>
+    statuses[r.id] === "ATTENDING" &&
+    kids.some((k) => {
+      const now = kidAnswers[kidKey(r.id, k.id)];
+      const was = initialKids(r, k);
+      if (!kidSelectable(r, k)) return false;
+      return now.on !== was.on || (r.hasRoles && now.on && (now.role !== was.role || now.roleOther !== was.roleOther));
+    });
+  // お子さんの役割が未選択の数（よさこい祭りで、一緒に参加にしたお子さん）
+  const kidsMissingRole = (r: BulkEventRow) =>
+    r.hasRoles && statuses[r.id] === "ATTENDING"
+      ? kids.filter((k) => {
+          const a = kidAnswers[kidKey(r.id, k.id)];
+          return a.on && (!a.role || (a.role === "OTHER" && !a.roleOther.trim()));
+        }).length
+      : 0;
+
   const isChanged = (r: BulkEventRow) =>
+    kidsChanged(r) ||
     !!statuses[r.id] &&
     (statuses[r.id] !== r.status ||
       (notes[r.id] ?? "") !== (r.note ?? "") ||
@@ -58,8 +95,8 @@ export function BulkAnswerForm({ rows }: { rows: BulkEventRow[] }) {
   // よさこい祭りで「参加」を選んだのに役割が未選択のもの（保存できない）
   const needsRole = (r: BulkEventRow) =>
     r.hasRoles && statuses[r.id] === "ATTENDING" && (!roles[r.id] || (roles[r.id] === "OTHER" && !roleOthers[r.id]?.trim()));
-  const changedCount = useMemo(() => rows.filter(isChanged).length, [rows, statuses, notes, roles, roleOthers]); // eslint-disable-line react-hooks/exhaustive-deps
-  const missingRoleCount = rows.filter(needsRole).length;
+  const changedCount = useMemo(() => rows.filter(isChanged).length, [rows, statuses, notes, roles, roleOthers, kidAnswers]); // eslint-disable-line react-hooks/exhaustive-deps
+  const missingRoleCount = rows.filter(needsRole).length + rows.reduce((n, r) => n + kidsMissingRole(r), 0);
   const unansweredCount = rows.filter((r) => !statuses[r.id]).length;
 
   function fillUnanswered(value: Status) {
@@ -184,6 +221,69 @@ export function BulkAnswerForm({ rows }: { rows: BulkEventRow[] }) {
                     className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
                   />
                 )}
+              </div>
+            )}
+
+            {kids.length > 0 && current === "ATTENDING" && (
+              <div className="mt-2 rounded-xl border border-emerald-100 bg-emerald-50/40 px-3 py-2.5">
+                {/* この予定のお子さんの選択を送る（送られた予定だけ、お子さんの参加を保存する） */}
+                <input type="hidden" name={`children_${r.id}`} value="1" />
+                <p className="text-[11px] font-bold text-emerald-800">👪 一緒に参加するお子さん</p>
+                <div className="mt-1.5 space-y-1.5">
+                  {kids.map((k) => {
+                    const a = kidAnswers[kidKey(r.id, k.id)];
+                    const selectable = kidSelectable(r, k);
+                    return (
+                      <div key={k.id}>
+                        <label
+                          className={`flex items-center gap-2 text-sm font-semibold ${selectable ? "text-neutral-800" : "text-neutral-400"}`}
+                        >
+                          <input
+                            type="checkbox"
+                            name={`child_${r.id}`}
+                            value={k.id}
+                            checked={a.on && selectable}
+                            disabled={!selectable}
+                            onChange={(e) => setKid(r, k, { on: e.target.checked })}
+                            className="h-4.5 w-4.5 accent-emerald-600"
+                          />
+                          {k.displayName}
+                          {!selectable && <span className="text-[10px] font-semibold text-amber-700">メール未登録（プロフィールで登録）</span>}
+                        </label>
+                        {r.hasRoles && a.on && (
+                          <div className="mt-1 space-y-1 pl-6">
+                            <select
+                              name={`childRole_${r.id}_${k.id}`}
+                              value={a.role}
+                              onChange={(e) => setKid(r, k, { role: e.target.value })}
+                              aria-label={`${k.displayName}さんの役割`}
+                              className={`w-full rounded-lg border px-2.5 py-1.5 text-sm focus:border-orange-500 focus:outline-none ${
+                                a.role ? "border-neutral-300 bg-white" : "border-amber-300 bg-amber-50 text-neutral-500"
+                              }`}
+                            >
+                              <option value="">役割を選んでください</option>
+                              {FESTIVAL_ROLES.map((o) => (
+                                <option key={o.value} value={o.value}>
+                                  {o.label}
+                                </option>
+                              ))}
+                            </select>
+                            {a.role === "OTHER" && (
+                              <input
+                                name={`childRoleOther_${r.id}_${k.id}`}
+                                value={a.roleOther}
+                                onChange={(e) => setKid(r, k, { roleOther: e.target.value })}
+                                maxLength={MAX_ROLE_OTHER_LENGTH}
+                                placeholder="役割を入力"
+                                className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-sm"
+                              />
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
