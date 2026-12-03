@@ -93,7 +93,7 @@ export const memberIntros = pgTable("member_intros", {
   memberId: text("member_id")
     .primaryKey()
     .references(() => members.id, { onDelete: "cascade" }),
-  nickname: text("nickname").notNull(), // カードに大きく出す呼び名（例: のりこ）
+  nickname: text("nickname").notNull(), // カードに大きく出す呼び名（例: くすみん）
   joinedYear: integer("joined_year"), // 入部した年
   reason: text("reason"), // 入部した理由
   job: text("job"), // お仕事

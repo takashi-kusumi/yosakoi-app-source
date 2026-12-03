@@ -51,7 +51,7 @@ export function IntroForm({ initial }: { initial: IntroView }) {
         </div>
         <div>
           {field("ニックネーム（必須）", "カードに大きく出ます")}
-          <input name="nickname" required maxLength={INTRO_LIMITS.nickname} value={v.nickname} onChange={set("nickname")} placeholder="例: のりこ" className={input} />
+          <input name="nickname" required maxLength={INTRO_LIMITS.nickname} value={v.nickname} onChange={set("nickname")} placeholder="例: くすみん" className={input} />
           <p className="mt-1 text-[11px] text-neutral-400">名前（{initial.realName}）は登録済みのものが小さく出ます。</p>
         </div>
         <div>
