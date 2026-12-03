@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { isMasterAdmin } from "@/lib/master";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { getChildrenByParents } from "@/lib/children";
+import { memberCategoryLabel } from "@/lib/memberCategory";
 import {
   canViewPersonalInfo,
   formatBirthDate,
@@ -116,6 +117,9 @@ export default async function AdminMembersPage({
                   )}
                 </p>
                 {m.googleEmail && <p className="truncate text-[11px] text-neutral-400">{m.googleEmail}</p>}
+                <p className="text-[11px] text-neutral-500">
+                  区分: {memberCategoryLabel(m.memberCategory) ?? <span className="text-neutral-400">未登録</span>}
+                </p>
                 {viewer && (
                   <p className="text-[11px] text-neutral-500">
                     生年月日: {info ? formatBirthDate(info.birthDate) : <span className="text-amber-700">未登録</span>}

@@ -15,6 +15,7 @@ import {
 } from "@/lib/personalInfo";
 import { TERMS_VERSION } from "@/lib/terms";
 import { optionalAddressFromForm, optionalAddressesFromForm } from "@/lib/address";
+import { memberCategoryFromForm } from "@/lib/memberCategory";
 
 /**
  * 本人のプロフィール操作
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest) {
     const birthDate = birthDateFromForm(formData);
     const gender = genderFromForm(formData);
     const addressForm = optionalAddressesFromForm(formData);
+    const memberCategory = memberCategoryFromForm(formData);
     if (!fullName) {
       return redirectWithMessage(request, "/welcome", { error: "フルネームを2〜30文字で入力してください" });
     }
@@ -48,6 +50,9 @@ export async function POST(request: NextRequest) {
     if (!gender) {
       return redirectWithMessage(request, "/welcome", { error: "性別を選んでください" });
     }
+    if (!memberCategory) {
+      return redirectWithMessage(request, "/welcome", { error: "区分を選んでください" });
+    }
     if (!agreed) {
       return redirectWithMessage(request, "/welcome", { error: "規約への同意が必要です" });
     }
@@ -56,7 +61,7 @@ export async function POST(request: NextRequest) {
       await recordTermsAgreement(member.id, tx);
       await tx
         .update(members)
-        .set({ displayName: fullName, onboardedAt: new Date(), updatedAt: new Date() })
+        .set({ displayName: fullName, memberCategory, onboardedAt: new Date(), updatedAt: new Date() })
         .where(eq(members.id, member.id));
     });
     return redirectWithMessage(request, "/dashboard", { ok: `${fullName}さん、ようこそ！` });
@@ -117,6 +122,15 @@ export async function POST(request: NextRequest) {
     }
     await savePrivateInfo(member.id, { birthDate, gender });
     return redirectWithMessage(request, "/me", { ok: "生年月日・性別を変更しました" });
+  }
+
+  if (action === "updateCategory") {
+    const memberCategory = memberCategoryFromForm(formData);
+    if (!memberCategory) {
+      return redirectWithMessage(request, "/me", { error: "区分を選んでください" });
+    }
+    await db.update(members).set({ memberCategory, updatedAt: new Date() }).where(eq(members.id, member.id));
+    return redirectWithMessage(request, "/me", { ok: "区分を変更しました" });
   }
 
   if (action === "updateAddress") {

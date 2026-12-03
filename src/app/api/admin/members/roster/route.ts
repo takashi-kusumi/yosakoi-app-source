@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { jstTodayKey } from "@/lib/calendar";
 import { getAddresses } from "@/lib/personalInfo";
+import { memberCategoryLabel } from "@/lib/memberCategory";
 
 /** 練習場所（公共施設）の団体登録に使う名簿CSV（氏名・住民票の住所・勤務地）。管理者だけがダウンロードできる */
 
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
   const addresses = await getAddresses(list.map((m) => m.id));
 
   const rows = [
-    ["氏名", "住所（都道府県）", "住所（市区町村）", "勤務地（都道府県）", "勤務地（市区町村）", "区分"].join(","),
+    ["氏名", "メンバー区分", "住所（都道府県）", "住所（市区町村）", "勤務地（都道府県）", "勤務地（市区町村）", "権限"].join(","),
   ];
   for (const m of list) {
     const a = addresses.get(m.id);
@@ -41,6 +42,7 @@ export async function GET(request: NextRequest) {
     rows.push(
       [
         cell(m.displayName),
+        memberCategoryLabel(m.memberCategory) ?? "未登録",
         home ? cell(home.prefecture) : "未登録",
         home ? cell(home.city) : "",
         work ? cell(work.prefecture) : "未登録",

@@ -56,6 +56,8 @@ export const members = pgTable(
     onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
     // お知らせ一覧を最後に開いた日時（未読バッジの件数の算出に使う）
     lastSeenNoticesAt: timestamp("last_seen_notices_at", { withTimezone: true }),
+    // メンバー区分（一般（SB社）・一般（SB社以外）・大学生・小中高生・未就学生）。初回登録で選ぶ。この項目を追加する前に登録した人は null
+    memberCategory: text("member_category"),
     // 生年月日などの個人情報（member_private_info）を閲覧できる管理者かどうか。管理者でなくなると外れる
     canViewPersonalInfo: boolean("can_view_personal_info").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

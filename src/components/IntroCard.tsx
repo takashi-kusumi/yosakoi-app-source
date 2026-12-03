@@ -10,7 +10,7 @@ function splitRoles(role: string | null): string[] {
     .split(/[、,，・/／]/)
     .map((r) => r.trim())
     .filter(Boolean)
-    .slice(0, 4);
+    .slice(0, 8);
 }
 
 /** 写真が無いときの代わり（ニックネームの1文字目） */
@@ -80,9 +80,10 @@ export function IntroCard({ intro }: { intro: IntroView }) {
           </div>
         ))}
         {intro.message && (
-          <div className="relative mt-3 rounded-2xl bg-[#1E3A5F] px-3.5 py-3 text-white">
-            <span className="absolute -top-2 left-6 h-0 w-0 border-x-8 border-b-8 border-x-transparent border-b-[#1E3A5F]" />
-            <p className="text-[11px] font-bold text-orange-300">みんなへ一言</p>
+          // みんなへ一言は、やわらかい黄色の吹き出し（淡い黄色の地に、黄色の枠）
+          <div className="relative mt-3 rounded-2xl border-2 border-yellow-400 bg-yellow-50 px-3.5 py-3 text-[#3B2F0A]">
+            <span className="absolute -top-[7px] left-6 h-3 w-3 rotate-45 border-l-2 border-t-2 border-yellow-400 bg-yellow-50" />
+            <p className="text-[11px] font-bold text-amber-700">みんなへ一言</p>
             <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{intro.message}</p>
           </div>
         )}
@@ -93,7 +94,8 @@ export function IntroCard({ intro }: { intro: IntroView }) {
 
 /** 一覧用の小さなカード（写真にニックネームを重ねる。3列で並べて、たくさん一度に見られるようにする） */
 export function IntroTile({ intro, hidden = false }: { intro: IntroView; hidden?: boolean }) {
-  const role = splitRoles(intro.mainRole)[0];
+  // 役割は全部出す（「代表/MC」なら「代表・MC」）
+  const role = splitRoles(intro.mainRole).join("・");
   return (
     <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-neutral-200 shadow-sm">
       {intro.photoUrl ? (
@@ -117,7 +119,7 @@ export function IntroTile({ intro, hidden = false }: { intro: IntroView; hidden?
         <p className="truncate text-[15px] leading-tight [text-shadow:0_1px_4px_rgba(0,0,0,0.4)]" style={{ fontFamily: ROUNDED, fontWeight: 800 }}>
           {intro.nickname}
         </p>
-        {role && <p className="truncate text-[9.5px] font-semibold opacity-90">{role}</p>}
+        {role && <p className="line-clamp-2 break-words text-[9.5px] font-semibold leading-tight opacity-90">{role}</p>}
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { resolveAppUrl } from "@/lib/appUrl";
 import { jstTodayKey } from "@/lib/calendar";
 import { ageOf, canViewPersonalInfo, GENDER_LABEL, getCurrentTermsAgreements, getPrivateInfos } from "@/lib/personalInfo";
 import { getChildrenByParents } from "@/lib/children";
+import { memberCategoryLabel } from "@/lib/memberCategory";
 
 /**
  * 保険の加入手続き用のメンバー名簿CSV（氏名・生年月日など）。メンバーのお子さんも、親のすぐ下に並べる。
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     getChildrenByParents(ids),
   ]);
 
-  const rows = [["氏名", "生年月日", "年齢", "性別", "メールアドレス", "区分", "規約の同意日"].join(",")];
+  const rows = [["氏名", "生年月日", "年齢", "性別", "メールアドレス", "メンバー区分", "区分", "規約の同意日"].join(",")];
   for (const m of list) {
     const info = infos.get(m.id);
     const b = info?.birthDate;
@@ -54,6 +55,7 @@ export async function GET(request: NextRequest) {
         b ? String(ageOf(b)) : "",
         info?.gender ? GENDER_LABEL[info.gender] : "未登録",
         cell(m.googleEmail ?? ""),
+        memberCategoryLabel(m.memberCategory) ?? "未登録",
         m.role === "ADMIN" ? "管理者" : "メンバー",
         agreedAt ? ymd(agreedAt) : "未同意",
       ].join(",")
@@ -68,6 +70,7 @@ export async function GET(request: NextRequest) {
           cb ? String(ageOf(cb)) : "",
           c.gender ? GENDER_LABEL[c.gender] : "未登録",
           cell(c.email ?? ""),
+          "",
           cell(`子ども（保護者: ${m.displayName}）`),
           agreedAt ? `${ymd(agreedAt)}（保護者）` : "未同意",
         ].join(",")
