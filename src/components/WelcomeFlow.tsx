@@ -9,6 +9,8 @@ import { GenderSelect } from "@/components/GenderSelect";
 import { TermsCheckbox, TermsText } from "@/components/TermsText";
 import { TERMS_VERSION } from "@/lib/terms";
 import { AddressFields } from "@/components/AddressFields";
+import { MemberCategorySelect } from "@/components/MemberCategorySelect";
+import { MEMBER_CATEGORY_AS_OF } from "@/lib/memberCategory";
 
 type Step = "profile" | "terms" | "tour";
 
@@ -38,7 +40,8 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
       (n) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement
     );
     const genderInput = form.querySelector<HTMLInputElement>('input[name="gender"]');
-    const invalid = [...fields, genderInput].find((f) => f && !f.checkValidity());
+    const categoryInput = form.querySelector<HTMLInputElement>('input[name="memberCategory"]');
+    const invalid = [...fields, genderInput, categoryInput].find((f) => f && !f.checkValidity());
     if (invalid) {
       invalid.reportValidity();
       return;
@@ -122,6 +125,13 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
           <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
             生年月日と性別は、部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
           </p>
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">
+            区分（必須）
+            <span className="ml-1.5 font-normal text-neutral-400">{MEMBER_CATEGORY_AS_OF}時点を選択してください</span>
+          </p>
+          <MemberCategorySelect />
         </div>
         <div>
           <p className="mb-1 text-xs font-semibold text-neutral-600">お住まい（住民票の住所・市区町村まで・任意）</p>

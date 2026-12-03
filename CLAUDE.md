@@ -5,7 +5,7 @@
 よさこい部の練習・祭り・飲み会の出欠を管理するWebアプリ。メンバーはスマホのブラウザから使う。
 本番: https://yosakoi-app-source.vercel.app （main にマージすると Vercel が自動デプロイ）
 
-機能の一覧・環境変数・データモデルは README.md、公開手順は SETUP_GUIDE.md を参照。
+機能の一覧・環境変数・データモデルは README.md、公開手順は SETUP_GUIDE.md、これまでの経緯と決まりごとは docs/HANDOFF.md を参照。
 
 ## 技術
 - Next.js 16（App Router）+ TypeScript + Tailwind CSS v4
@@ -30,7 +30,16 @@
 - 生年月日は `member_private_info` に分けて保存している。表示・CSV出力は `canViewPersonalInfo()`（`src/lib/personalInfo.ts`）が true の管理者だけ。members の一覧クエリに生年月日を混ぜない
 - 規約の本文は `src/lib/terms.ts`、原本PDFは `content/club-terms.pdf`（`/api/terms/pdf` でログイン中のメンバーだけに配信）。改定時は PDF・本文・`TERMS_VERSION` の3つをそろえて更新する（版が変わると全員に再同意を求める）
 
+## 機能ごとの決まりごと（オーナーと合意済み）
+- よさこい祭りの役割: 「参加」は必須、「未定」は任意（保存して残す）、「不参加」は不要（消す）。親もお子さんも同じ。役割の一覧は `src/lib/roles.ts`
+- お子さん: `members` に `is_guest`=true・`parent_id`=親 で保存（未回答の一覧や名簿に混ざらないように）。お子さんの回答は親と同じ（親が参加→参加、未定→未定、不参加・取り消し→お子さんも取り消し。参加日も親と同じ）。同期は `src/lib/responses.ts` の `syncChildrenWithParent`。練習・イベントではメール登録済みのお子さんだけ選べる（入館証のため）。お祭りには体験者を追加できない
+- お知らせの未読: 一覧を開いた日時（`last_seen_notices_at`）＋個別に開いた記録（`notice_reads`）で判定。作った管理者には自分のお知らせは既読
+- 自己紹介: 本人だけが書ける。写真はブラウザで 720×960・JPEG 85% に縮めて送る（`PhotoCropper`）。一覧は写真タイル3列、詳細は選手名鑑ふうのカード（`IntroCard`）。ニックネームの丸文字は `@fontsource/m-plus-rounded-1c`
+- 区分（`member_category`）: 初回登録で必須。登録済みメンバーには求めない（プロフィールで任意に設定）。基準時点は `src/lib/memberCategory.ts` の `MEMBER_CATEGORY_AS_OF`
+- 画面下のタブ: ホーム／予定／お知らせ（アンケートと切り替え）／メンバー（＋管理者は「管理」）
+- マスター管理者（`src/lib/master.ts`）だけが、メンバーの退部処理・完全削除をできる。画面にもマスター管理者にだけ出す
+
 ## やってはいけないこと
 - 本番の環境変数（DATABASE_URL、SESSION_SECRET、Google のクライアントシークレット、サービスアカウントの鍵など）を、コード・ログ・PR に書かない
-- 全メンバーのデータを消すような処理や移行スクリプトを追加しない
+- 全メンバーのデータを消すような処理や移行スクリプトを追加しない（昔の `scripts/migrate-v2.mjs` は全メンバーを消すので、残っていても絶対に実行しない）
 - メンバーのメールアドレスは管理者向けの画面と CSV 以外に表示しない

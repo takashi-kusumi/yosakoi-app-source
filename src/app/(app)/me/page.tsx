@@ -8,6 +8,8 @@ import { GenderSelect } from "@/components/GenderSelect";
 import { formatBirthDate, getCurrentTermsAgreement, getPrivateInfo } from "@/lib/personalInfo";
 import { AddressFields } from "@/components/AddressFields";
 import { ChildrenCard } from "@/components/ChildrenCard";
+import { MemberCategorySelect } from "@/components/MemberCategorySelect";
+import { MEMBER_CATEGORY_AS_OF, memberCategoryLabel } from "@/lib/memberCategory";
 import { getChildren } from "@/lib/children";
 
 export default async function ProfilePage({
@@ -59,6 +61,27 @@ export default async function ProfilePage({
           />
           <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
             名前を変更する
+          </button>
+        </form>
+      </Card>
+
+      <Card>
+        <form action="/api/me" method="POST" className="space-y-2">
+          <input type="hidden" name="action" value="updateCategory" />
+          <p className="text-xs font-semibold text-neutral-600">
+            区分
+            {memberCategoryLabel(member.memberCategory) ? (
+              <span className="ml-1.5 font-normal text-neutral-400">{memberCategoryLabel(member.memberCategory)}</span>
+            ) : (
+              <span className="ml-1.5 font-normal text-amber-700">未登録</span>
+            )}
+          </p>
+          <MemberCategorySelect defaultValue={member.memberCategory} />
+          <p className="text-[11px] leading-relaxed text-neutral-400">
+            {MEMBER_CATEGORY_AS_OF}時点を選択してください。卒業や転職などで変わったら、ここで変更してください。
+          </p>
+          <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
+            区分を変更する
           </button>
         </form>
       </Card>
