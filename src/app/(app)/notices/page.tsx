@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getNoticesList, markNoticesSeen } from "@/lib/queries";
+import { getReadNoticeIds, getNoticesList, markNoticesSeen } from "@/lib/queries";
 import { getCurrentMember } from "@/lib/auth";
 import { FlashMessage } from "@/components/FlashMessage";
 import { EmptyState, PageTitle, primaryButton } from "@/components/ui";
@@ -15,6 +15,7 @@ export default async function NoticesPage({
   if (!member) return null;
   const rows = await getNoticesList();
   const lastSeen = member.lastSeenNoticesAt;
+  const readIds = await getReadNoticeIds(member.id, rows.map((r) => r.notice.id));
   // この一覧を開いたタイミングで既読にする（ナビの未読バッジをクリアするため）
   await markNoticesSeen(member.id);
 
@@ -40,7 +41,7 @@ export default async function NoticesPage({
             notice={notice}
             eventTitle={eventTitle}
             attachmentCount={attachmentCount}
-            unread={!lastSeen || notice.createdAt > lastSeen}
+            unread={(!lastSeen || notice.createdAt > lastSeen) && !readIds.has(notice.id)}
           />
         ))}
       </div>

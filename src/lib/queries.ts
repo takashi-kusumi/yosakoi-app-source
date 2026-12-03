@@ -7,6 +7,7 @@ import {
   eventPhotos,
   notices,
   noticeAttachments,
+  noticeReads,
   surveys,
   surveyQuestions,
   surveyOptions,
@@ -15,7 +16,7 @@ import {
   surveyAnswerOptions,
   responseChanges,
 } from "@/db/schema";
-import { eq, and, asc, desc, inArray, gt, gte } from "drizzle-orm";
+import { eq, and, asc, desc, inArray, gt, gte, isNull } from "drizzle-orm";
 import { jstTodayKey } from "@/lib/calendar";
 import { isEventOpen, isSurveyOpen } from "@/lib/labels";
 import { lastMinuteSince } from "@/lib/responses";
@@ -188,23 +189,45 @@ export async function getNoticesList() {
   return rows.map((r) => ({ ...r, attachmentCount: countMap.get(r.notice.id) ?? 0 }));
 }
 
-/** 指定日時より後に作られたお知らせ（未読）。lastSeenAtがnullなら全件 */
-export async function getUnreadNotices(lastSeenAt: Date | null, limit = 3) {
-  const base = db
-    .select({ notice: notices, eventTitle: events.title })
-    .from(notices)
-    .leftJoin(events, eq(notices.eventId, events.id));
-  const rows = await (lastSeenAt ? base.where(gt(notices.createdAt, lastSeenAt)) : base)
-    .orderBy(desc(notices.createdAt))
-    .limit(limit);
-  return rows;
+/** 未読の条件: lastSeenAt（お知らせ一覧を最後に開いた日時）より後に作られ、まだ個別に開いていない */
+function unreadWhere(memberId: string, lastSeenAt: Date | null) {
+  return and(lastSeenAt ? gt(notices.createdAt, lastSeenAt) : undefined, isNull(noticeReads.memberId));
 }
 
-export async function getUnreadNoticeCount(lastSeenAt: Date | null): Promise<number> {
-  const rows = lastSeenAt
-    ? await db.select({ id: notices.id }).from(notices).where(gt(notices.createdAt, lastSeenAt))
-    : await db.select({ id: notices.id }).from(notices);
+/** 未読のお知らせ（新しい順） */
+export async function getUnreadNotices(memberId: string, lastSeenAt: Date | null, limit = 3) {
+  return db
+    .select({ notice: notices, eventTitle: events.title })
+    .from(notices)
+    .leftJoin(events, eq(notices.eventId, events.id))
+    .leftJoin(noticeReads, and(eq(noticeReads.noticeId, notices.id), eq(noticeReads.memberId, memberId)))
+    .where(unreadWhere(memberId, lastSeenAt))
+    .orderBy(desc(notices.createdAt))
+    .limit(limit);
+}
+
+export async function getUnreadNoticeCount(memberId: string, lastSeenAt: Date | null): Promise<number> {
+  const rows = await db
+    .select({ id: notices.id })
+    .from(notices)
+    .leftJoin(noticeReads, and(eq(noticeReads.noticeId, notices.id), eq(noticeReads.memberId, memberId)))
+    .where(unreadWhere(memberId, lastSeenAt));
   return rows.length;
+}
+
+/** お知らせを個別に開いたときに既読にする */
+export async function markNoticeRead(noticeId: string, memberId: string) {
+  await db.insert(noticeReads).values({ noticeId, memberId }).onConflictDoNothing();
+}
+
+/** 個別に開いたお知らせのID（一覧で「NEW」を外すため） */
+export async function getReadNoticeIds(memberId: string, noticeIds: string[]): Promise<Set<string>> {
+  if (noticeIds.length === 0) return new Set();
+  const rows = await db
+    .select({ id: noticeReads.noticeId })
+    .from(noticeReads)
+    .where(and(eq(noticeReads.memberId, memberId), inArray(noticeReads.noticeId, noticeIds)));
+  return new Set(rows.map((r) => r.id));
 }
 
 /** お知らせ一覧を開いたタイミングで呼び、未読件数の基準日時を更新する */

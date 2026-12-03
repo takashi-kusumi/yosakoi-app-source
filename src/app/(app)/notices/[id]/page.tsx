@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCurrentMember } from "@/lib/auth";
-import { getNoticeWithAttachments } from "@/lib/queries";
+import { getNoticeWithAttachments, markNoticeRead } from "@/lib/queries";
 import { formatDateTime } from "@/lib/labels";
 import { ATTACHMENT_TYPE_ICON, externalLinkTitle, formatFileSize, linkSiteName } from "@/lib/notices";
 import { FlashMessage } from "@/components/FlashMessage";
@@ -25,6 +25,8 @@ export default async function NoticeDetailPage({
 
   const detail = await getNoticeWithAttachments(id);
   if (!detail) notFound();
+  // 開いたお知らせは既読にする（ホームの「未読のお知らせ」とタブの赤い数字から外れる）
+  await markNoticeRead(id, member.id);
   const images = detail.attachments.filter((a) => a.mimeType.startsWith("image/"));
   const files = detail.attachments.filter((a) => !a.mimeType.startsWith("image/"));
 

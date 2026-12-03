@@ -235,6 +235,22 @@ export const notices = pgTable(
   (table) => [index("notices_created_at_idx").on(table.createdAt)]
 );
 
+// お知らせを個別に開いた記録（未読の判定に使う）。
+// 未読 = members.last_seen_notices_at より後に作られ、かつここに記録が無いお知らせ（お知らせ一覧を開くとすべて既読になる）
+export const noticeReads = pgTable(
+  "notice_reads",
+  {
+    noticeId: text("notice_id")
+      .notNull()
+      .references(() => notices.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("notice_reads_unique").on(table.noticeId, table.memberId)]
+);
+
 export const noticeAttachments = pgTable(
   "notice_attachments",
   {

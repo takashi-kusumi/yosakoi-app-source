@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   const [pendingEvents, unreadNotices, pendingSurveys] = await Promise.all([
     getPendingEventCountForMember(member.id),
-    getUnreadNoticeCount(member.lastSeenNoticesAt),
+    getUnreadNoticeCount(member.id, member.lastSeenNoticesAt),
     getPendingSurveyCountForMember(member.id),
   ]);
 

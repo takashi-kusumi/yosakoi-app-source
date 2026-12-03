@@ -4,6 +4,7 @@ import {
   getAllEventsForMember,
   getUpcomingOpenEventsForMember,
   getUnreadNotices,
+  getUnreadNoticeCount,
   getSurveysForMember,
 } from "@/lib/queries";
 import { FlashMessage } from "@/components/FlashMessage";
@@ -34,10 +35,11 @@ export default async function DashboardPage({
   const member = await getCurrentMember();
   if (!member) return null;
 
-  const [upcoming, allRows, unreadNotices, surveyRows] = await Promise.all([
+  const [upcoming, allRows, unreadNotices, unreadNoticeCount, surveyRows] = await Promise.all([
     getUpcomingOpenEventsForMember(member.id),
     getAllEventsForMember(member.id),
-    getUnreadNotices(member.lastSeenNoticesAt, 3),
+    getUnreadNotices(member.id, member.lastSeenNoticesAt, 3),
+    getUnreadNoticeCount(member.id, member.lastSeenNoticesAt),
     getSurveysForMember(member.id),
   ]);
 
@@ -79,7 +81,31 @@ export default async function DashboardPage({
             "回答が必要なものはありません 🎉"
           )}
         </p>
+        {unreadNoticeCount > 0 && (
+          <p className="text-sm text-neutral-500">
+            未読のお知らせが <span className="font-bold text-red-600">{unreadNoticeCount}件</span> あります
+          </p>
+        )}
       </section>
+
+      {/* 未読のお知らせ（見落とさないよう一番上に出す。開いたお知らせは既読になって消える） */}
+      {unreadNotices.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+              <span className="h-2 w-2 rounded-full bg-red-500" />
+              未読のお知らせ
+              <span className="text-xs font-semibold text-red-600">{unreadNoticeCount}件</span>
+            </h2>
+            <Link href="/notices" className="text-xs font-semibold text-orange-600">
+              {unreadNoticeCount > unreadNotices.length ? `ほか${unreadNoticeCount - unreadNotices.length}件・` : ""}すべて見る ›
+            </Link>
+          </div>
+          {unreadNotices.map(({ notice, eventTitle }) => (
+            <NoticeListItem key={notice.id} notice={notice} eventTitle={eventTitle} unread />
+          ))}
+        </section>
+      )}
 
       {/* 1. 回答が必要な予定 */}
       <section className="space-y-2.5">
@@ -186,25 +212,7 @@ export default async function DashboardPage({
         </section>
       )}
 
-      {/* 4. 新着のお知らせ */}
-      {unreadNotices.length > 0 && (
-        <section className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
-              <span className="h-2 w-2 rounded-full bg-red-500" />
-              新着のお知らせ
-            </h2>
-            <Link href="/notices" className="text-xs font-semibold text-orange-600">
-              すべて見る ›
-            </Link>
-          </div>
-          {unreadNotices.map(({ notice, eventTitle }) => (
-            <NoticeListItem key={notice.id} notice={notice} eventTitle={eventTitle} unread />
-          ))}
-        </section>
-      )}
-
-      {/* 5. カレンダー（全体の予定は「予定」タブで） */}
+      {/* 4. カレンダー（全体の予定は「予定」タブで） */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-neutral-800">カレンダー</h2>
