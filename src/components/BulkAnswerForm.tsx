@@ -91,16 +91,21 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
           return a.on && ((statuses[r.id] === "ATTENDING" && !a.role) || (a.role === "OTHER" && !a.roleOther.trim()));
         }).length
       : 0;
-  // 「お子さんも全員あなたと同じにする」: 選べるお子さんを全員チェックし、役割も親と同じにする
-  const kidsSameAsParent = (r: BulkEventRow) =>
-    setKidAnswers((prev) => ({
-      ...prev,
-      ...Object.fromEntries(
-        kids
-          .filter((k) => kidSelectable(r, k))
-          .map((k) => [kidKey(r.id, k.id), { on: true, role: roles[r.id] ?? "", roleOther: roleOthers[r.id] ?? "" }])
-      ),
-    }));
+  // 「お子さんもすべて親と一緒に」: 表示中の予定のうち、親が「参加」「未定」のものすべてで、
+  // 選べるお子さんを全員チェックし、役割も親と同じにする（保存は最後の「まとめて保存」で）
+  function kidsAllWithParent() {
+    setKidAnswers((prev) => {
+      const next = { ...prev };
+      for (const r of rows) {
+        if (isHidden(r) || !canPickKids(r)) continue;
+        for (const k of kids) {
+          if (!kidSelectable(r, k)) continue;
+          next[kidKey(r.id, k.id)] = { on: true, role: roles[r.id] ?? "", roleOther: roleOthers[r.id] ?? "" };
+        }
+      }
+      return next;
+    });
+  }
 
   const isChanged = (r: BulkEventRow) =>
     kidsChanged(r) ||
@@ -200,6 +205,22 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
           >
             すべて不参加に
           </button>
+        </div>
+      )}
+      {kids.length > 0 && visibleRows.some(canPickKids) && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/50 px-4 py-3 shadow-sm">
+          <span className="text-xs font-semibold text-emerald-800">👪 お子さんを</span>
+          <button
+            type="button"
+            onClick={kidsAllWithParent}
+            className="rounded-full border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700"
+          >
+            すべて親と一緒に
+          </button>
+          <span className="w-full text-[10px] leading-relaxed text-emerald-800/70">
+            「参加」「未定」にした予定で、お子さんも同じ回答・同じ役割にします
+            {kids.some((k) => !k.hasEmail) ? "（メール未登録のお子さんは、お祭り以外は選ばれません）" : ""}
+          </span>
         </div>
       )}
 
@@ -309,18 +330,9 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
               <div className="mt-2 rounded-xl border border-emerald-100 bg-emerald-50/40 px-3 py-2.5">
                 {/* この予定のお子さんの選択を送る（送られた予定だけ、お子さんの参加を保存する） */}
                 <input type="hidden" name={`children_${r.id}`} value="1" />
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold text-emerald-800">
-                    👪 {current === "UNDECIDED" ? "参加するかもしれないお子さん" : "一緒に参加するお子さん"}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => kidsSameAsParent(r)}
-                    className="shrink-0 rounded-full border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-700"
-                  >
-                    全員あなたと同じにする
-                  </button>
-                </div>
+                <p className="text-[11px] font-bold text-emerald-800">
+                  👪 {current === "UNDECIDED" ? "参加するかもしれないお子さん" : "一緒に参加するお子さん"}
+                </p>
                 <div className="mt-1.5 space-y-1.5">
                   {kids.map((k) => {
                     const a = kidAnswers[kidKey(r.id, k.id)];
