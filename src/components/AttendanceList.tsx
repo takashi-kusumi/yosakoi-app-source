@@ -104,15 +104,18 @@ export function AttendanceList({
                             {isChild ? "子ども" : "体験"}
                           </span>
                         )}
-                        {showRoles && response.status === "ATTENDING" && (!m.isGuest || isChild) && (
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                              response.role ? "bg-orange-50 text-orange-700" : "bg-amber-100 text-amber-800"
-                            }`}
-                          >
-                            {roleShortLabel(response.role, response.roleOther) ?? "役割未選択"}
-                          </span>
-                        )}
+                        {/* 役割: 「参加」は必須（未選択なら目立たせる）、「未定」は選んである人だけ表示 */}
+                        {showRoles &&
+                          (!m.isGuest || isChild) &&
+                          (response.status === "ATTENDING" || (response.status === "UNDECIDED" && response.role)) && (
+                            <span
+                              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                                response.role ? "bg-orange-50 text-orange-700" : "bg-amber-100 text-amber-800"
+                              }`}
+                            >
+                              {roleShortLabel(response.role, response.roleOther) ?? "役割未選択"}
+                            </span>
+                          )}
                         {multiDay && response.status === "ATTENDING" && attendDaysLabel(response.attendDays, dayKeys!) && (
                           <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
                             {attendDaysLabel(response.attendDays, dayKeys!)}

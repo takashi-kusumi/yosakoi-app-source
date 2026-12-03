@@ -1,5 +1,6 @@
 import { getCurrentMember } from "@/lib/auth";
-import { getSurveysForMember } from "@/lib/queries";
+import { getSurveysForMember, getUnreadNoticeCount } from "@/lib/queries";
+import { InfoTabs } from "@/components/InfoTabs";
 import { deadlineLabel, formatDateTime, isSurveyOpen } from "@/lib/labels";
 import { FlashMessage } from "@/components/FlashMessage";
 import { EmptyState, ListLinkCard, PageTitle } from "@/components/ui";
@@ -13,7 +14,10 @@ export default async function SurveysPage({
   const member = await getCurrentMember();
   if (!member) return null;
 
-  const rows = await getSurveysForMember(member.id);
+  const [rows, unreadNotices] = await Promise.all([
+    getSurveysForMember(member.id),
+    getUnreadNoticeCount(member.id, member.lastSeenNoticesAt),
+  ]);
   const pending = rows.filter((r) => !r.answered && isSurveyOpen(r.survey));
   const others = rows.filter((r) => !(!r.answered && isSurveyOpen(r.survey)));
 
@@ -46,7 +50,8 @@ export default async function SurveysPage({
   return (
     <div className="space-y-4">
       <FlashMessage ok={ok} error={error} />
-      <PageTitle>アンケート</PageTitle>
+      <PageTitle>お知らせ</PageTitle>
+      <InfoTabs current="surveys" notices={unreadNotices} surveys={pending.length} />
 
       {rows.length === 0 && <EmptyState>まだアンケートはありません</EmptyState>}
 

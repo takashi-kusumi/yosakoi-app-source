@@ -28,6 +28,7 @@ export default async function BulkAnswerPage({
     return {
       id: event.id,
       title: event.title,
+      type: event.type,
       typeLabel: EVENT_TYPE_LABELS[event.type] ?? event.type,
       typeChipClass: EVENT_TYPE_CHIP_CLASS[event.type] ?? "bg-neutral-100 text-neutral-600",
       dateLabel: formatEventDate(event.eventDate, event.endDate, event.hasStartTime, event.endDay),
@@ -37,8 +38,8 @@ export default async function BulkAnswerPage({
       status: response?.status ?? null,
       note: response?.note ?? null,
       hasRoles: hasRoles(event),
-      role: response?.status === "ATTENDING" ? (response.role ?? null) : null,
-      roleOther: response?.status === "ATTENDING" ? (response.roleOther ?? null) : null,
+      role: response?.status !== "NOT_ATTENDING" ? (response?.role ?? null) : null,
+      roleOther: response?.status !== "NOT_ATTENDING" ? (response?.roleOther ?? null) : null,
       children: [...(kidAnswers.get(event.id)?.entries() ?? [])].map(([id, a]) => ({ id, role: a.role, roleOther: a.roleOther })),
     };
   });

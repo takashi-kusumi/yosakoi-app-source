@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type NavItem = { href: string; label: string; icon: React.ReactNode; badge?: number };
+type NavItem = { href: string; label: string; icon: React.ReactNode; badge?: number; also?: string[] };
 
 const iconClass = "h-6 w-6";
 
@@ -30,11 +30,13 @@ function BellIcon() {
     </svg>
   );
 }
-function ClipboardIcon() {
+function PeopleIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={iconClass} aria-hidden>
-      <rect x="5" y="4" width="14" height="17" rx="2" />
-      <path strokeLinecap="round" d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" />
+      <circle cx="9" cy="8" r="3.2" />
+      <path strokeLinecap="round" d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+      <circle cx="17" cy="9" r="2.4" />
+      <path strokeLinecap="round" d="M16.5 14.2c2.6.2 4.5 2.4 4.5 5" />
     </svg>
   );
 }
@@ -59,8 +61,15 @@ export function BottomNav({ isAdmin, badges }: { isAdmin: boolean; badges: NavBa
   const items: NavItem[] = [
     { href: "/dashboard", label: "ホーム", icon: <HomeIcon /> },
     { href: "/events", label: "予定", icon: <CalendarIcon />, badge: badges.events },
-    { href: "/notices", label: "お知らせ", icon: <BellIcon />, badge: badges.notices },
-    { href: "/surveys", label: "アンケート", icon: <ClipboardIcon />, badge: badges.surveys },
+    // お知らせとアンケートは1つのタブにまとめる（バッジは未読のお知らせ＋未回答のアンケート）
+    {
+      href: "/notices",
+      label: "お知らせ",
+      icon: <BellIcon />,
+      badge: (badges.notices ?? 0) + (badges.surveys ?? 0),
+      also: ["/surveys"],
+    },
+    { href: "/members", label: "メンバー", icon: <PeopleIcon /> },
   ];
   if (isAdmin) {
     items.push({ href: "/admin", label: "管理", icon: <GearIcon /> });
@@ -70,7 +79,10 @@ export function BottomNav({ isAdmin, badges }: { isAdmin: boolean; badges: NavBa
     <nav className="sticky bottom-0 z-20 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <ul className="mx-auto flex max-w-2xl">
         {items.map((item) => {
-          const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+          const active =
+            pathname === item.href ||
+            (item.href !== "/dashboard" && pathname.startsWith(item.href)) ||
+            !!item.also?.some((p) => pathname.startsWith(p));
           return (
             <li key={item.href} className="flex-1">
               <Link

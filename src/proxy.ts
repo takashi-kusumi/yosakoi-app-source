@@ -44,6 +44,7 @@ export const config = {
     "/events/:path*",
     "/notices/:path*",
     "/surveys/:path*",
+    "/members/:path*",
     "/me/:path*",
     "/help/:path*",
     "/welcome/:path*",

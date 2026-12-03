@@ -43,9 +43,10 @@ export async function saveResponse(params: {
           ? existing.attendDays
           : null;
 
-  const keepRole = existing?.status === "ATTENDING";
+  // 役割は「参加」「未定」のときだけ持つ（お祭りで、参加は必須・未定は任意）。「不参加」では消す
+  const keepRole = existing?.status === "ATTENDING" || existing?.status === "UNDECIDED";
   const nextRole =
-    status !== "ATTENDING"
+    status === "NOT_ATTENDING"
       ? { role: null, roleOther: null }
       : role !== undefined
         ? role
@@ -82,41 +83,43 @@ export async function saveResponse(params: {
     });
   }
 
-  await syncChildrenWithParent(eventId, memberId, status === "ATTENDING" ? nextDays : undefined);
+  await syncChildrenWithParent(eventId, memberId, status, nextDays);
 }
 
 /**
- * 親の回答に、一緒に参加するお子さんの回答を合わせる。
- * - 親が参加でなくなったら（attendDays が undefined）、お子さんの参加も取り消す
- * - 親が参加なら、お子さんの参加日を親と同じにする
+ * 親の回答に、一緒に参加するお子さんの回答を合わせる（お子さんの回答は親と同じ「参加」か「未定」）。
+ * - 親が「不参加」・未回答になったら、お子さんの回答も取り消す
+ * - 親が「参加」「未定」なら、お子さんの回答と参加日を親と同じにする（役割はそのまま残す）
  */
-async function syncChildrenWithParent(eventId: string, parentId: string, attendDays: string | null | undefined) {
+async function syncChildrenWithParent(eventId: string, parentId: string, status: Status | null, attendDays: string | null) {
   const children = await db.select({ id: members.id }).from(members).where(eq(members.parentId, parentId));
   if (children.length === 0) return;
   const ids = children.map((c) => c.id);
   const where = and(eq(responses.eventId, eventId), inArray(responses.memberId, ids));
-  if (attendDays === undefined) {
+  if (status === null || status === "NOT_ATTENDING") {
     await db.delete(responses).where(where);
+  } else if (status === "ATTENDING") {
+    await db.update(responses).set({ status, attendDays }).where(where);
   } else {
-    await db.update(responses).set({ attendDays }).where(where);
+    await db.update(responses).set({ status, attendDays: null }).where(where);
   }
 }
 
-/** 参加と回答していて役割を選んである場合、その役割（なければ null） */
+/** 「参加」「未定」と回答していて役割を選んである場合、その役割（なければ null） */
 export async function currentRoleOf(eventId: string, memberId: string): Promise<string | null> {
   const [row] = await db
     .select({ status: responses.status, role: responses.role })
     .from(responses)
     .where(and(eq(responses.eventId, eventId), eq(responses.memberId, memberId)))
     .limit(1);
-  return row?.status === "ATTENDING" ? row.role : null;
+  return row?.status === "ATTENDING" || row?.status === "UNDECIDED" ? row.role : null;
 }
 
 /** 回答を取り消して「未回答」に戻す（メモ・参加日・役割・参加費の支払い記録もまとめて消える） */
 export async function clearResponse(eventId: string, memberId: string) {
   await db.delete(responses).where(and(eq(responses.eventId, eventId), eq(responses.memberId, memberId)));
   // 親の回答を取り消したら、一緒に参加するお子さんの回答も取り消す
-  await syncChildrenWithParent(eventId, memberId, undefined);
+  await syncChildrenWithParent(eventId, memberId, null, null);
 }
 
 /**

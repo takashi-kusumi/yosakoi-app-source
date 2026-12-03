@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getReadNoticeIds, getNoticesList, markNoticesSeen } from "@/lib/queries";
+import { getReadNoticeIds, getNoticesList, getPendingSurveyCountForMember, markNoticesSeen } from "@/lib/queries";
+import { InfoTabs } from "@/components/InfoTabs";
 import { getCurrentMember } from "@/lib/auth";
 import { FlashMessage } from "@/components/FlashMessage";
 import { EmptyState, PageTitle, primaryButton } from "@/components/ui";
@@ -15,7 +16,10 @@ export default async function NoticesPage({
   if (!member) return null;
   const rows = await getNoticesList();
   const lastSeen = member.lastSeenNoticesAt;
-  const readIds = await getReadNoticeIds(member.id, rows.map((r) => r.notice.id));
+  const [readIds, pendingSurveys] = await Promise.all([
+    getReadNoticeIds(member.id, rows.map((r) => r.notice.id)),
+    getPendingSurveyCountForMember(member.id),
+  ]);
   // この一覧を開いたタイミングで既読にする（ナビの未読バッジをクリアするため）
   await markNoticesSeen(member.id);
 
@@ -33,6 +37,7 @@ export default async function NoticesPage({
       >
         お知らせ
       </PageTitle>
+      <InfoTabs current="notices" notices={0} surveys={pendingSurveys} />
       {rows.length === 0 && <EmptyState>まだお知らせはありません</EmptyState>}
       <div className="space-y-2.5">
         {rows.map(({ notice, eventTitle, attachmentCount }) => (

@@ -138,14 +138,13 @@ export async function POST(
         ok: `${target.displayName}さんの回答を取り消しました（未回答に戻しました）`,
       });
     }
-    const roleForm = hasRoles(ev) ? parseRoleForm(formData) : {};
-    if (hasRoles(ev) && status === "ATTENDING") {
-      if (roleForm.error) {
-        return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: roleForm.error });
-      }
-      if (!roleForm.role?.role) {
-        return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: "お祭りに参加する場合は、役割を選んでください" });
-      }
+    // お祭りの役割: 「参加」は必須、「未定」は任意、「不参加」は不要
+    const roleForm = hasRoles(ev) && status !== "NOT_ATTENDING" ? parseRoleForm(formData) : {};
+    if (roleForm.error) {
+      return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: roleForm.error });
+    }
+    if (hasRoles(ev) && status === "ATTENDING" && !roleForm.role?.role) {
+      return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: "お祭りに参加する場合は、役割を選んでください" });
     }
     await saveResponse({
       eventId,

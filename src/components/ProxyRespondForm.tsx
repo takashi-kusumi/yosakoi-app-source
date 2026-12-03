@@ -52,7 +52,7 @@ export function ProxyRespondForm({
             </optgroup>
           )}
         </select>
-        {showRoles && <RoleSelect label="役割（「参加」のときは必須）" required />}
+        {showRoles && <RoleSelect label="役割（参加は必須・未定は任意）" />}
         {days.length > 1 && (
           <select
             name="proxyDays"

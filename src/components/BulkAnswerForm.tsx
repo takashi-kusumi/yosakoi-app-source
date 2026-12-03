@@ -9,6 +9,8 @@ type Status = "ATTENDING" | "UNDECIDED" | "NOT_ATTENDING";
 export type BulkEventRow = {
   id: string;
   title: string;
+  /** 予定の種類（PRACTICE / FESTIVAL / PARTY）。上の絞り込みに使う */
+  type: string;
   typeLabel: string;
   typeChipClass: string;
   dateLabel: string;
@@ -67,22 +69,38 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
   const setKid = (r: BulkEventRow, k: BulkKid, patch: Partial<KidAnswer>) =>
     setKidAnswers((prev) => ({ ...prev, [kidKey(r.id, k.id)]: { ...prev[kidKey(r.id, k.id)], ...patch } }));
   const kidSelectable = (r: BulkEventRow, k: BulkKid) => r.hasRoles || k.hasEmail;
+  // お子さんを選べるのも、役割を選べるのも、「参加」か「未定」のとき（役割は参加なら必須・未定なら任意）
+  const canPickKids = (r: BulkEventRow) => statuses[r.id] === "ATTENDING" || statuses[r.id] === "UNDECIDED";
+  const withRole = canPickKids;
   const kidsChanged = (r: BulkEventRow) =>
-    statuses[r.id] === "ATTENDING" &&
+    canPickKids(r) &&
     kids.some((k) => {
       const now = kidAnswers[kidKey(r.id, k.id)];
       const was = initialKids(r, k);
       if (!kidSelectable(r, k)) return false;
-      return now.on !== was.on || (r.hasRoles && now.on && (now.role !== was.role || now.roleOther !== was.roleOther));
+      return (
+        now.on !== was.on ||
+        (r.hasRoles && now.on && (now.role !== was.role || now.roleOther !== was.roleOther))
+      );
     });
-  // お子さんの役割が未選択の数（よさこい祭りで、一緒に参加にしたお子さん）
+  // お子さんの役割も、親が「参加」なら必須・「未定」なら任意
   const kidsMissingRole = (r: BulkEventRow) =>
-    r.hasRoles && statuses[r.id] === "ATTENDING"
+    r.hasRoles && canPickKids(r)
       ? kids.filter((k) => {
           const a = kidAnswers[kidKey(r.id, k.id)];
-          return a.on && (!a.role || (a.role === "OTHER" && !a.roleOther.trim()));
+          return a.on && ((statuses[r.id] === "ATTENDING" && !a.role) || (a.role === "OTHER" && !a.roleOther.trim()));
         }).length
       : 0;
+  // 「お子さんも全員あなたと同じにする」: 選べるお子さんを全員チェックし、役割も親と同じにする
+  const kidsSameAsParent = (r: BulkEventRow) =>
+    setKidAnswers((prev) => ({
+      ...prev,
+      ...Object.fromEntries(
+        kids
+          .filter((k) => kidSelectable(r, k))
+          .map((k) => [kidKey(r.id, k.id), { on: true, role: roles[r.id] ?? "", roleOther: roleOthers[r.id] ?? "" }])
+      ),
+    }));
 
   const isChanged = (r: BulkEventRow) =>
     kidsChanged(r) ||
@@ -90,28 +108,60 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
     (statuses[r.id] !== r.status ||
       (notes[r.id] ?? "") !== (r.note ?? "") ||
       (r.hasRoles &&
-        statuses[r.id] === "ATTENDING" &&
+        withRole(r) &&
         ((roles[r.id] ?? "") !== (r.role ?? "") || (roleOthers[r.id] ?? "") !== (r.roleOther ?? ""))));
-  // よさこい祭りで「参加」を選んだのに役割が未選択のもの（保存できない）
+  // お祭りの役割: 「参加」は必須、「未定」は任意（「その他」を選んだら内容が必要）
   const needsRole = (r: BulkEventRow) =>
-    r.hasRoles && statuses[r.id] === "ATTENDING" && (!roles[r.id] || (roles[r.id] === "OTHER" && !roleOthers[r.id]?.trim()));
+    r.hasRoles &&
+    withRole(r) &&
+    ((statuses[r.id] === "ATTENDING" && !roles[r.id]) || (roles[r.id] === "OTHER" && !roleOthers[r.id]?.trim()));
   const changedCount = useMemo(() => rows.filter(isChanged).length, [rows, statuses, notes, roles, roleOthers, kidAnswers]); // eslint-disable-line react-hooks/exhaustive-deps
   const missingRoleCount = rows.filter(needsRole).length + rows.reduce((n, r) => n + kidsMissingRole(r), 0);
-  const unansweredCount = rows.filter((r) => !statuses[r.id]).length;
 
-  // 「未回答のみ表示」: 画面を開いた時点で未回答だった予定だけを出す（選んだ途端に消えないよう、開いた時点で判定する）。
+  // 絞り込み: 種類（練習・お祭りなど）と「未回答のみ」。
+  // 「未回答のみ」は画面を開いた時点で未回答だった予定を出す（選んだ途端に消えないよう、開いた時点で判定する）。
   // 隠した予定も画面には残しておき（CSSで非表示）、選んだ回答は保存時に一緒に送る
   const [onlyUnanswered, setOnlyUnanswered] = useState(false);
-  const initiallyUnanswered = rows.filter((r) => !r.status).length;
-  const isHidden = (r: BulkEventRow) => onlyUnanswered && !!r.status;
+  const [typeFilter, setTypeFilter] = useState<string>("ALL");
+  const types = [...new Map(rows.map((r) => [r.type, r.typeLabel])).entries()];
+  const inType = (r: BulkEventRow) => typeFilter === "ALL" || r.type === typeFilter;
+  const typedRows = rows.filter(inType);
+  const initiallyUnanswered = typedRows.filter((r) => !r.status).length;
+  const showUnansweredToggle = initiallyUnanswered > 0 && initiallyUnanswered < typedRows.length;
+  const isHidden = (r: BulkEventRow) => !inType(r) || (onlyUnanswered && showUnansweredToggle && !!r.status);
+  const visibleRows = rows.filter((r) => !isHidden(r));
+  const unansweredCount = visibleRows.filter((r) => !statuses[r.id]).length;
 
+  // 「すべて参加に」などは、いま表示している予定だけに当てはめる
   function fillUnanswered(value: Status) {
-    setStatuses((prev) => Object.fromEntries(rows.map((r) => [r.id, prev[r.id] ?? value])));
+    setStatuses((prev) => Object.fromEntries(rows.map((r) => [r.id, prev[r.id] ?? (isHidden(r) ? null : value)])));
   }
 
   return (
     <form action="/api/events/bulk-respond" method="POST" className="space-y-3 pb-24">
-      {initiallyUnanswered > 0 && initiallyUnanswered < rows.length && (
+      {types.length > 1 && (
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4" role="tablist" aria-label="予定の種類">
+          {[["ALL", "すべて"] as [string, string], ...types].map(([key, label]) => {
+            const n = key === "ALL" ? rows.length : rows.filter((r) => r.type === key).length;
+            const active = typeFilter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTypeFilter(key)}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${
+                  active ? "bg-neutral-900 text-white" : "border border-neutral-200 bg-white text-neutral-600"
+                }`}
+              >
+                {label} {n}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {showUnansweredToggle && (
         <div className="flex rounded-xl bg-neutral-100 p-1 text-xs font-bold" role="tablist" aria-label="表示する予定">
           <button
             type="button"
@@ -120,7 +170,7 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
             onClick={() => setOnlyUnanswered(false)}
             className={`flex-1 rounded-lg py-2 ${!onlyUnanswered ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500"}`}
           >
-            すべて（{rows.length}件）
+            すべて（{typedRows.length}件）
           </button>
           <button
             type="button"
@@ -218,19 +268,22 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
               ))}
             </div>
 
-            {r.hasRoles && current === "ATTENDING" && (
+            {r.hasRoles && (current === "ATTENDING" || current === "UNDECIDED") && (
               <div className="mt-2 space-y-2">
                 <select
                   name={`role_${r.id}`}
                   value={roles[r.id] ?? ""}
                   onChange={(e) => setRoles({ ...roles, [r.id]: e.target.value })}
-                  required
                   aria-label={`${r.title}の役割`}
                   className={`w-full rounded-xl border px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100 ${
-                    roles[r.id] ? "border-neutral-300 text-neutral-800" : "border-amber-300 bg-amber-50/50 text-neutral-500"
+                    roles[r.id]
+                      ? "border-neutral-300 text-neutral-800"
+                      : current === "ATTENDING"
+                        ? "border-amber-300 bg-amber-50/50 text-neutral-500"
+                        : "border-neutral-300 text-neutral-500"
                   }`}
                 >
-                  <option value="">役割を選んでください（必須）</option>
+                  <option value="">{current === "ATTENDING" ? "役割を選んでください（必須）" : "役割（未定のときは任意）"}</option>
                   {FESTIVAL_ROLES.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
@@ -252,11 +305,22 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
               </div>
             )}
 
-            {kids.length > 0 && current === "ATTENDING" && (
+            {kids.length > 0 && canPickKids(r) && (
               <div className="mt-2 rounded-xl border border-emerald-100 bg-emerald-50/40 px-3 py-2.5">
                 {/* この予定のお子さんの選択を送る（送られた予定だけ、お子さんの参加を保存する） */}
                 <input type="hidden" name={`children_${r.id}`} value="1" />
-                <p className="text-[11px] font-bold text-emerald-800">👪 一緒に参加するお子さん</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold text-emerald-800">
+                    👪 {current === "UNDECIDED" ? "参加するかもしれないお子さん" : "一緒に参加するお子さん"}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => kidsSameAsParent(r)}
+                    className="shrink-0 rounded-full border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-700"
+                  >
+                    全員あなたと同じにする
+                  </button>
+                </div>
                 <div className="mt-1.5 space-y-1.5">
                   {kids.map((k) => {
                     const a = kidAnswers[kidKey(r.id, k.id)];
@@ -285,11 +349,11 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
                               value={a.role}
                               onChange={(e) => setKid(r, k, { role: e.target.value })}
                               aria-label={`${k.displayName}さんの役割`}
-                              className={`w-full rounded-lg border px-2.5 py-1.5 text-sm focus:border-orange-500 focus:outline-none ${
-                                a.role ? "border-neutral-300 bg-white" : "border-amber-300 bg-amber-50 text-neutral-500"
+                              className={`w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-sm focus:border-orange-500 focus:outline-none ${
+                                a.role ? "" : "text-neutral-500"
                               }`}
                             >
-                              <option value="">役割を選んでください</option>
+                              <option value="">{current === "ATTENDING" ? "役割を選んでください" : "役割（任意）"}</option>
                               {FESTIVAL_ROLES.map((o) => (
                                 <option key={o.value} value={o.value}>
                                   {o.label}

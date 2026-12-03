@@ -10,7 +10,7 @@ import { FESTIVAL_ROLES, MAX_ROLE_OTHER_LENGTH } from "@/lib/roles";
 export function RoleSelect({
   defaultRole,
   defaultOther,
-  label = "役割（参加する場合は必須）",
+  label = "役割（参加は必須・未定は任意）",
   required = false,
 }: {
   defaultRole?: string | null;
@@ -30,7 +30,7 @@ export function RoleSelect({
           value={role}
           onChange={(e) => setRole(e.target.value)}
           className={`w-full rounded-xl border px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100 ${
-            role ? "border-neutral-300 text-neutral-800" : "border-amber-300 bg-amber-50/50 text-neutral-500"
+            role ? "border-neutral-300 text-neutral-800" : required ? "border-amber-300 bg-amber-50/50 text-neutral-500" : "border-neutral-300 text-neutral-500"
           }`}
         >
           <option value="">役割を選んでください</option>

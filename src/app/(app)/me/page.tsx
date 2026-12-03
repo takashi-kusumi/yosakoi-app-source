@@ -125,6 +125,10 @@ export default async function ProfilePage({
           </span>
           <span className="text-neutral-300">›</span>
         </Link>
+        <Link href="/me/intro" className="flex items-center justify-between border-t border-neutral-100 px-4 py-3.5 text-sm font-semibold text-neutral-700">
+          📝 自己紹介（メンバー紹介）
+          <span className="text-neutral-300">›</span>
+        </Link>
         <Link href="/help" className="flex items-center justify-between border-t border-neutral-100 px-4 py-3.5 text-sm font-semibold text-neutral-700">
           📖 使い方を見る
           <span className="text-neutral-300">›</span>

@@ -15,6 +15,7 @@ import { ListLinkCard } from "@/components/ui";
 import { jstDateKey, jstTodayKey, parseMonthParam } from "@/lib/calendar";
 import { deadlineLabel, formatEventDate, isSurveyOpen } from "@/lib/labels";
 import { eventLastDayKey } from "@/lib/multiday";
+import { getIntro } from "@/lib/intro";
 
 function daysUntilLabel(date: Date): string {
   const diff = Math.round(
@@ -42,6 +43,7 @@ export default async function DashboardPage({
     getUnreadNoticeCount(member.id, member.lastSeenNoticesAt),
     getSurveysForMember(member.id),
   ]);
+  const myIntro = await getIntro(member.id);
 
   // 回答が必要な予定（締切が近い順 → 日付順）
   const unanswered = upcoming
@@ -210,6 +212,23 @@ export default async function DashboardPage({
             </ListLinkCard>
           ))}
         </section>
+      )}
+
+      {/* 自己紹介をまだ書いていない人への案内（書くまで出す） */}
+      {!myIntro && (
+        <Link
+          href="/me/intro"
+          className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 active:scale-[0.99]"
+        >
+          <span className="text-2xl" aria-hidden>
+            📝
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-sky-900">自己紹介を書きませんか？</span>
+            <span className="block text-[11px] text-sky-800/80">写真とひとことで、メンバー紹介に載ります</span>
+          </span>
+          <span className="text-lg text-sky-300">›</span>
+        </Link>
       )}
 
       {/* 4. カレンダー（全体の予定は「予定」タブで） */}

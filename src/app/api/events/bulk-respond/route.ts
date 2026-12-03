@@ -43,18 +43,18 @@ export async function POST(request: NextRequest) {
     .where(and(eq(responses.memberId, member.id), inArray(responses.eventId, ids)));
   const existingByEvent = new Map(existing.map((r) => [r.eventId, r]));
 
-  // よさこい祭りで「参加」にする場合は、役割の選択が必須（先にすべて確認してから保存する）
+  // よさこい祭りの役割: 「参加」は必須、「未定」は任意、「不参加」は不要（先にすべて確認してから保存する）
   const roleByEvent = new Map<string, { role: string | null; roleOther: string | null }>();
   for (const event of targetEvents) {
     const answer = answers.get(event.id)!;
-    if (!hasRoles(event) || answer.status !== "ATTENDING" || !isEventOpen(event)) continue;
+    if (!hasRoles(event) || answer.status === "NOT_ATTENDING" || !isEventOpen(event)) continue;
     const parsed = parseRoleValues(formData.get(`role_${event.id}`), formData.get(`roleOther_${event.id}`));
-    if (parsed.error || !parsed.role?.role) {
+    if (parsed.error || (answer.status === "ATTENDING" && !parsed.role?.role)) {
       return redirectWithMessage(request, "/events/answer", {
         error: parsed.error ? `「${event.title}」: ${parsed.error}` : `「${event.title}」の役割を選んでください`,
       });
     }
-    roleByEvent.set(event.id, parsed.role);
+    if (parsed.role) roleByEvent.set(event.id, parsed.role);
   }
 
   // 一緒に参加するお子さん（これも先にすべて確認する）
@@ -63,9 +63,10 @@ export async function POST(request: NextRequest) {
   if (children.length > 0) {
     for (const event of targetEvents) {
       const answer = answers.get(event.id)!;
-      if (answer.status !== "ATTENDING" || !isEventOpen(event) || formData.get(`children_${event.id}`) !== "1") continue;
+      if (answer.status === "NOT_ATTENDING" || !isEventOpen(event) || formData.get(`children_${event.id}`) !== "1") continue;
       const { plans, error } = planChildren({
         festival: hasRoles(event),
+        parentStatus: answer.status,
         children,
         selectedIds: new Set(formData.getAll(`child_${event.id}`).map(String)),
         roleValues: (id) => ({
@@ -108,7 +109,8 @@ export async function POST(request: NextRequest) {
       ? await applyChildPlans({
           eventId: event.id,
           plans,
-          attendDays: prev?.status === "ATTENDING" ? prev.attendDays : null,
+          status: answer.status as "ATTENDING" | "UNDECIDED",
+          attendDays: answer.status === "ATTENDING" && prev?.status === "ATTENDING" ? prev.attendDays : null,
           changedBy: member.id,
         })
       : 0;

@@ -35,6 +35,7 @@ export function QuickAttendForm({
   const [role, setRole] = useState("");
   const [roleOther, setRoleOther] = useState("");
 
+  // お祭りで「参加」するときは役割が必須
   const roleMissing = showRoles && (!role || (role === "OTHER" && !roleOther.trim()));
   const daysMissing = multiDay && days.length > 2 && checkedDays.length === 0;
   const allDays = !multiDay || (days.length === 2 ? dayChoice === "all" : checkedDays.length === days.length);
@@ -149,7 +150,7 @@ export function QuickAttendForm({
 
           {showRoles && (
             <div className="space-y-2">
-              <p className="text-xs font-bold text-neutral-600">役割</p>
+              <p className="text-xs font-bold text-neutral-600">役割（必須）</p>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
@@ -233,7 +234,8 @@ function SubmitAttend({
           add("partial", "1");
           selectedDays.forEach((d) => add("days", d));
         }
-        if (role !== null) {
+        // 役割を選んだときだけ送る（空のときは、すでに選んである役割を残す）
+        if (role) {
           add("role", role);
           if (role === "OTHER") add("roleOther", roleOther.trim());
         }

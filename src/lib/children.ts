@@ -81,14 +81,18 @@ export function childFromForm(
   return { value: { displayName: `${lastName} ${firstName}`, birthDate, gender, email } };
 }
 
-/** その予定での、お子さんごとの回答（参加しているお子さんだけ） */
+/** その予定での、お子さんごとの回答（親と一緒に「参加」「未定」になっているお子さんだけ） */
 export async function getChildResponses(eventId: string, childIds: string[]) {
-  if (childIds.length === 0) return new Map<string, { role: string | null; roleOther: string | null }>();
+  if (childIds.length === 0) return new Map<string, { role: string | null; roleOther: string | null; status: string }>();
   const rows = await db
     .select({ memberId: responses.memberId, status: responses.status, role: responses.role, roleOther: responses.roleOther })
     .from(responses)
     .where(and(eq(responses.eventId, eventId), inArray(responses.memberId, childIds)));
-  return new Map(rows.filter((r) => r.status === "ATTENDING").map((r) => [r.memberId, { role: r.role, roleOther: r.roleOther }]));
+  return new Map(
+    rows
+      .filter((r) => r.status !== "NOT_ATTENDING")
+      .map((r) => [r.memberId, { role: r.role, roleOther: r.roleOther, status: r.status as string }])
+  );
 }
 
 /** 予定ごとの、お子さんの参加（参加しているお子さんだけ）。まとめて回答の画面用 */
@@ -106,7 +110,7 @@ export async function getChildResponsesForEvents(eventIds: string[], childIds: s
     .from(responses)
     .where(and(inArray(responses.eventId, eventIds), inArray(responses.memberId, childIds)));
   for (const r of rows) {
-    if (r.status !== "ATTENDING") continue;
+    if (r.status === "NOT_ATTENDING") continue;
     const m = map.get(r.eventId) ?? new Map();
     m.set(r.memberId, { role: r.role, roleOther: r.roleOther });
     map.set(r.eventId, m);
@@ -118,17 +122,19 @@ export type ChildPlan = { id: string; displayName: string; attend: boolean; role
 
 /**
  * 「一緒に参加するお子さん」の選択を検証して、お子さんごとの保存内容にする。
- * - よさこい祭り: 選んだお子さんごとに役割が必須
+ * - よさこい祭り: お子さんごとに役割を選ぶ（親が「参加」なら必須、「未定」なら任意）
  * - 練習・イベント: 入館証のため、メールアドレスを登録したお子さんだけ選べる
  */
 export function planChildren(params: {
   festival: boolean;
+  /** 親の回答（「参加」なら役割は必須、「未定」なら任意） */
+  parentStatus: "ATTENDING" | "UNDECIDED";
   children: Child[];
   selectedIds: Set<string>;
   roleValues: (childId: string) => { role: FormDataEntryValue | null; roleOther: FormDataEntryValue | null };
   eventTitle?: string;
 }): { plans?: ChildPlan[]; error?: string } {
-  const { festival, children, selectedIds, roleValues, eventTitle } = params;
+  const { festival, parentStatus, children, selectedIds, roleValues, eventTitle } = params;
   const prefix = eventTitle ? `「${eventTitle}」: ` : "";
   const plans: ChildPlan[] = [];
   for (const c of children) {
@@ -146,7 +152,9 @@ export function planChildren(params: {
       const v = roleValues(c.id);
       const parsed = parseRoleValues(v.role, v.roleOther);
       if (parsed.error) return { error: `${prefix}${c.displayName}さん: ${parsed.error}` };
-      if (!parsed.role?.role) return { error: `${prefix}${c.displayName}さんの役割を選んでください` };
+      if (parentStatus === "ATTENDING" && !parsed.role?.role) {
+        return { error: `${prefix}${c.displayName}さんの役割を選んでください` };
+      }
       role = parsed.role;
     }
     plans.push({ id: c.id, displayName: c.displayName, attend: true, role });
@@ -154,26 +162,31 @@ export function planChildren(params: {
   return { plans };
 }
 
-/** お子さんの参加を保存する（親と同じ参加日）。変わったお子さんの人数を返す */
+/** お子さんの参加を保存する（回答と参加日は親と同じ）。変わったお子さんの人数を返す */
 export async function applyChildPlans(params: {
   eventId: string;
   plans: ChildPlan[];
+  /** 親の回答（「参加」か「未定」） */
+  status: "ATTENDING" | "UNDECIDED";
   attendDays: string | null;
   changedBy: string;
 }): Promise<number> {
-  const { eventId, plans, attendDays, changedBy } = params;
+  const { eventId, plans, status, attendDays, changedBy } = params;
   if (plans.length === 0) return 0;
   const current = await getChildResponses(eventId, plans.map((p) => p.id));
   let changed = 0;
   for (const p of plans) {
     const now = current.get(p.id);
     if (p.attend) {
-      const same = now && (!p.role || (now.role === p.role.role && (now.roleOther ?? null) === p.role.roleOther));
+      const same =
+        now &&
+        now.status === status &&
+        (!p.role || (now.role === p.role.role && (now.roleOther ?? null) === p.role.roleOther));
       if (same) continue;
       await saveResponse({
         eventId,
         memberId: p.id,
-        status: "ATTENDING",
+        status,
         changedBy,
         proxyBy: null,
         attendDays,

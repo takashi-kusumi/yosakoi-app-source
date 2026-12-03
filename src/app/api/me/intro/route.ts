@@ -1,0 +1,27 @@
+import { NextRequest } from "next/server";
+import { db } from "@/db";
+import { memberIntros } from "@/db/schema";
+import { getCurrentMember } from "@/lib/auth";
+import { redirectWithMessage } from "@/lib/formRedirect";
+import { introFromForm } from "@/lib/intro";
+
+/** 自分の自己紹介を保存する */
+export async function POST(request: NextRequest) {
+  const member = await getCurrentMember();
+  if (!member) return redirectWithMessage(request, "/login");
+  if (member.isGuest) return redirectWithMessage(request, "/dashboard", { error: "この操作はできません" });
+
+  const formData = await request.formData();
+  const parsed = introFromForm(formData);
+  if (!parsed.value) return redirectWithMessage(request, "/me/intro", { error: parsed.error ?? "入力が正しくありません" });
+
+  const photo = parsed.photo === undefined ? {} : { photoBase64: parsed.photo };
+  await db
+    .insert(memberIntros)
+    .values({ memberId: member.id, ...parsed.value, ...photo })
+    .onConflictDoUpdate({
+      target: memberIntros.memberId,
+      set: { ...parsed.value, ...photo, updatedAt: new Date() },
+    });
+  return redirectWithMessage(request, `/members/${member.id}`, { ok: "自己紹介を保存しました" });
+}

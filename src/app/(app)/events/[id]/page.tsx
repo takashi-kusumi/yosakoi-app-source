@@ -43,8 +43,8 @@ export default async function EventDetailPage({
   // よさこい祭りでは、参加するときの役割を選ぶ
   const showRoles = hasRoles(event);
   const myRole =
-    showRoles && myAnswer?.response.status === "ATTENDING"
-      ? (roleShortLabel(myAnswer.response.role, myAnswer.response.roleOther) ?? "役割未選択")
+    showRoles && (myAnswer?.response.status === "ATTENDING" || myAnswer?.response.status === "UNDECIDED")
+      ? roleShortLabel(myAnswer.response.role, myAnswer.response.roleOther)
       : null;
   const myPartial =
     myAnswer?.response.status === "ATTENDING" ? attendDaysLabel(myAnswer.response.attendDays, dayKeys) : null;
@@ -182,7 +182,7 @@ export default async function EventDetailPage({
           eventId={event.id}
           redirectTo={selfPath}
           festival={showRoles}
-          parentAttending={myAnswer?.response.status === "ATTENDING"}
+          parentStatus={myAnswer?.response.status ?? null}
           list={myChildren.map((c) => ({
             id: c.id,
             displayName: c.displayName,

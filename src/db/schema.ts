@@ -86,6 +86,25 @@ export const memberPrivateInfo = pgTable("member_private_info", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// メンバーの自己紹介（本人がプロフィールから書く。メンバー紹介のページでカードとして表示する）
+export const memberIntros = pgTable("member_intros", {
+  memberId: text("member_id")
+    .primaryKey()
+    .references(() => members.id, { onDelete: "cascade" }),
+  nickname: text("nickname").notNull(), // カードに大きく出す呼び名（例: のりこ）
+  joinedYear: integer("joined_year"), // 入部した年
+  reason: text("reason"), // 入部した理由
+  job: text("job"), // お仕事
+  mainRole: text("main_role"), // メインの役割（自由記入）
+  message: text("message"), // みんなへ一言
+  // 写真（縦長 720×960 に切り抜いて縮めたJPEGをBase64で保存。1枚150KB前後）。一覧では読み込まず、専用のURLから配信する
+  photoBase64: text("photo_base64"),
+  // 管理者が非表示にしたもの（本人には見える）
+  isHidden: boolean("is_hidden").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // 利用規約への同意の記録（誰が・どの版に・いつ同意したか）。規約を改定したら版（TERMS_VERSION）を上げる
 export const termsAgreements = pgTable(
   "terms_agreements",
