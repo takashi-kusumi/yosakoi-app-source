@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
+import { MAX_EXTERNAL_URL_LABEL_LENGTH } from "@/lib/notices";
 
 // お知らせ添付の画像は、画質より容量を優先して圧縮する
 // （添付ファイルはR2ではなくDBにBase64保存されるため、無料枠の消費を抑えるため）。
@@ -55,7 +56,7 @@ export function NoticeForm({
 }: {
   action: string;
   submitLabel: string;
-  defaultValues?: { title?: string; body?: string; eventId?: string; externalUrl?: string };
+  defaultValues?: { title?: string; body?: string; eventId?: string; externalUrl?: string; externalUrlLabel?: string };
   hiddenFields?: { name: string; value: string }[];
   eventOptions: EventOption[];
   existingAttachments?: ExistingAttachment[];
@@ -193,6 +194,18 @@ export function NoticeForm({
             placeholder="例: https://drive.google.com/drive/folders/..."
             className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
           />
+          <input
+            type="text"
+            name="externalUrlLabel"
+            defaultValue={defaultValues?.externalUrlLabel ?? ""}
+            maxLength={MAX_EXTERNAL_URL_LABEL_LENGTH}
+            placeholder="リンクの名前（例: 夏祭りの写真、出欠フォーム）"
+            aria-label="リンクの名前"
+            className="mt-2 w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+          />
+          <p className="mt-1 text-[11px] text-neutral-400">
+            リンクの名前がボタンに表示されます。空のときは「Googleドライブを開く」のようにサービス名を表示します。
+          </p>
           <p className="mt-1 text-[11px] text-neutral-400">
             お祭りの写真をまとめて共有したい場合などは、添付せずにGoogleドライブなどの共有リンクをここに貼ってください（アプリの容量を消費しません）。
           </p>

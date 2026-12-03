@@ -218,6 +218,8 @@ export const notices = pgTable(
     body: text("body"),
     // 写真をまとめて共有したい場合などに、Googleドライブなどの外部共有リンクを貼れるようにする
     externalUrl: text("external_url"),
+    // 外部リンクの名前（例: 「夏祭りの写真（Googleドライブ）」）。空ならURLから自動で名前を付ける
+    externalUrlLabel: text("external_url_label"),
     eventId: text("event_id").references(() => events.id, { onDelete: "set null" }),
     createdBy: text("created_by").references(() => members.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

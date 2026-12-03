@@ -9,6 +9,7 @@ import {
   ALLOWED_ATTACHMENT_TYPES,
   MAX_ATTACHMENT_SIZE,
   MAX_TOTAL_ATTACHMENTS_SIZE,
+  MAX_EXTERNAL_URL_LABEL_LENGTH,
 } from "@/lib/notices";
 
 export async function POST(request: NextRequest) {
@@ -24,6 +25,10 @@ export async function POST(request: NextRequest) {
   const body = String(formData.get("body") || "").trim();
   const eventId = String(formData.get("eventId") || "").trim();
   const externalUrl = String(formData.get("externalUrl") || "").trim();
+  // リンクの名前（URLが無いときは保存しない）
+  const externalUrlLabel = externalUrl
+    ? String(formData.get("externalUrlLabel") || "").trim().slice(0, MAX_EXTERNAL_URL_LABEL_LENGTH)
+    : "";
   const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
 
   if (!title) {
@@ -62,6 +67,7 @@ export async function POST(request: NextRequest) {
     title,
     body: body || null,
     externalUrl: externalUrl || null,
+    externalUrlLabel: externalUrlLabel || null,
     eventId: eventId || null,
     createdBy: admin.id,
   });

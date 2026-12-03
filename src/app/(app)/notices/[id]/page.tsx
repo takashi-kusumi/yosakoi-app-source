@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getCurrentMember } from "@/lib/auth";
 import { getNoticeWithAttachments } from "@/lib/queries";
 import { formatDateTime } from "@/lib/labels";
-import { ATTACHMENT_TYPE_ICON, formatFileSize } from "@/lib/notices";
+import { ATTACHMENT_TYPE_ICON, externalLinkTitle, formatFileSize, linkSiteName } from "@/lib/notices";
 import { FlashMessage } from "@/components/FlashMessage";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { BackLink, Card, secondaryButton } from "@/components/ui";
@@ -75,8 +75,20 @@ export default async function NoticeDetailPage({
             rel="noopener noreferrer"
             className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-700"
           >
-            <span>🔗 写真・関連リンクを開く</span>
-            <span aria-hidden>↗</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span aria-hidden>🔗</span>
+              <span className="min-w-0">
+                <span className="block break-words">
+                  {externalLinkTitle(detail.notice.externalUrl, detail.notice.externalUrlLabel)}
+                </span>
+                {detail.notice.externalUrlLabel?.trim() && (
+                  <span className="block text-[11px] font-normal text-orange-600/80">
+                    {linkSiteName(detail.notice.externalUrl)}
+                  </span>
+                )}
+              </span>
+            </span>
+            <span aria-hidden className="shrink-0">↗</span>
           </a>
         )}
 

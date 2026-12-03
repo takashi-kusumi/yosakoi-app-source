@@ -31,6 +31,7 @@ export default async function EditNoticePage({
           body: detail.notice.body ?? "",
           eventId: detail.notice.eventId ?? "",
           externalUrl: detail.notice.externalUrl ?? "",
+          externalUrlLabel: detail.notice.externalUrlLabel ?? "",
         }}
         existingAttachments={detail.attachments}
         deleteAction={`/api/admin/notices/${id}`}
