@@ -99,12 +99,40 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
   const missingRoleCount = rows.filter(needsRole).length + rows.reduce((n, r) => n + kidsMissingRole(r), 0);
   const unansweredCount = rows.filter((r) => !statuses[r.id]).length;
 
+  // 「未回答のみ表示」: 画面を開いた時点で未回答だった予定だけを出す（選んだ途端に消えないよう、開いた時点で判定する）。
+  // 隠した予定も画面には残しておき（CSSで非表示）、選んだ回答は保存時に一緒に送る
+  const [onlyUnanswered, setOnlyUnanswered] = useState(false);
+  const initiallyUnanswered = rows.filter((r) => !r.status).length;
+  const isHidden = (r: BulkEventRow) => onlyUnanswered && !!r.status;
+
   function fillUnanswered(value: Status) {
     setStatuses((prev) => Object.fromEntries(rows.map((r) => [r.id, prev[r.id] ?? value])));
   }
 
   return (
     <form action="/api/events/bulk-respond" method="POST" className="space-y-3 pb-24">
+      {initiallyUnanswered > 0 && initiallyUnanswered < rows.length && (
+        <div className="flex rounded-xl bg-neutral-100 p-1 text-xs font-bold" role="tablist" aria-label="表示する予定">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!onlyUnanswered}
+            onClick={() => setOnlyUnanswered(false)}
+            className={`flex-1 rounded-lg py-2 ${!onlyUnanswered ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500"}`}
+          >
+            すべて（{rows.length}件）
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={onlyUnanswered}
+            onClick={() => setOnlyUnanswered(true)}
+            className={`flex-1 rounded-lg py-2 ${onlyUnanswered ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500"}`}
+          >
+            未回答のみ（{initiallyUnanswered}件）
+          </button>
+        </div>
+      )}
       {unansweredCount > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
           <span className="text-xs font-semibold text-neutral-600">未回答 {unansweredCount}件を</span>
@@ -131,7 +159,7 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
         return (
           <div
             key={r.id}
-            className={`rounded-2xl border bg-white p-4 shadow-sm ${
+            className={`rounded-2xl border bg-white p-4 shadow-sm ${isHidden(r) ? "hidden " : ""}${
               changed ? "border-orange-300" : !current ? "border-amber-200" : "border-neutral-200"
             }`}
           >
