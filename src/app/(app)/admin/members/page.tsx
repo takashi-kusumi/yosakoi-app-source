@@ -6,7 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { isMasterAdmin } from "@/lib/master";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { getChildrenByParents } from "@/lib/children";
-import { childCategoryFromBirthDate, MEMBER_CATEGORIES, MEMBER_CATEGORY_AS_OF, memberCategoryLabel } from "@/lib/memberCategory";
+import { countIncompleteMembers } from "@/lib/registrationStatus";
 import {
   canViewPersonalInfo,
   formatBirthDate,
@@ -23,9 +23,9 @@ const shortDate = (d: Date) =>
 export default async function AdminMembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; open?: string }>;
 }) {
-  const { ok, error } = await searchParams;
+  const { ok, error, open } = await searchParams;
   const [memberList, me] = await Promise.all([getAllMembers(), getCurrentMember()]);
   const ids = memberList.map((m) => m.id);
   // 生年月日は、閲覧権限を持つ管理者のときだけ読み込む
@@ -43,8 +43,7 @@ export default async function AdminMembersPage({
   const holds = (m: (typeof memberList)[number]) => (m.id === me?.id ? viewer : m.canViewPersonalInfo && m.role === "ADMIN");
 
   const btn = "rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-50";
-  const notAgreed = memberList.filter((m) => m.isActive && m.onboardedAt && !agreements.has(m.id)).length;
-  const noCategory = memberList.filter((m) => m.isActive && !m.memberCategory).length;
+  const incomplete = await countIncompleteMembers();
 
   return (
     <div className="space-y-4">
@@ -57,17 +56,20 @@ export default async function AdminMembersPage({
         <p className="mt-1 text-xs text-neutral-400">
           Googleでログインした人が自動で追加されます（{memberList.length}人）。利用停止にした人はログインできなくなります。
         </p>
-        {noCategory > 0 && (
-          <p className="mt-1 text-xs text-amber-700">
-            区分が未登録の人が{noCategory}人います。各メンバーの「区分」で選んで保存してください（{MEMBER_CATEGORY_AS_OF}時点）。
-          </p>
-        )}
-        {notAgreed > 0 && (
-          <p className="mt-1 text-xs text-neutral-400">
-            利用規約に未同意の人が{notAgreed}人います（次にアプリを開いたときに同意画面が出ます）。
-          </p>
-        )}
       </div>
+
+      <Link
+        href="/admin/members/status"
+        className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm"
+      >
+        <span>
+          <span className="block text-sm font-bold text-neutral-800">📋 登録状況を確認</span>
+          <span className={`mt-0.5 block text-[11px] ${incomplete > 0 ? "text-amber-700" : "text-neutral-500"}`}>
+            {incomplete > 0 ? `未登録の項目がある人が${incomplete}人います（規約の同意・生年月日など）` : "全員の登録がそろっています"}
+          </span>
+        </span>
+        <span className="text-neutral-300">›</span>
+      </Link>
 
       <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
         <p className="text-sm font-bold text-neutral-800">🏫 団体登録用の名簿</p>
@@ -95,136 +97,114 @@ export default async function AdminMembersPage({
         </section>
       )}
 
+      <p className="text-[11px] text-neutral-400">名前を押すと、メールアドレスなどの登録内容と操作ボタンが開きます。お子さんは親の下に表示されます。</p>
       <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
         {memberList.map((m) => {
           const agreedAt = agreements.get(m.id);
           const info = privateInfos.get(m.id);
           const addr = addresses.get(m.id);
+          const kids = (childrenByParent.get(m.id) ?? []).filter((c) => c.isActive);
           return (
-            <li key={m.id} id={`m-${m.id}`} className={`flex items-center gap-3 px-4 py-3 ${m.isActive ? "" : "bg-neutral-50"}`}>
-              <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={36} />
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-neutral-800">
-                  <span className="truncate">{m.displayName}</span>
-                  {m.role === "ADMIN" && (
-                    <span className="rounded-full bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">
-                      管理者
-                    </span>
-                  )}
-                  {holds(m) && (
-                    <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
-                      🔒 生年月日閲覧
-                    </span>
-                  )}
-                  {!m.isActive && (
-                    <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">
-                      利用停止中
-                    </span>
-                  )}
-                </p>
-                {m.googleEmail && <p className="truncate text-[11px] text-neutral-400">{m.googleEmail}</p>}
-                <form action={`/api/admin/members/${m.id}`} method="POST" className="mt-0.5 flex items-center gap-1.5">
-                  <input type="hidden" name="action" value="setCategory" />
-                  <span className="shrink-0 text-[11px] text-neutral-500">区分:</span>
-                  <select
-                    name="memberCategory"
-                    defaultValue={m.memberCategory ?? ""}
-                    required
-                    className={`min-w-0 rounded-md border px-1.5 py-0.5 text-[11px] ${
-                      m.memberCategory ? "border-neutral-200 text-neutral-700" : "border-amber-300 bg-amber-50 text-amber-800"
-                    }`}
-                  >
-                    <option value="" disabled>
-                      未登録
-                    </option>
-                    {MEMBER_CATEGORIES.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="submit" className="shrink-0 rounded-md border border-neutral-200 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-600">
-                    保存
-                  </button>
-                </form>
-                {viewer && (
-                  <p className="text-[11px] text-neutral-500">
-                    生年月日: {info ? formatBirthDate(info.birthDate) : <span className="text-amber-700">未登録</span>}
-                    {" ・ "}性別: {info?.gender ? GENDER_LABEL[info.gender] : <span className="text-amber-700">未登録</span>}
+            <li key={m.id} id={`m-${m.id}`} className={m.isActive ? "" : "bg-neutral-50"}>
+              <details open={open === m.id} className="group [&_summary::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5">
+                  <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={32} />
+                  <p className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-sm font-semibold text-neutral-800">
+                    <span className="truncate">{m.displayName}</span>
+                    {m.role === "ADMIN" && (
+                      <span className="rounded-full bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">管理者</span>
+                    )}
+                    {holds(m) && (
+                      <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">🔒 生年月日閲覧</span>
+                    )}
+                    {!m.isActive && (
+                      <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">利用停止中</span>
+                    )}
                   </p>
-                )}
-                <p className="text-[11px] text-neutral-500">
-                  住民票の住所:{" "}
-                  {addr?.home ? `${addr.home.prefecture} ${addr.home.city}` : <span className="text-amber-700">未登録</span>}
-                  {" ・ "}勤務地:{" "}
-                  {addr?.work ? `${addr.work.prefecture} ${addr.work.city}` : <span className="text-amber-700">未登録</span>}
-                </p>
-                <p className="text-[11px] text-neutral-400">
-                  利用規約: {agreedAt ? `${shortDate(agreedAt)} 同意` : <span className="text-amber-700">未同意</span>}
-                </p>
-                {(childrenByParent.get(m.id) ?? [])
-                  .filter((c) => c.isActive)
-                  .map((c) => (
-                    <p key={c.id} className="mt-0.5 text-[11px] text-neutral-600">
+                  <span className="shrink-0 text-xs text-neutral-300 transition-transform group-open:rotate-180">▾</span>
+                </summary>
+                <div className="space-y-1 pb-3 pl-[60px] pr-4">
+                  {m.googleEmail && <p className="break-all text-[11px] text-neutral-500">✉ {m.googleEmail}</p>}
+                  {viewer && (
+                    <p className="text-[11px] text-neutral-500">
+                      生年月日: {info ? formatBirthDate(info.birthDate) : <span className="text-amber-700">未登録</span>}
+                      {" ・ "}性別: {info?.gender ? GENDER_LABEL[info.gender] : <span className="text-amber-700">未登録</span>}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-neutral-500">
+                    住民票の住所:{" "}
+                    {addr?.home ? `${addr.home.prefecture} ${addr.home.city}` : <span className="text-amber-700">未登録</span>}
+                    {" ・ "}勤務地:{" "}
+                    {addr?.work ? `${addr.work.prefecture} ${addr.work.city}` : <span className="text-amber-700">未登録</span>}
+                  </p>
+                  <p className="text-[11px] text-neutral-500">
+                    利用規約: {agreedAt ? `${shortDate(agreedAt)} 同意` : <span className="text-amber-700">未同意</span>}
+                  </p>
+                  {kids.map((c) => (
+                    <p key={c.id} className="text-[11px] text-neutral-600">
                       👪 {c.displayName}
-                      {`［${memberCategoryLabel(childCategoryFromBirthDate(c.birthDate)) ?? "区分は要確認"}］`}
                       {viewer && c.birthDate && `（${formatBirthDate(c.birthDate)}${c.gender ? `・${GENDER_LABEL[c.gender]}` : ""}）`}
                       {c.email ? ` ✉ ${c.email}` : ""}
                     </p>
                   ))}
-              </div>
-              {m.id !== me?.id && (
-                <div className="flex shrink-0 flex-col gap-1">
-                  <form action={`/api/admin/members/${m.id}`} method="POST">
-                    <input type="hidden" name="action" value="toggleRole" />
-                    <button type="submit" className={`${btn} w-full`}>
-                      {m.role === "ADMIN" ? "一般にする" : "管理者にする"}
-                    </button>
-                  </form>
-                  <form action={`/api/admin/members/${m.id}`} method="POST">
-                    <input type="hidden" name="action" value="toggleActive" />
-                    <button type="submit" className={`${btn} w-full`}>
-                      {m.isActive ? "利用停止" : "利用再開"}
-                    </button>
-                  </form>
-                  {viewer && m.role === "ADMIN" && m.isActive && (
-                    <form action={`/api/admin/members/${m.id}`} method="POST">
-                      <input type="hidden" name="action" value="togglePersonalInfo" />
-                      <button type="submit" className={`${btn} w-full`}>
-                        {m.canViewPersonalInfo ? "閲覧権限を外す" : "生年月日の閲覧を許可"}
-                      </button>
-                    </form>
-                  )}
-                  {master && (
-                    <details className="text-right [&_summary::-webkit-details-marker]:hidden">
-                      <summary className="cursor-pointer list-none px-1 py-0.5 text-[11px] font-semibold text-neutral-400">
-                        その他 ▾
-                      </summary>
-                      <div className="mt-1 flex flex-col gap-1">
-                        {(m.isActive || m.googleEmail) && (
-                          <form action={`/api/admin/members/${m.id}`} method="POST">
-                            <input type="hidden" name="action" value="withdraw" />
-                            <ConfirmSubmitButton
-                              message={`${m.displayName}さんの退部処理をしますか？\n生年月日・性別・お住まい・勤務地・メールアドレスを削除し、ログインできなくします（名前と過去の出欠は残ります）。登録しているお子さんの情報も削除します。`}
-                              className={`${btn} w-full text-amber-700`}
-                            >
-                              退部処理
-                            </ConfirmSubmitButton>
-                          </form>
-                        )}
+                  {m.id !== me?.id && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <form action={`/api/admin/members/${m.id}`} method="POST">
+                        <input type="hidden" name="action" value="toggleRole" />
+                        <button type="submit" className={btn}>
+                          {m.role === "ADMIN" ? "一般にする" : "管理者にする"}
+                        </button>
+                      </form>
+                      <form action={`/api/admin/members/${m.id}`} method="POST">
+                        <input type="hidden" name="action" value="toggleActive" />
+                        <button type="submit" className={btn}>
+                          {m.isActive ? "利用停止" : "利用再開"}
+                        </button>
+                      </form>
+                      {viewer && m.role === "ADMIN" && m.isActive && (
+                        <form action={`/api/admin/members/${m.id}`} method="POST">
+                          <input type="hidden" name="action" value="togglePersonalInfo" />
+                          <button type="submit" className={btn}>
+                            {m.canViewPersonalInfo ? "閲覧権限を外す" : "生年月日の閲覧を許可"}
+                          </button>
+                        </form>
+                      )}
+                      {master && (m.isActive || m.googleEmail) && (
+                        <form action={`/api/admin/members/${m.id}`} method="POST">
+                          <input type="hidden" name="action" value="withdraw" />
+                          <ConfirmSubmitButton
+                            message={`${m.displayName}さんの退部処理をしますか？\n生年月日・性別・お住まい・勤務地・メールアドレスを削除し、ログインできなくします（名前と過去の出欠は残ります）。登録しているお子さんの情報も削除します。`}
+                            className={`${btn} text-amber-700`}
+                          >
+                            退部処理
+                          </ConfirmSubmitButton>
+                        </form>
+                      )}
+                      {master && (
                         <form action={`/api/admin/members/${m.id}`} method="POST">
                           <input type="hidden" name="action" value="purge" />
                           <ConfirmSubmitButton
                             message={`${m.displayName}さんを完全に削除しますか？\n出欠の記録や登録しているお子さんも含めてすべて消え、元に戻せません。`}
-                            className={`${btn} w-full text-red-600`}
+                            className={`${btn} text-red-600`}
                           >
                             完全に削除
                           </ConfirmSubmitButton>
                         </form>
-                      </div>
-                    </details>
+                      )}
+                    </div>
                   )}
                 </div>
+              </details>
+              {kids.length > 0 && (
+                <ul className="-mt-1 space-y-1 pb-2.5 pl-[60px] pr-4">
+                  {kids.map((c) => (
+                    <li key={c.id} className="flex items-center gap-1.5 text-[13px] text-neutral-700">
+                      <span className="text-neutral-300">└</span>
+                      <span className="truncate">{c.displayName}</span>
+                      <span className="shrink-0 rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">子ども</span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </li>
           );
