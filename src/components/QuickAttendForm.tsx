@@ -33,6 +33,8 @@ export function QuickAttendForm({
   const [dayChoice, setDayChoice] = useState<string>("all");
   const [checkedDays, setCheckedDays] = useState<string[]>(days.map((d) => d.key));
   const [role, setRole] = useState("");
+  // 片日参加は、運営陣に許可をとっている人だけ
+  const [approved, setApproved] = useState(false);
   const [roleOther, setRoleOther] = useState("");
 
   // お祭りで「参加」するときは役割が必須
@@ -40,6 +42,7 @@ export function QuickAttendForm({
   const daysMissing = multiDay && days.length > 2 && checkedDays.length === 0;
   const allDays = !multiDay || (days.length === 2 ? dayChoice === "all" : checkedDays.length === days.length);
   const selectedDays = days.length === 2 ? (dayChoice === "all" ? [] : [dayChoice]) : checkedDays;
+  const approvalMissing = multiDay && !allDays && !daysMissing && !approved;
 
   return (
     <form action={`/api/events/${eventId}/respond`} method="POST" className="space-y-2.5">
@@ -148,6 +151,18 @@ export function QuickAttendForm({
             </div>
           )}
 
+          {multiDay && showDays && !allDays && (
+            <label className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs font-bold text-neutral-700">
+              <input
+                type="checkbox"
+                checked={approved}
+                onChange={(e) => setApproved(e.target.checked)}
+                className="h-4 w-4 accent-emerald-600"
+              />
+              運営陣に片日参加の許可をとっています（必須）
+            </label>
+          )}
+
           {showRoles && (
             <div className="space-y-2">
               <p className="text-xs font-bold text-neutral-600">役割（必須）</p>
@@ -181,8 +196,10 @@ export function QuickAttendForm({
 
           {/* 「この内容で参加」を押したときだけ送る値（調整中・不参加では送らない） */}
           <SubmitAttend
-            disabled={roleMissing || daysMissing}
-            disabledLabel={daysMissing ? "参加する日を選んでください" : "役割を選んでください"}
+            disabled={roleMissing || daysMissing || approvalMissing}
+            disabledLabel={
+              daysMissing ? "参加する日を選んでください" : approvalMissing ? "許可のチェックを入れてください" : "役割を選んでください"
+            }
             allDays={allDays}
             selectedDays={selectedDays}
             role={showRoles ? role : null}
@@ -232,6 +249,7 @@ function SubmitAttend({
           add("resetDays", "1");
         } else {
           add("partial", "1");
+          add("partialApproved", "1");
           selectedDays.forEach((d) => add("days", d));
         }
         // 役割を選んだときだけ送る（空のときは、すでに選んである役割を残す）

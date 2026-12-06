@@ -109,8 +109,22 @@ export function RespondForm({
             )}
           </summary>
           <p className="mt-1.5 text-[11px] text-neutral-500">参加できる日を選んでください（基本は全日参加です）。</p>
+          {/* 片日参加は、運営陣に許可をとってから。チェックを入れると日のボタンが押せるようになる */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2">
+          <input
+            id={`partial-ok-${eventId}`}
+            type="checkbox"
+            name="partialApproved"
+            value="1"
+            defaultChecked={!!partialLabel}
+            className="peer h-4 w-4 accent-emerald-600"
+          />
+          <label htmlFor={`partial-ok-${eventId}`} className="text-xs font-bold text-neutral-700">
+            運営陣に片日参加の許可をとっています（必須）
+          </label>
+          <div className="pointer-events-none w-full opacity-40 peer-checked:pointer-events-auto peer-checked:opacity-100">
           {dayKeys.length === 2 ? (
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {dayKeys.map((k) => {
                 const active = partialLabel && chosen?.length === 1 && chosen[0] === k;
                 return (
@@ -130,7 +144,7 @@ export function RespondForm({
               })}
             </div>
           ) : (
-            <div className="mt-2 space-y-2">
+            <div className="space-y-2">
               <div className="flex flex-wrap gap-2">
                 {dayKeys.map((k) => (
                   <label
@@ -158,6 +172,8 @@ export function RespondForm({
               </button>
             </div>
           )}
+          </div>
+          </div>
         </details>
       )}
       {/* メモは回答ボタンの下に置く（入力してから回答ボタンを押すと一緒に保存される） */}

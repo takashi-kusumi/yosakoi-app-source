@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { db } from "@/db";
-import { events } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { events, responses } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { getCurrentMember } from "@/lib/auth";
 import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
@@ -60,6 +60,19 @@ export async function POST(
     attendDays = normalizeAttendDays(selectedDays, eventDayKeys(event));
     if (attendDays === undefined) {
       return redirectWithMessage(request, redirectTo, { error: "参加する日を選んでください" });
+    }
+    // 片日参加は、運営陣に許可をとっている人だけ（同じ参加日のまま保存し直すとき＝メモの保存などは確認しない）
+    if (attendDays && formData.get("partialApproved") !== "1") {
+      const [mine] = await db
+        .select({ status: responses.status, attendDays: responses.attendDays })
+        .from(responses)
+        .where(and(eq(responses.eventId, eventId), eq(responses.memberId, member.id)))
+        .limit(1);
+      if (!(mine?.status === "ATTENDING" && mine.attendDays === attendDays)) {
+        return redirectWithMessage(request, redirectTo, {
+          error: "片日だけ参加するときは、運営陣に許可をとってから、チェックを入れてください",
+        });
+      }
     }
   } else if (status === "ATTENDING" && formData.get("resetDays") === "1") {
     // 予定の詳細の「参加」ボタンは全日参加

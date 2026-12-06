@@ -9,12 +9,14 @@ import { VALID_EVENT_TYPES, formatTime } from "@/lib/labels";
 import { eventLastDayKey } from "@/lib/multiday";
 import { attendDaysLabel, eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { hasRoles, roleShortLabel } from "@/lib/roles";
+import { getEventSurveyAnswers } from "@/lib/queries";
 
 /**
  * これからの予定をまとめた出欠一覧のCSV（管理者のみ）。
  * 形式: 1行目に予定名、2〜5行目に日付・時間・場所・参加人数、6行目からメンバーごとの回答。
  * 回答の記号: 参加=〇 / 不参加=× / 調整中=△ / 未回答=-
  * よさこい祭りは、参加と調整中を役割つきの言葉で出す（例: 参加(踊り子) / 調整中(サポート)。役割が未選択なら 参加 / 調整中）
+ * 予定に紐づくアンケートがあれば、その予定の列のすぐ右に、質問ごとの列を足す（対象なのに未回答なら「（未回答）」）
  * ?type=PRACTICE などで予定の種類を絞り込める。
  */
 
@@ -83,12 +85,33 @@ export async function GET(request: NextRequest) {
   const attendingCount = (eventId: string) =>
     allResponses.filter((r) => r.eventId === eventId && r.status === "ATTENDING").length;
 
+  // 予定に紐づくアンケート（予定ごと）
+  const surveysByEvent = new Map<string, Awaited<ReturnType<typeof getEventSurveyAnswers>>>();
+  for (const e of upcoming) {
+    const list = await getEventSurveyAnswers(e.id);
+    if (list.length) surveysByEvent.set(e.id, list);
+  }
+  type Col =
+    | { kind: "event"; e: (typeof upcoming)[number] }
+    | { kind: "question"; e: (typeof upcoming)[number]; title: string; qid: string; answers: Map<string, Map<string, string>>; responded: Set<string> };
+  const cols: Col[] = [];
+  for (const e of upcoming) {
+    cols.push({ kind: "event", e });
+    for (const sv of surveysByEvent.get(e.id) ?? []) {
+      for (const q of sv.questions) {
+        cols.push({ kind: "question", e, title: `【${sv.survey.title}】${q.questionText}`, qid: q.id, answers: sv.answers, responded: sv.respondedIds });
+      }
+    }
+  }
+
   const blank = ["", "", "", ""];
   const rows: string[][] = [
-    ["Name", "Email", "最終更新日", "〇計", ...upcoming.map((e) => cell(e.title))],
+    ["Name", "Email", "最終更新日", "〇計", ...cols.map((c) => cell(c.kind === "event" ? c.e.title : c.title))],
     [
       ...blank,
-      ...upcoming.map((e) => {
+      ...cols.map((c) => {
+        if (c.kind !== "event") return "";
+        const e = c.e;
         if (!e.eventDate) return "日時未定";
         // 複数日の予定は「2027/8/28~8/29」
         const days = eventDayKeys(e);
@@ -97,20 +120,32 @@ export async function GET(request: NextRequest) {
     ],
     [
       ...blank,
-      ...upcoming.map((e) =>
-        !e.eventDate ? "" : !e.hasStartTime ? "時間未定" : `${formatTime(e.eventDate)}~${e.endDate ? formatTime(e.endDate) : ""}`
+      ...cols.map((c) =>
+        c.kind !== "event" || !c.e.eventDate
+          ? ""
+          : !c.e.hasStartTime
+            ? "時間未定"
+            : `${formatTime(c.e.eventDate)}~${c.e.endDate ? formatTime(c.e.endDate) : ""}`
       ),
     ],
-    [...blank, ...upcoming.map((e) => cell(e.location ?? ""))],
-    [...blank, ...upcoming.map((e) => `${hasRoles(e) ? "参加" : "〇"} ${attendingCount(e.id)}`)],
+    [...blank, ...cols.map((c) => (c.kind === "event" ? cell(c.e.location ?? "") : ""))],
+    [...blank, ...cols.map((c) => (c.kind === "event" ? `${hasRoles(c.e) ? "参加" : "〇"} ${attendingCount(c.e.id)}` : "アンケート"))],
   ];
 
   for (const m of [...activeMembers, ...guests]) {
     let total = 0;
     let lastUpdated: Date | null = null;
     const marks: string[] = [];
-    for (const e of upcoming) {
-      const r = byKey.get(`${m.id}:${e.id}`);
+    for (const c of cols) {
+      const r = byKey.get(`${m.id}:${c.e.id}`);
+      if (c.kind === "question") {
+        // アンケートの答え。予定に参加・調整中のメンバーで、まだ答えていなければ「（未回答）」
+        const a = c.answers.get(m.id)?.get(c.qid);
+        const target = !m.isGuest && (r?.status === "ATTENDING" || r?.status === "UNDECIDED");
+        marks.push(a !== undefined ? cell(a) : target && !c.responded.has(m.id) ? "（未回答）" : "");
+        continue;
+      }
+      const e = c.e;
       if (!r) {
         marks.push(m.isGuest ? "" : UNANSWERED);
         continue;
