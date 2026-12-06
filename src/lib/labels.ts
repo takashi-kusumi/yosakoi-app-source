@@ -266,3 +266,8 @@ export const SURVEY_QUESTION_TYPE_OPTIONS = [
 
 export const VALID_SURVEY_QUESTION_TYPES = ["TEXT", "SINGLE", "MULTI"] as const;
 export type SurveyQuestionType = (typeof VALID_SURVEY_QUESTION_TYPES)[number];
+
+/** 片日参加の許可をとる運営陣（名前が変わったらここを直す） */
+export const PARTIAL_APPROVERS = ["りか", "のりこ", "くすみん"];
+/** 片日参加のチェックボックスの文言 */
+export const PARTIAL_APPROVAL_LABEL = `${PARTIAL_APPROVERS.join("or")}の許可済み（必須）`;

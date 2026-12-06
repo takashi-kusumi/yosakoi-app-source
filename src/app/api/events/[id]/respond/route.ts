@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { getCurrentMember } from "@/lib/auth";
 import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
-import { MAX_RESPONSE_NOTE_LENGTH, isEventOpen } from "@/lib/labels";
+import { MAX_RESPONSE_NOTE_LENGTH, PARTIAL_APPROVERS, isEventOpen } from "@/lib/labels";
 import { clearResponse, currentRoleOf, saveResponse } from "@/lib/responses";
 import { hasRoles, parseRoleForm } from "@/lib/roles";
 
@@ -70,7 +70,7 @@ export async function POST(
         .limit(1);
       if (!(mine?.status === "ATTENDING" && mine.attendDays === attendDays)) {
         return redirectWithMessage(request, redirectTo, {
-          error: "片日だけ参加するときは、運営陣に許可をとってから、チェックを入れてください",
+          error: `片日だけ参加するときは、${PARTIAL_APPROVERS.join("or")}の許可をとってから、チェックを入れてください`,
         });
       }
     }

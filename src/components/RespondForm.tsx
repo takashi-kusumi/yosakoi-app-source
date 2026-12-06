@@ -1,5 +1,6 @@
 import { attendDaysLabel, formatDayKey, parseAttendDays } from "@/lib/multiday";
 import { RoleSelect } from "@/components/RoleSelect";
+import { PARTIAL_APPROVAL_LABEL } from "@/lib/labels";
 import { MemoInput } from "@/components/MemoInput";
 
 type Status = "ATTENDING" | "NOT_ATTENDING" | "UNDECIDED" | null | undefined;
@@ -119,8 +120,8 @@ export function RespondForm({
             defaultChecked={!!partialLabel}
             className="peer h-4 w-4 accent-emerald-600"
           />
-          <label htmlFor={`partial-ok-${eventId}`} className="text-xs font-bold text-neutral-700">
-            運営陣に片日参加の許可をとっています（必須）
+          <label htmlFor={`partial-ok-${eventId}`} className="min-w-0 flex-1 text-xs font-bold text-neutral-700">
+            {PARTIAL_APPROVAL_LABEL}
           </label>
           <div className="pointer-events-none w-full opacity-40 peer-checked:pointer-events-auto peer-checked:opacity-100">
           {dayKeys.length === 2 ? (

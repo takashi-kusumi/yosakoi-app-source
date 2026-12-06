@@ -1,5 +1,6 @@
 "use client";
 
+import { PARTIAL_APPROVAL_LABEL } from "@/lib/labels";
 import { useState } from "react";
 import { FESTIVAL_ROLES, MAX_ROLE_OTHER_LENGTH } from "@/lib/roles";
 
@@ -159,7 +160,7 @@ export function QuickAttendForm({
                 onChange={(e) => setApproved(e.target.checked)}
                 className="h-4 w-4 accent-emerald-600"
               />
-              運営陣に片日参加の許可をとっています（必須）
+              {PARTIAL_APPROVAL_LABEL}
             </label>
           )}
 
