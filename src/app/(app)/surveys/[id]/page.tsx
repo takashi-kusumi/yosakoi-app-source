@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCurrentMember } from "@/lib/auth";
-import { getSurveyWithQuestions, getMemberSurveyResponse } from "@/lib/queries";
+import { getSurveyWithQuestions, getMemberSurveyResponse, isSurveyTarget } from "@/lib/queries";
+import { db } from "@/db";
+import { events } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { FlashMessage } from "@/components/FlashMessage";
 import { deadlineLabel, formatDateTime, isSurveyOpen } from "@/lib/labels";
 import { BackLink, Card } from "@/components/ui";
@@ -26,8 +29,14 @@ export default async function SurveyAnswerPage({
   const detail = await getSurveyWithQuestions(id);
   if (!detail) notFound();
   const myResponse = await getMemberSurveyResponse(id, member.id);
-  const open = isSurveyOpen(detail.survey);
-  const deadline = open ? deadlineLabel(detail.survey.closesAt) : null;
+  // 予定に紐づくアンケートは、その予定に「参加」「調整中」と回答した人だけが答えられる
+  const target = await isSurveyTarget(detail.survey, member.id);
+  const [linkedEvent] = detail.survey.eventId
+    ? await db.select({ id: events.id, title: events.title }).from(events).where(eq(events.id, detail.survey.eventId)).limit(1)
+    : [];
+  const accepting = isSurveyOpen(detail.survey);
+  const open = accepting && (target || !!myResponse);
+  const deadline = accepting ? deadlineLabel(detail.survey.closesAt) : null;
 
   return (
     <div className="space-y-4">
@@ -51,8 +60,14 @@ export default async function SurveyAnswerPage({
             {detail.survey.description}
           </p>
         )}
+        {linkedEvent && (
+          <p className="mt-2 text-xs font-semibold text-orange-700">
+            🎯 <Link href={`/events/${linkedEvent.id}`} className="underline underline-offset-2">{linkedEvent.title}</Link>
+            に「参加」「調整中」と回答した方へのアンケートです
+          </p>
+        )}
         <p className="mt-2 text-xs font-semibold text-neutral-400">
-          {open ? deadline ?? "締切なし" : `受付終了${detail.survey.closesAt ? `（${formatDateTime(detail.survey.closesAt)}）` : ""}`}
+          {accepting ? deadline ?? "締切なし" : `受付終了${detail.survey.closesAt ? `（${formatDateTime(detail.survey.closesAt)}）` : ""}`}
         </p>
       </Card>
 
@@ -79,7 +94,9 @@ export default async function SurveyAnswerPage({
             })
           ) : (
             <p className="rounded-xl bg-neutral-100 px-4 py-3 text-sm text-neutral-500">
-              このアンケートは回答の受付を終了しました。
+              {accepting && !target
+                ? `${linkedEvent?.title ?? "予定"}に「参加」か「調整中」と回答すると、このアンケートに答えられます。`
+                : "このアンケートは回答の受付を終了しました。"}
             </p>
           )}
         </div>

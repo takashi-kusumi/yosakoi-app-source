@@ -6,7 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { isMasterAdmin } from "@/lib/master";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { getChildrenByParents } from "@/lib/children";
-import { memberCategoryLabel } from "@/lib/memberCategory";
+import { childCategoryFromBirthDate, MEMBER_CATEGORIES, MEMBER_CATEGORY_AS_OF, memberCategoryLabel } from "@/lib/memberCategory";
 import {
   canViewPersonalInfo,
   formatBirthDate,
@@ -44,6 +44,7 @@ export default async function AdminMembersPage({
 
   const btn = "rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-50";
   const notAgreed = memberList.filter((m) => m.isActive && m.onboardedAt && !agreements.has(m.id)).length;
+  const noCategory = memberList.filter((m) => m.isActive && !m.memberCategory).length;
 
   return (
     <div className="space-y-4">
@@ -56,6 +57,11 @@ export default async function AdminMembersPage({
         <p className="mt-1 text-xs text-neutral-400">
           Googleでログインした人が自動で追加されます（{memberList.length}人）。利用停止にした人はログインできなくなります。
         </p>
+        {noCategory > 0 && (
+          <p className="mt-1 text-xs text-amber-700">
+            区分が未登録の人が{noCategory}人います。各メンバーの「区分」で選んで保存してください（{MEMBER_CATEGORY_AS_OF}時点）。
+          </p>
+        )}
         {notAgreed > 0 && (
           <p className="mt-1 text-xs text-neutral-400">
             利用規約に未同意の人が{notAgreed}人います（次にアプリを開いたときに同意画面が出ます）。
@@ -95,7 +101,7 @@ export default async function AdminMembersPage({
           const info = privateInfos.get(m.id);
           const addr = addresses.get(m.id);
           return (
-            <li key={m.id} className={`flex items-center gap-3 px-4 py-3 ${m.isActive ? "" : "bg-neutral-50"}`}>
+            <li key={m.id} id={`m-${m.id}`} className={`flex items-center gap-3 px-4 py-3 ${m.isActive ? "" : "bg-neutral-50"}`}>
               <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={36} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-neutral-800">
@@ -117,9 +123,30 @@ export default async function AdminMembersPage({
                   )}
                 </p>
                 {m.googleEmail && <p className="truncate text-[11px] text-neutral-400">{m.googleEmail}</p>}
-                <p className="text-[11px] text-neutral-500">
-                  区分: {memberCategoryLabel(m.memberCategory) ?? <span className="text-neutral-400">未登録</span>}
-                </p>
+                <form action={`/api/admin/members/${m.id}`} method="POST" className="mt-0.5 flex items-center gap-1.5">
+                  <input type="hidden" name="action" value="setCategory" />
+                  <span className="shrink-0 text-[11px] text-neutral-500">区分:</span>
+                  <select
+                    name="memberCategory"
+                    defaultValue={m.memberCategory ?? ""}
+                    required
+                    className={`min-w-0 rounded-md border px-1.5 py-0.5 text-[11px] ${
+                      m.memberCategory ? "border-neutral-200 text-neutral-700" : "border-amber-300 bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    <option value="" disabled>
+                      未登録
+                    </option>
+                    {MEMBER_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="submit" className="shrink-0 rounded-md border border-neutral-200 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-600">
+                    保存
+                  </button>
+                </form>
                 {viewer && (
                   <p className="text-[11px] text-neutral-500">
                     生年月日: {info ? formatBirthDate(info.birthDate) : <span className="text-amber-700">未登録</span>}
@@ -140,6 +167,7 @@ export default async function AdminMembersPage({
                   .map((c) => (
                     <p key={c.id} className="mt-0.5 text-[11px] text-neutral-600">
                       👪 {c.displayName}
+                      {`［${memberCategoryLabel(childCategoryFromBirthDate(c.birthDate)) ?? "区分は要確認"}］`}
                       {viewer && c.birthDate && `（${formatBirthDate(c.birthDate)}${c.gender ? `・${GENDER_LABEL[c.gender]}` : ""}）`}
                       {c.email ? ` ✉ ${c.email}` : ""}
                     </p>

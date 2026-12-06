@@ -53,7 +53,7 @@ export function ChildrenCard({ list }: { list: Child[] }) {
     <Card>
       <p className="text-xs font-semibold text-neutral-600">👪 家族（お子さん）</p>
       <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
-        お子さんと一緒に参加する場合は、ここで登録してください。予定の詳細で「一緒に参加するお子さん」を選べるようになります。生年月日・性別は部の保険の手続きに使い、メンバーには表示されません。
+        お子さんと一緒に参加する場合は、ここで登録してください。予定の詳細で「一緒に参加するお子さん」を選べるようになります。生年月日・性別は部の保険の手続き（性別は演舞の構成づくりにも）に使い、メンバーには表示されません。
       </p>
 
       {list.length > 0 && (

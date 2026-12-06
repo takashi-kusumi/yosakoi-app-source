@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { canViewPersonalInfo } from "@/lib/personalInfo";
 import { isMasterAdmin } from "@/lib/master";
+import { memberCategoryFromForm, memberCategoryLabel } from "@/lib/memberCategory";
 
 export async function POST(
   request: NextRequest,
@@ -25,6 +26,22 @@ export async function POST(
 
   const formData = await request.formData();
   const action = formData.get("action");
+
+  if (action === "setCategory") {
+    // メンバー区分を管理者が設定する（区分を選ぶ前に登録した人の分を入れるため。自分の分も設定できる）
+    const category = memberCategoryFromForm(formData);
+    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    if (!target || target.isGuest) {
+      return redirectWithMessage(request, "/admin/members", { error: "メンバーが見つかりません" });
+    }
+    if (!category) {
+      return redirectWithMessage(request, "/admin/members", { error: "区分を選んでください" });
+    }
+    await db.update(members).set({ memberCategory: category, updatedAt: new Date() }).where(eq(members.id, memberId));
+    return redirectWithMessage(request, `/admin/members#m-${memberId}`, {
+      ok: `${target.displayName}さんの区分を「${memberCategoryLabel(category)}」にしました`,
+    });
+  }
 
   if (action === "toggleRole") {
     const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);

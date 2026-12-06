@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { surveyResponses, surveyAnswers, surveyAnswerOptions } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { getCurrentMember } from "@/lib/auth";
-import { getSurveyWithQuestions } from "@/lib/queries";
+import { getSurveyWithQuestions, isSurveyTarget } from "@/lib/queries";
 import { newId } from "@/lib/id";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { isSurveyOpen } from "@/lib/labels";
@@ -26,6 +26,19 @@ export async function POST(
     return redirectWithMessage(request, `/surveys/${surveyId}`, {
       error: "このアンケートは回答受付を終了しています",
     });
+  }
+  // 予定に紐づくアンケートは、その予定に「参加」「調整中」と回答した人だけ（回答済みの人は更新できる）
+  if (!(await isSurveyTarget(detail.survey, member.id))) {
+    const [mine] = await db
+      .select({ id: surveyResponses.id })
+      .from(surveyResponses)
+      .where(and(eq(surveyResponses.surveyId, surveyId), eq(surveyResponses.memberId, member.id)))
+      .limit(1);
+    if (!mine) {
+      return redirectWithMessage(request, `/surveys/${surveyId}`, {
+        error: "このアンケートは、関連する予定に「参加」「調整中」と回答した方が対象です",
+      });
+    }
   }
 
 

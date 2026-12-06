@@ -12,7 +12,7 @@ const OPTIONS = [
   },
   {
     value: "UNDECIDED",
-    label: "未定",
+    label: "調整中",
     active: "border-sky-600 bg-sky-600 text-white shadow-sm",
   },
   {
@@ -84,7 +84,7 @@ export function RespondForm({
             type="submit"
             name="status"
             value={opt.value}
-            // お祭りでは役割を選ばないと「参加」を押せない（未定は任意で一緒に保存、不参加は役割なし）
+            // お祭りでは役割を選ばないと「参加」を押せない（調整中は任意で一緒に保存、不参加は役割なし）
             formNoValidate={opt.value !== "ATTENDING"}
             aria-pressed={currentStatus === opt.value && !(opt.value === "ATTENDING" && partialLabel)}
             className={`rounded-xl border py-2.5 text-sm font-bold transition ${

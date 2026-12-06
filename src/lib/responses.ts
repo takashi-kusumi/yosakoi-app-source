@@ -43,7 +43,7 @@ export async function saveResponse(params: {
           ? existing.attendDays
           : null;
 
-  // 役割は「参加」「未定」のときだけ持つ（お祭りで、参加は必須・未定は任意）。「不参加」では消す
+  // 役割は「参加」「調整中」のときだけ持つ（お祭りで、参加は必須・調整中は任意）。「不参加」では消す
   const keepRole = existing?.status === "ATTENDING" || existing?.status === "UNDECIDED";
   const nextRole =
     status === "NOT_ATTENDING"
@@ -87,9 +87,9 @@ export async function saveResponse(params: {
 }
 
 /**
- * 親の回答に、一緒に参加するお子さんの回答を合わせる（お子さんの回答は親と同じ「参加」か「未定」）。
+ * 親の回答に、一緒に参加するお子さんの回答を合わせる（お子さんの回答は親と同じ「参加」か「調整中」）。
  * - 親が「不参加」・未回答になったら、お子さんの回答も取り消す
- * - 親が「参加」「未定」なら、お子さんの回答と参加日を親と同じにする（役割はそのまま残す）
+ * - 親が「参加」「調整中」なら、お子さんの回答と参加日を親と同じにする（役割はそのまま残す）
  */
 async function syncChildrenWithParent(eventId: string, parentId: string, status: Status | null, attendDays: string | null) {
   const children = await db.select({ id: members.id }).from(members).where(eq(members.parentId, parentId));
@@ -105,7 +105,7 @@ async function syncChildrenWithParent(eventId: string, parentId: string, status:
   }
 }
 
-/** 「参加」「未定」と回答していて役割を選んである場合、その役割（なければ null） */
+/** 「参加」「調整中」と回答していて役割を選んである場合、その役割（なければ null） */
 export async function currentRoleOf(eventId: string, memberId: string): Promise<string | null> {
   const [row] = await db
     .select({ status: responses.status, role: responses.role })

@@ -4,7 +4,7 @@ import { surveys } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { newId } from "@/lib/id";
 import { redirectWithMessage } from "@/lib/formRedirect";
-import { parseQuestionsJson, replaceSurveyQuestions } from "@/lib/surveys";
+import { eventIdFromForm, parseQuestionsJson, replaceSurveyQuestions } from "@/lib/surveys";
 import { parseJstDatetimeLocal } from "@/lib/labels";
 
 export async function POST(request: NextRequest) {
@@ -20,6 +20,7 @@ export async function POST(request: NextRequest) {
   const description = String(formData.get("description") || "").trim();
   const questionsJson = String(formData.get("questionsJson") || "[]");
   const closesAt = parseJstDatetimeLocal(String(formData.get("closesAt") || ""));
+  const eventId = await eventIdFromForm(formData);
 
   if (!title) {
     return redirectWithMessage(request, "/admin/surveys/new", { error: "タイトルは必須です" });
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
     description: description || null,
     createdBy: member.id,
     closesAt,
+    eventId,
   });
 
   await replaceSurveyQuestions(surveyId, parsed.questions);
@@ -45,3 +47,4 @@ export async function POST(request: NextRequest) {
     ok: "アンケートを作成しました",
   });
 }
+

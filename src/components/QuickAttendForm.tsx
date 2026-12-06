@@ -9,7 +9,7 @@ const idle = "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-
 
 /**
  * ホームのカード用の回答ボタン（よさこい祭り・複数日の予定向け）。
- * 「未定」「不参加」は押すとすぐ回答。「参加」を押すと、その場で参加する日と役割を選ぶ欄が開き、「この内容で参加」で保存する。
+ * 「調整中」「不参加」は押すとすぐ回答。「参加」を押すと、その場で参加する日と役割を選ぶ欄が開き、「この内容で参加」で保存する。
  */
 export function QuickAttendForm({
   eventId,
@@ -64,7 +64,7 @@ export function QuickAttendForm({
             currentStatus === "UNDECIDED" ? "border-sky-600 bg-sky-600 text-white shadow-sm" : idle
           }`}
         >
-          未定
+          調整中
         </button>
         <button
           type="submit"
@@ -179,7 +179,7 @@ export function QuickAttendForm({
             </div>
           )}
 
-          {/* 「この内容で参加」を押したときだけ送る値（未定・不参加では送らない） */}
+          {/* 「この内容で参加」を押したときだけ送る値（調整中・不参加では送らない） */}
           <SubmitAttend
             disabled={roleMissing || daysMissing}
             disabledLabel={daysMissing ? "参加する日を選んでください" : "役割を選んでください"}
@@ -196,7 +196,7 @@ export function QuickAttendForm({
 
 /**
  * 「この内容で参加」ボタン。押したときに、参加する日と役割の値をフォームに足して送信する
- * （「未定」「不参加」を押したときに、日や役割の値まで送られないようにするため）。
+ * （「調整中」「不参加」を押したときに、日や役割の値まで送られないようにするため）。
  */
 function SubmitAttend({
   disabled,

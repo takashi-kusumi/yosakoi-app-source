@@ -136,7 +136,7 @@ export function MonthCalendar({
         </span>
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-sky-400" />
-          未定
+          調整中
         </span>
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-neutral-400" />

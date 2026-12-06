@@ -10,6 +10,7 @@ export function SurveyForm({
   defaultValues,
   initialQuestions,
   hasExistingResponses,
+  eventOptions = [],
 }: {
   action: string;
   submitLabel: string;
@@ -17,6 +18,7 @@ export function SurveyForm({
     title?: string;
     description?: string;
     closesAtLocal?: string;
+    eventId?: string;
   };
   initialQuestions?: {
     type: SurveyQuestionType;
@@ -25,6 +27,8 @@ export function SurveyForm({
     options: string[];
   }[];
   hasExistingResponses?: boolean;
+  /** 紐づけられる予定（value: 予定ID, label: 表示名） */
+  eventOptions?: { value: string; label: string }[];
 }) {
   const [clientError, setClientError] = useState<string | null>(null);
 
@@ -115,6 +119,24 @@ export function SurveyForm({
           />
           <p className="mt-1 text-[11px] text-neutral-400">
             設定すると、この日時を過ぎた回答は自動的に受け付けなくなります（「締め切る」を手動で押す必要はありません）。
+          </p>
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-neutral-600">関連する予定（任意）</label>
+          <select
+            name="eventId"
+            defaultValue={defaultValues?.eventId ?? ""}
+            className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+          >
+            <option value="">選ばない（メンバー全員が対象）</option>
+            {eventOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-[11px] text-neutral-400">
+            お祭りのホテル希望など、予定ごとのアンケートに使います。選ぶと、その予定に「参加」「調整中」と回答した人だけが対象になり、回答はその予定の出欠CSVにも入ります。
           </p>
         </div>
       </div>

@@ -30,7 +30,7 @@ export const EVENT_TYPE_BAR_CLASS: Record<string, string> = {
 export const MAX_RESPONSE_NOTE_LENGTH = 100;
 export const MAX_COMMENT_LENGTH = 500;
 
-export const STATUS_SHORT: Record<string, string> = { ATTENDING: "参加", NOT_ATTENDING: "不参加", UNDECIDED: "未定" };
+export const STATUS_SHORT: Record<string, string> = { ATTENDING: "参加", NOT_ATTENDING: "不参加", UNDECIDED: "調整中" };
 
 export function formatDateTime(date: Date | string | null): string {
   if (!date) return "日時未定";
@@ -178,7 +178,7 @@ export const STATUS_TEXT_CLASS: Record<string, string> = {
 export const STATUS_LABEL: Record<string, string> = {
   ATTENDING: "参加",
   NOT_ATTENDING: "不参加",
-  UNDECIDED: "未定",
+  UNDECIDED: "調整中",
 };
 
 /** <input type="datetime-local"> の value 用に、JSTの "YYYY-MM-DDTHH:mm" を返す */

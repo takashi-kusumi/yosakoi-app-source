@@ -35,7 +35,7 @@ const kidKey = (eventId: string, kidId: string) => `${eventId}:${kidId}`;
 
 const OPTIONS: { value: Status; label: string; active: string }[] = [
   { value: "ATTENDING", label: "参加", active: "border-emerald-600 bg-emerald-600 text-white" },
-  { value: "UNDECIDED", label: "未定", active: "border-sky-600 bg-sky-600 text-white" },
+  { value: "UNDECIDED", label: "調整中", active: "border-sky-600 bg-sky-600 text-white" },
   { value: "NOT_ATTENDING", label: "不参加", active: "border-neutral-600 bg-neutral-600 text-white" },
 ];
 
@@ -69,7 +69,7 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
   const setKid = (r: BulkEventRow, k: BulkKid, patch: Partial<KidAnswer>) =>
     setKidAnswers((prev) => ({ ...prev, [kidKey(r.id, k.id)]: { ...prev[kidKey(r.id, k.id)], ...patch } }));
   const kidSelectable = (r: BulkEventRow, k: BulkKid) => r.hasRoles || k.hasEmail;
-  // お子さんを選べるのも、役割を選べるのも、「参加」か「未定」のとき（役割は参加なら必須・未定なら任意）
+  // お子さんを選べるのも、役割を選べるのも、「参加」か「調整中」のとき（役割は参加なら必須・調整中なら任意）
   const canPickKids = (r: BulkEventRow) => statuses[r.id] === "ATTENDING" || statuses[r.id] === "UNDECIDED";
   const withRole = canPickKids;
   const kidsChanged = (r: BulkEventRow) =>
@@ -83,7 +83,7 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
         (r.hasRoles && now.on && (now.role !== was.role || now.roleOther !== was.roleOther))
       );
     });
-  // お子さんの役割も、親が「参加」なら必須・「未定」なら任意
+  // お子さんの役割も、親が「参加」なら必須・「調整中」なら任意
   const kidsMissingRole = (r: BulkEventRow) =>
     r.hasRoles && canPickKids(r)
       ? kids.filter((k) => {
@@ -91,7 +91,7 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
           return a.on && ((statuses[r.id] === "ATTENDING" && !a.role) || (a.role === "OTHER" && !a.roleOther.trim()));
         }).length
       : 0;
-  // 「お子さんもすべて親と一緒に」: 表示中の予定のうち、親が「参加」「未定」のものすべてで、
+  // 「お子さんもすべて親と一緒に」: 表示中の予定のうち、親が「参加」「調整中」のものすべてで、
   // 選べるお子さんを全員チェックし、役割も親と同じにする（保存は最後の「まとめて保存」で）
   function kidsAllWithParent() {
     setKidAnswers((prev) => {
@@ -115,7 +115,7 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
       (r.hasRoles &&
         withRole(r) &&
         ((roles[r.id] ?? "") !== (r.role ?? "") || (roleOthers[r.id] ?? "") !== (r.roleOther ?? ""))));
-  // お祭りの役割: 「参加」は必須、「未定」は任意（「その他」を選んだら内容が必要）
+  // お祭りの役割: 「参加」は必須、「調整中」は任意（「その他」を選んだら内容が必要）
   const needsRole = (r: BulkEventRow) =>
     r.hasRoles &&
     withRole(r) &&
@@ -218,7 +218,7 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
             すべて親と一緒に
           </button>
           <span className="w-full text-[10px] leading-relaxed text-emerald-800/70">
-            「参加」「未定」にした予定で、お子さんも同じ回答・同じ役割にします
+            「参加」「調整中」にした予定で、お子さんも同じ回答・同じ役割にします
             {kids.some((k) => !k.hasEmail) ? "（メール未登録のお子さんは、お祭り以外は選ばれません）" : ""}
           </span>
         </div>
@@ -304,7 +304,7 @@ export function BulkAnswerForm({ rows, kids = [] }: { rows: BulkEventRow[]; kids
                         : "border-neutral-300 text-neutral-500"
                   }`}
                 >
-                  <option value="">{current === "ATTENDING" ? "役割を選んでください（必須）" : "役割（未定のときは任意）"}</option>
+                  <option value="">{current === "ATTENDING" ? "役割を選んでください（必須）" : "役割（調整中のときは任意）"}</option>
                   {FESTIVAL_ROLES.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}

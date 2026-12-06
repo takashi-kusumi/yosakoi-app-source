@@ -31,8 +31,8 @@
 - 規約の本文は `src/lib/terms.ts`、原本PDFは `content/club-terms.pdf`（`/api/terms/pdf` でログイン中のメンバーだけに配信）。改定時は PDF・本文・`TERMS_VERSION` の3つをそろえて更新する（版が変わると全員に再同意を求める）
 
 ## 機能ごとの決まりごと（オーナーと合意済み）
-- よさこい祭りの役割: 「参加」は必須、「未定」は任意（保存して残す）、「不参加」は不要（消す）。親もお子さんも同じ。役割の一覧は `src/lib/roles.ts`
-- お子さん: `members` に `is_guest`=true・`parent_id`=親 で保存（未回答の一覧や名簿に混ざらないように）。お子さんの回答は親と同じ（親が参加→参加、未定→未定、不参加・取り消し→お子さんも取り消し。参加日も親と同じ）。同期は `src/lib/responses.ts` の `syncChildrenWithParent`。練習・イベントではメール登録済みのお子さんだけ選べる（入館証のため）。お祭りには体験者を追加できない
+- よさこい祭りの役割: 「参加」は必須、「調整中」は任意（保存して残す）、「不参加」は不要（消す）。親もお子さんも同じ。役割の一覧は `src/lib/roles.ts`
+- お子さん: `members` に `is_guest`=true・`parent_id`=親 で保存（未回答の一覧や名簿に混ざらないように）。お子さんの回答は親と同じ（親が参加→参加、調整中→調整中、不参加・取り消し→お子さんも取り消し。参加日も親と同じ）。同期は `src/lib/responses.ts` の `syncChildrenWithParent`。練習・イベントではメール登録済みのお子さんだけ選べる（入館証のため）。お祭りには体験者を追加できない
 - お知らせの未読: 一覧を開いた日時（`last_seen_notices_at`）＋個別に開いた記録（`notice_reads`）で判定。作った管理者には自分のお知らせは既読
 - 自己紹介: 本人だけが書ける。写真はブラウザで 720×960・JPEG 85% に縮めて送る（`PhotoCropper`）。一覧は写真タイル3列、詳細は選手名鑑ふうのカード（`IntroCard`）。ニックネームの丸文字は `@fontsource/m-plus-rounded-1c`
 - 区分（`member_category`）: 初回登録で必須。登録済みメンバーには求めない（プロフィールで任意に設定）。基準時点は `src/lib/memberCategory.ts` の `MEMBER_CATEGORY_AS_OF`

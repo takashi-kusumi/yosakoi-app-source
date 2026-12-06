@@ -24,11 +24,11 @@ type Response = {
 
 const GROUPS = [
   { key: "ATTENDING", label: "参加", dot: "bg-emerald-500", text: "text-emerald-700" },
-  { key: "UNDECIDED", label: "未定", dot: "bg-sky-400", text: "text-sky-700" },
+  { key: "UNDECIDED", label: "調整中", dot: "bg-sky-400", text: "text-sky-700" },
   { key: "NOT_ATTENDING", label: "不参加", dot: "bg-neutral-400", text: "text-neutral-500" },
 ] as const;
 
-/** 参加状況を「参加・未定・不参加・未回答」のグループに分けて表示する。メモも名前の下に出す */
+/** 参加状況を「参加・調整中・不参加・未回答」のグループに分けて表示する。メモも名前の下に出す */
 export function AttendanceList({
   eventId,
   answered,
@@ -104,7 +104,7 @@ export function AttendanceList({
                             {isChild ? "子ども" : "体験"}
                           </span>
                         )}
-                        {/* 役割: 「参加」は必須（未選択なら目立たせる）、「未定」は選んである人だけ表示 */}
+                        {/* 役割: 「参加」は必須（未選択なら目立たせる）、「調整中」は選んである人だけ表示 */}
                         {showRoles &&
                           (!m.isGuest || isChild) &&
                           (response.status === "ATTENDING" || (response.status === "UNDECIDED" && response.role)) && (

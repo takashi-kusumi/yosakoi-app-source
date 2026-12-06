@@ -47,7 +47,7 @@ export default async function AdminPage({
       }
       footer={
         <p className="mt-1.5 text-[11px] text-neutral-400">
-          未定 {counts.undecided} ・ 不参加 {counts.notAttending} ・ 未回答 {Math.max(0, activeMemberCount - counts.total)}
+          調整中 {counts.undecided} ・ 不参加 {counts.notAttending} ・ 未回答 {Math.max(0, activeMemberCount - counts.total)}
           {counts.guestAttending > 0 && ` ・ うち体験・子ども ${counts.guestAttending}`}
           {!muted && (lastMinuteCounts.get(event.id) ?? 0) > 0 && (
             <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
@@ -111,7 +111,7 @@ export default async function AdminPage({
       <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
         <p className="text-sm font-bold text-neutral-800">これからの予定をまとめてCSVダウンロード</p>
         <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-400">
-          今日以降の予定を横に並べ、メンバーごとの回答を一覧にします（〇参加・×不参加・△未定・-未回答）。メールアドレス付き。
+          今日以降の予定を横に並べ、メンバーごとの回答を一覧にします（〇参加・×不参加・△調整中・-未回答）。メールアドレス付き。
         </p>
         <form action="/api/admin/events/export" method="GET" className="mt-2.5 flex gap-2">
           <select

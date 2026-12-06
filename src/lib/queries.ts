@@ -259,7 +259,9 @@ export async function getNoticeWithAttachments(noticeId: string) {
   return { ...row, attachments };
 }
 
-// ==================== アンケート（メンバー全員が対象） ====================
+// ==================== アンケート ====================
+// ふつうのアンケートはメンバー全員が対象。予定に紐づけたアンケートは、その予定に
+// 「参加」「調整中」と回答しているメンバー（お子さん・体験参加の人は除く）だけが対象。
 
 async function getActiveMembers() {
   return db
@@ -269,7 +271,46 @@ async function getActiveMembers() {
     .orderBy(asc(members.createdAt));
 }
 
-/** メンバー向け：アンケートの一覧（回答済みかどうか付き） */
+/** 予定ごとの、紐づくアンケートの対象者（その予定に「参加」「調整中」と回答している、利用中のメンバー） */
+export async function getSurveyTargetIdsByEvent(eventIds: string[]): Promise<Map<string, Set<string>>> {
+  const map = new Map<string, Set<string>>();
+  const ids = [...new Set(eventIds)];
+  if (ids.length === 0) return map;
+  const rows = await db
+    .select({ eventId: responses.eventId, memberId: responses.memberId })
+    .from(responses)
+    .innerJoin(members, eq(members.id, responses.memberId))
+    .where(
+      and(
+        inArray(responses.eventId, ids),
+        inArray(responses.status, ["ATTENDING", "UNDECIDED"]),
+        eq(members.isGuest, false),
+        eq(members.isActive, true)
+      )
+    );
+  for (const r of rows) {
+    const set = map.get(r.eventId) ?? new Set<string>();
+    set.add(r.memberId);
+    map.set(r.eventId, set);
+  }
+  return map;
+}
+
+async function getEventTitles(eventIds: (string | null)[]): Promise<Map<string, string>> {
+  const ids = [...new Set(eventIds.filter((v): v is string => !!v))];
+  if (ids.length === 0) return new Map();
+  const rows = await db.select({ id: events.id, title: events.title }).from(events).where(inArray(events.id, ids));
+  return new Map(rows.map((r) => [r.id, r.title]));
+}
+
+/** そのメンバーがアンケートの対象かどうか（予定に紐づくアンケートは、その予定に参加・調整中の人だけ） */
+export async function isSurveyTarget(survey: { eventId: string | null }, memberId: string): Promise<boolean> {
+  if (!survey.eventId) return true;
+  const targets = await getSurveyTargetIdsByEvent([survey.eventId]);
+  return targets.get(survey.eventId)?.has(memberId) ?? false;
+}
+
+/** メンバー向け：アンケートの一覧（回答済みかどうか付き）。対象外のアンケートは出さない（回答済みなら出す） */
 export async function getSurveysForMember(memberId: string) {
   const allSurveys = await db.select().from(surveys).orderBy(desc(surveys.createdAt));
   if (allSurveys.length === 0) return [];
@@ -278,7 +319,11 @@ export async function getSurveysForMember(memberId: string) {
     .from(surveyResponses)
     .where(eq(surveyResponses.memberId, memberId));
   const answered = new Set(myResponses.map((r) => r.surveyId));
-  return allSurveys.map((s) => ({ survey: s, answered: answered.has(s.id) }));
+  const eventIds = allSurveys.map((s) => s.eventId).filter((v): v is string => !!v);
+  const [targets, titles] = await Promise.all([getSurveyTargetIdsByEvent(eventIds), getEventTitles(eventIds)]);
+  return allSurveys
+    .filter((s) => !s.eventId || answered.has(s.id) || targets.get(s.eventId)?.has(memberId))
+    .map((s) => ({ survey: s, answered: answered.has(s.id), eventTitle: s.eventId ? titles.get(s.eventId) ?? null : null }));
 }
 
 /** 本人向け：回答受付中で未回答のアンケートの件数（ナビのバッジ用） */
@@ -292,12 +337,24 @@ export async function getSurveysWithCounts() {
   const allResponses = await db.select({ surveyId: surveyResponses.surveyId }).from(surveyResponses);
   const countBySurvey = new Map<string, number>();
   for (const r of allResponses) countBySurvey.set(r.surveyId, (countBySurvey.get(r.surveyId) ?? 0) + 1);
-  const targetCount = (await getActiveMembers()).length;
+  const allCount = (await getActiveMembers()).length;
+  const eventIds = allSurveys.map((s) => s.eventId).filter((v): v is string => !!v);
+  const [targets, titles] = await Promise.all([getSurveyTargetIdsByEvent(eventIds), getEventTitles(eventIds)]);
   return allSurveys.map((survey) => ({
     survey,
     responseCount: countBySurvey.get(survey.id) ?? 0,
-    targetCount,
+    targetCount: survey.eventId ? targets.get(survey.eventId)?.size ?? 0 : allCount,
+    eventTitle: survey.eventId ? titles.get(survey.eventId) ?? null : null,
   }));
+}
+
+/** アンケートに紐づけられる予定（今日以降・日時未定の予定と、今紐づいている予定）。日付の近い順 */
+export async function getSurveyEventOptions(currentEventId?: string | null) {
+  const todayKey = jstTodayKey();
+  const rows = await db.select().from(events).orderBy(asc(events.eventDate));
+  return rows.filter(
+    (e) => e.id === currentEventId || !e.eventDate || eventLastDayKey(e)! >= todayKey
+  );
 }
 
 export async function getSurveyWithQuestions(surveyId: string) {
@@ -328,6 +385,60 @@ export async function getSurveyWithQuestions(surveyId: string) {
     survey,
     questions: questions.map((q) => ({ ...q, options: optionsByQuestion.get(q.id) ?? [] })),
   };
+}
+
+/**
+ * 予定に紐づくアンケートの回答（予定の出欠CSVに列として出す用）。
+ * アンケートごとに、質問の一覧と「メンバー → 質問 → 回答の文字列」を返す（複数選択は「、」でつなぐ）。
+ */
+export async function getEventSurveyAnswers(eventId: string) {
+  const linked = await db.select().from(surveys).where(eq(surveys.eventId, eventId)).orderBy(asc(surveys.createdAt));
+  const result: {
+    survey: typeof surveys.$inferSelect;
+    questions: { id: string; questionText: string }[];
+    answers: Map<string, Map<string, string>>;
+    respondedIds: Set<string>;
+  }[] = [];
+  for (const survey of linked) {
+    const detail = await getSurveyWithQuestions(survey.id);
+    if (!detail) continue;
+    const optionLabel = new Map<string, string>();
+    for (const q of detail.questions) for (const o of q.options) optionLabel.set(o.id, o.label);
+    const resps = await db.select().from(surveyResponses).where(eq(surveyResponses.surveyId, survey.id));
+    const respIds = resps.map((r) => r.id);
+    const ans = respIds.length ? await db.select().from(surveyAnswers).where(inArray(surveyAnswers.responseId, respIds)) : [];
+    const ansIds = ans.map((a) => a.id);
+    const sel = ansIds.length
+      ? await db.select().from(surveyAnswerOptions).where(inArray(surveyAnswerOptions.answerId, ansIds))
+      : [];
+    const optsByAnswer = new Map<string, string[]>();
+    for (const so of sel) optsByAnswer.set(so.answerId, [...(optsByAnswer.get(so.answerId) ?? []), so.optionId]);
+    const memberByResp = new Map(resps.map((r) => [r.id, r.memberId]));
+    const answers = new Map<string, Map<string, string>>();
+    for (const a of ans) {
+      const memberId = memberByResp.get(a.responseId);
+      if (!memberId) continue;
+      const q = detail.questions.find((x) => x.id === a.questionId);
+      if (!q) continue;
+      const text =
+        q.type === "TEXT"
+          ? a.textAnswer ?? ""
+          : q.options
+              .filter((o) => (optsByAnswer.get(a.id) ?? []).includes(o.id))
+              .map((o) => o.label)
+              .join("、");
+      const byQ = answers.get(memberId) ?? new Map<string, string>();
+      byQ.set(a.questionId, text);
+      answers.set(memberId, byQ);
+    }
+    result.push({
+      survey,
+      questions: detail.questions.map((q) => ({ id: q.id, questionText: q.questionText })),
+      answers,
+      respondedIds: new Set(resps.map((r) => r.memberId)),
+    });
+  }
+  return result;
 }
 
 /** メンバー向け：自分の既存回答（再編集用のプリフィル） */
@@ -370,7 +481,16 @@ export async function getSurveyResults(surveyId: string) {
   const detail = await getSurveyWithQuestions(surveyId);
   if (!detail) return null;
 
-  const targetMembers = await getActiveMembers();
+  // 予定に紐づくアンケートは、その予定に「参加」「調整中」と回答しているメンバーだけが対象
+  const eventId = detail.survey.eventId;
+  const [activeMembers, targetsByEvent, titles] = await Promise.all([
+    getActiveMembers(),
+    eventId ? getSurveyTargetIdsByEvent([eventId]) : Promise.resolve(new Map<string, Set<string>>()),
+    getEventTitles([eventId]),
+  ]);
+  const targetMembers = eventId
+    ? activeMembers.filter((m) => targetsByEvent.get(eventId)?.has(m.id))
+    : activeMembers;
   const allResponses = await db
     .select()
     .from(surveyResponses)
@@ -429,6 +549,7 @@ export async function getSurveyResults(surveyId: string) {
 
   return {
     survey: detail.survey,
+    eventTitle: eventId ? titles.get(eventId) ?? null : null,
     targetCount: targetMembers.length,
     responseCount: allResponses.length,
     unansweredMembers,

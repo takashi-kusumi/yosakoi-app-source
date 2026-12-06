@@ -67,7 +67,7 @@ export async function POST(
   }
 
   // よさこい祭りでは、参加するときの役割も一緒に保存する
-  // お祭りの役割: 「参加」は必須（フォームで選ぶか、すでに選んである役割を引き継ぐ）、「未定」は任意、「不参加」は不要
+  // お祭りの役割: 「参加」は必須（フォームで選ぶか、すでに選んである役割を引き継ぐ）、「調整中」は任意、「不参加」は不要
   const roleForm = hasRoles(event) && status !== "NOT_ATTENDING" ? parseRoleForm(formData) : {};
   if (roleForm.error) return redirectWithMessage(request, redirectTo, { error: roleForm.error });
   if (hasRoles(event) && status === "ATTENDING") {

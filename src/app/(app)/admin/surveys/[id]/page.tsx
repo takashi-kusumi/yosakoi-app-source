@@ -27,7 +27,7 @@ export default async function AdminSurveyDetailPage({
     appUrl: await getAppUrl(),
     unansweredNames: results.unansweredMembers.map((m) => m.displayName),
   });
-  const pct = results.targetCount > 0 ? Math.round((results.responseCount / results.targetCount) * 100) : 0;
+  const pct = results.targetCount > 0 ? Math.min(100, Math.round((results.responseCount / results.targetCount) * 100)) : 0;
 
   return (
     <div className="space-y-4">
@@ -48,6 +48,13 @@ export default async function AdminSurveyDetailPage({
           {results.survey.closesAt &&
             ` ・ ${open ? deadlineLabel(results.survey.closesAt) : `締切 ${formatDateTime(results.survey.closesAt)}`}`}
         </p>
+
+        {results.survey.eventId && (
+          <p className="mt-3 rounded-xl bg-orange-50 px-3 py-2 text-xs leading-relaxed text-orange-800">
+            🎯 <Link href={`/admin/events/${results.survey.eventId}`} className="font-bold underline underline-offset-2">{results.eventTitle ?? "予定"}</Link>
+            に「参加」「調整中」と回答した人が対象です。回答はその予定の出欠CSVにも入ります。
+          </p>
+        )}
 
         <div className="mt-4">
           <div className="mb-1 flex items-center justify-between text-xs font-semibold text-neutral-600">

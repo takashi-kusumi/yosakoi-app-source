@@ -2,6 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { getEventWithResponses, getLastMinuteChanges } from "@/lib/queries";
+import { db } from "@/db";
+import { surveys } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { formatEventDate, isEventOpen, formatDateTime, STATUS_SHORT } from "@/lib/labels";
 import { LastMinuteChanges } from "@/components/LastMinuteChanges";
 import { ProxyRespondForm } from "@/components/ProxyRespondForm";
@@ -31,7 +34,10 @@ export default async function AdminEventDetailPage({
   if (!detail) notFound();
   const { event } = detail;
   const open = isEventOpen(event);
-  const lastMinute = await getLastMinuteChanges(event);
+  const [lastMinute, linkedSurveys] = await Promise.all([
+    getLastMinuteChanges(event),
+    db.select({ id: surveys.id, title: surveys.title }).from(surveys).where(eq(surveys.eventId, event.id)),
+  ]);
   const lastMinuteIds = new Set(lastMinute.map((c) => c.change.memberId));
   const proxyOptions = [
     ...detail.unanswered.map((m) => ({ id: m.id, displayName: m.displayName, currentLabel: null })),
@@ -98,12 +104,37 @@ export default async function AdminEventDetailPage({
             </button>
           </form>
           <a href={`/api/admin/events/${event.id}/export`} className={btn}>
-            CSVダウンロード
+            出欠CSV
           </a>
           <Link href={`/events/${event.id}`} className={`${btn} col-span-2`}>
             メンバー画面で見る（写真の追加はこちら）
           </Link>
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-bold text-neutral-800">📋 この予定のアンケート</p>
+          <Link href={`/admin/surveys/new?event=${event.id}`} className="text-xs font-bold text-orange-700">
+            ＋ 作成
+          </Link>
+        </div>
+        {linkedSurveys.length === 0 ? (
+          <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
+            ホテル希望など、この予定に「参加」「調整中」の人だけに聞くアンケートを作れます。回答は出欠CSVに列として入ります。
+          </p>
+        ) : (
+          <ul className="mt-1.5 space-y-1">
+            {linkedSurveys.map((sv) => (
+              <li key={sv.id}>
+                <Link href={`/admin/surveys/${sv.id}`} className="text-xs font-semibold text-neutral-700 underline underline-offset-2">
+                  {sv.title}
+                </Link>
+              </li>
+            ))}
+            <li className="text-[11px] text-neutral-400">回答は出欠CSVに列として入ります。</li>
+          </ul>
+        )}
       </section>
 
       <LastMinuteChanges changes={lastMinute} />

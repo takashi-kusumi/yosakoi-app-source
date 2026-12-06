@@ -21,7 +21,7 @@ export default async function SurveysPage({
   const pending = rows.filter((r) => !r.answered && isSurveyOpen(r.survey));
   const others = rows.filter((r) => !(!r.answered && isSurveyOpen(r.survey)));
 
-  const item = ({ survey, answered }: (typeof rows)[number]) => {
+  const item = ({ survey, answered, eventTitle }: (typeof rows)[number]) => {
     const open = isSurveyOpen(survey);
     const deadline = open ? deadlineLabel(survey.closesAt) : null;
     return (
@@ -40,6 +40,7 @@ export default async function SurveysPage({
             {!open ? "受付終了" : answered ? "回答済み" : "未回答"}
           </span>
         </div>
+        {eventTitle && <p className="mt-1 text-[11px] font-semibold text-orange-700">🎯 {eventTitle}に参加・調整中の方へ</p>}
         <p className="mt-1 text-xs text-neutral-400">
           {deadline ?? formatDateTime(survey.createdAt)}
         </p>

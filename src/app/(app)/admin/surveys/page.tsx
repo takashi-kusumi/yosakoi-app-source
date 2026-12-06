@@ -27,7 +27,7 @@ export default async function AdminSurveysPage({
       </PageTitle>
       {rows.length === 0 && <EmptyState>まだアンケートはありません</EmptyState>}
       <div className="space-y-2.5">
-        {rows.map(({ survey, responseCount, targetCount }) => {
+        {rows.map(({ survey, responseCount, targetCount, eventTitle }) => {
           const open = isSurveyOpen(survey);
           return (
             <ListLinkCard key={survey.id} href={`/admin/surveys/${survey.id}`}>
@@ -41,6 +41,11 @@ export default async function AdminSurveysPage({
                   {open ? "受付中" : "受付終了"}
                 </span>
               </div>
+              {survey.eventId && (
+                <p className="mt-1 text-[11px] font-semibold text-orange-700">
+                  🎯 {eventTitle ?? "予定"}に参加・調整中の人が対象
+                </p>
+              )}
               <p className="mt-1 text-xs text-neutral-500">
                 回答 {responseCount} / {targetCount}人
                 {open && deadlineLabel(survey.closesAt) && ` ・ ${deadlineLabel(survey.closesAt)}`}

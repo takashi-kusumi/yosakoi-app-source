@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import {
+  eventIdFromForm,
   haveQuestionsChanged,
   parseQuestionsJson,
   replaceSurveyQuestions,
@@ -45,6 +46,7 @@ export async function POST(
   const description = String(formData.get("description") || "").trim();
   const questionsJson = String(formData.get("questionsJson") || "[]");
   const closesAt = parseJstDatetimeLocal(String(formData.get("closesAt") || ""));
+  const eventId = await eventIdFromForm(formData);
 
   if (!title) {
     return redirectWithMessage(request, `/admin/surveys/${surveyId}/edit`, { error: "タイトルは必須です" });
@@ -61,6 +63,7 @@ export async function POST(
       title,
       description: description || null,
       closesAt,
+      eventId,
       updatedAt: new Date(),
     })
     .where(eq(surveys.id, surveyId));

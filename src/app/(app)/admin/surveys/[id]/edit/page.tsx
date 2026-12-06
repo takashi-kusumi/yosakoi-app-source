@@ -1,9 +1,16 @@
 import { notFound } from "next/navigation";
-import { getSurveyWithQuestions, getSurveyResponseCount } from "@/lib/queries";
+import { getSurveyWithQuestions, getSurveyResponseCount, getSurveyEventOptions } from "@/lib/queries";
 import { toDatetimeLocalValue } from "@/lib/labels";
 import { FlashMessage } from "@/components/FlashMessage";
 import { SurveyForm } from "@/components/SurveyForm";
 import { BackLink, PageTitle } from "@/components/ui";
+
+function eventOptionLabel(e: { title: string; eventDate: Date | null }) {
+  if (!e.eventDate) return `${e.title}（日時未定）`;
+  const d = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", weekday: "short" }).format(e.eventDate);
+  return `${e.title}（${d}）`;
+}
+
 
 export default async function EditSurveyPage({
   params,
@@ -17,7 +24,10 @@ export default async function EditSurveyPage({
 
   const detail = await getSurveyWithQuestions(id);
   if (!detail) notFound();
-  const responseCount = await getSurveyResponseCount(id);
+  const [responseCount, eventRows] = await Promise.all([
+    getSurveyResponseCount(id),
+    getSurveyEventOptions(detail.survey.eventId),
+  ]);
 
   return (
     <div className="space-y-4">
@@ -32,7 +42,9 @@ export default async function EditSurveyPage({
           title: detail.survey.title,
           description: detail.survey.description ?? "",
           closesAtLocal: toDatetimeLocalValue(detail.survey.closesAt),
+          eventId: detail.survey.eventId ?? "",
         }}
+        eventOptions={eventRows.map((e) => ({ value: e.id, label: eventOptionLabel(e) }))}
         initialQuestions={detail.questions.map((q) => ({
           type: q.type,
           questionText: q.questionText,

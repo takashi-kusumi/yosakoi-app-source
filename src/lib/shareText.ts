@@ -56,7 +56,7 @@ export function eventShareTemplates(
     ...eventDetailLines(e),
     deadline,
     "",
-    "参加・未定・不参加をアプリで回答してください🙏",
+    "参加・調整中・不参加をアプリで回答してください🙏",
     "遅刻・早退などはメモ欄にどうぞ。",
     `▼回答はこちら`,
     url,

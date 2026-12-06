@@ -14,8 +14,8 @@ type ChildRow = {
 };
 
 /**
- * 予定の詳細の「一緒に参加するお子さん」。親が「参加」か「未定」のときに選べる（お子さんの回答は親と同じになる）。
- * - よさこい祭り: お子さんごとに役割を選ぶ（親が「参加」なら必須、「未定」なら任意）
+ * 予定の詳細の「一緒に参加するお子さん」。親が「参加」か「調整中」のときに選べる（お子さんの回答は親と同じになる）。
+ * - よさこい祭り: お子さんごとに役割を選ぶ（親が「参加」なら必須、「調整中」なら任意）
  * - 練習・イベント: 入館証のため、メールアドレスを登録したお子さんだけ選べる
  * - 「全員あなたと同じにする」で、選べるお子さんを全員、親と同じ内容にしてすぐ保存できる
  */
@@ -39,7 +39,7 @@ export function ChildrenAttendForm({
   const [checked, setChecked] = useState<Record<string, boolean>>(Object.fromEntries(list.map((c) => [c.id, c.attending])));
   const [roles, setRoles] = useState<Record<string, string>>(Object.fromEntries(list.map((c) => [c.id, c.role ?? ""])));
   const [others, setOthers] = useState<Record<string, string>>(Object.fromEntries(list.map((c) => [c.id, c.roleOther ?? ""])));
-  // 親が「参加」なら役割は必須、「未定」なら任意（「その他」を選んだら内容が必要）
+  // 親が「参加」なら役割は必須、「調整中」なら任意（「その他」を選んだら内容が必要）
   const missingRole = withRoles
     ? list.filter(
         (c) => checked[c.id] && ((roleRequired && !roles[c.id]) || (roles[c.id] === "OTHER" && !others[c.id]?.trim()))
@@ -53,7 +53,7 @@ export function ChildrenAttendForm({
       </h2>
       {!canPick ? (
         <p className="mt-1.5 text-xs text-neutral-400">
-          あなたの回答を「参加」か「未定」にすると、一緒に参加するお子さんを選べます。
+          あなたの回答を「参加」か「調整中」にすると、一緒に参加するお子さんを選べます。
         </p>
       ) : (
         <form action={`/api/events/${eventId}/children`} method="POST" className="mt-3 space-y-2.5">
@@ -65,7 +65,7 @@ export function ChildrenAttendForm({
             formNoValidate
             className="w-full rounded-xl border border-emerald-300 bg-emerald-50 py-2 text-sm font-bold text-emerald-700"
           >
-            お子さんも全員あなたと同じにする（{parentStatus === "ATTENDING" ? "参加" : "未定"}
+            お子さんも全員あなたと同じにする（{parentStatus === "ATTENDING" ? "参加" : "調整中"}
             {festival && parentStatus === "ATTENDING" ? "・同じ役割" : ""}）
           </button>
           <p className="text-center text-[11px] text-neutral-400">お子さんごとに選ぶ場合は、下でチェックして保存してください</p>
@@ -134,7 +134,7 @@ export function ChildrenAttendForm({
             {missingRole > 0 ? `お子さんの役割を選んでください（${missingRole}人）` : "選んだお子さんを保存する"}
           </button>
           <p className="text-[11px] leading-relaxed text-neutral-400">
-            お子さんの回答と参加日は、あなたと同じになります（あなたが「未定」ならお子さんも「未定」）。あなたが「不参加」にすると、お子さんの参加も取り消されます。
+            お子さんの回答と参加日は、あなたと同じになります（あなたが「調整中」ならお子さんも「調整中」）。あなたが「不参加」にすると、お子さんの参加も取り消されます。
           </p>
         </form>
       )}

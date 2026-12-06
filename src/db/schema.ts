@@ -289,7 +289,7 @@ export const noticeAttachments = pgTable(
   (table) => [index("notice_attachments_notice_idx").on(table.noticeId)]
 );
 
-// ==================== アンケート（メンバー全員が対象） ====================
+// ==================== アンケート（メンバー全員、または関連する予定の参加・調整中の人が対象） ====================
 
 export const surveys = pgTable(
   "surveys",
@@ -301,10 +301,13 @@ export const surveys = pgTable(
     isOpen: boolean("is_open").notNull().default(true),
     // 回答締切（任意）。実際に回答受付中かどうかは isSurveyOpen()（isOpen && 締切前）で判定する
     closesAt: timestamp("closes_at", { withTimezone: true }),
+    // 関連する予定（任意）。選ぶと、その予定に「参加」「調整中」と回答したメンバーだけが対象になり、
+    // 回答はその予定の出欠CSVにも列として入る（お祭りの参加費の集金などに使う）
+    eventId: text("event_id").references(() => events.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("surveys_created_at_idx").on(table.createdAt)]
+  (table) => [index("surveys_created_at_idx").on(table.createdAt), index("surveys_event_idx").on(table.eventId)]
 );
 
 export const surveyQuestions = pgTable(

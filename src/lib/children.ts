@@ -81,7 +81,7 @@ export function childFromForm(
   return { value: { displayName: `${lastName} ${firstName}`, birthDate, gender, email } };
 }
 
-/** その予定での、お子さんごとの回答（親と一緒に「参加」「未定」になっているお子さんだけ） */
+/** その予定での、お子さんごとの回答（親と一緒に「参加」「調整中」になっているお子さんだけ） */
 export async function getChildResponses(eventId: string, childIds: string[]) {
   if (childIds.length === 0) return new Map<string, { role: string | null; roleOther: string | null; status: string }>();
   const rows = await db
@@ -122,12 +122,12 @@ export type ChildPlan = { id: string; displayName: string; attend: boolean; role
 
 /**
  * 「一緒に参加するお子さん」の選択を検証して、お子さんごとの保存内容にする。
- * - よさこい祭り: お子さんごとに役割を選ぶ（親が「参加」なら必須、「未定」なら任意）
+ * - よさこい祭り: お子さんごとに役割を選ぶ（親が「参加」なら必須、「調整中」なら任意）
  * - 練習・イベント: 入館証のため、メールアドレスを登録したお子さんだけ選べる
  */
 export function planChildren(params: {
   festival: boolean;
-  /** 親の回答（「参加」なら役割は必須、「未定」なら任意） */
+  /** 親の回答（「参加」なら役割は必須、「調整中」なら任意） */
   parentStatus: "ATTENDING" | "UNDECIDED";
   children: Child[];
   selectedIds: Set<string>;
@@ -166,7 +166,7 @@ export function planChildren(params: {
 export async function applyChildPlans(params: {
   eventId: string;
   plans: ChildPlan[];
-  /** 親の回答（「参加」か「未定」） */
+  /** 親の回答（「参加」か「調整中」） */
   status: "ATTENDING" | "UNDECIDED";
   attendDays: string | null;
   changedBy: string;

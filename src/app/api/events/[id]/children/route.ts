@@ -9,8 +9,8 @@ import { hasRoles } from "@/lib/roles";
 import { applyChildPlans, getChildren, planChildren } from "@/lib/children";
 
 /**
- * 予定ごとに「一緒に参加するお子さん」を保存する（親が「参加」か「未定」と回答しているときだけ）。
- * お子さんの回答は親と同じ（親が「未定」なら、お子さんも「未定」）。
+ * 予定ごとに「一緒に参加するお子さん」を保存する（親が「参加」か「調整中」と回答しているときだけ）。
+ * お子さんの回答は親と同じ（親が「調整中」なら、お子さんも「調整中」）。
  * - よさこい祭り: 親が「参加」なら、お子さんごとに役割を選べる（任意）
  * - sameAsParent=1: 選べるお子さんを全員、親と同じ内容（回答・役割）にする
  * - 練習・イベント: 入館証の発行のため、メールアドレスを登録したお子さんだけ選べる
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     .limit(1);
   if (mine?.status !== "ATTENDING" && mine?.status !== "UNDECIDED") {
     return redirectWithMessage(request, back, {
-      error: "お子さんを選ぶ前に、あなたの回答を「参加」か「未定」にしてください",
+      error: "お子さんを選ぶ前に、あなたの回答を「参加」か「調整中」にしてください",
     });
   }
   const parentStatus = mine.status;
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   return redirectWithMessage(request, back, {
     ok:
       n > 0
-        ? `お子さん（${n}人）をあなたと同じ「${parentStatus === "ATTENDING" ? "参加" : "未定"}」で保存しました` +
+        ? `お子さん（${n}人）をあなたと同じ「${parentStatus === "ATTENDING" ? "参加" : "調整中"}」で保存しました` +
           (skipped > 0 ? `（メールアドレス未登録の${skipped}人は選べませんでした）` : "")
         : "お子さんの参加を取り消しました",
   });

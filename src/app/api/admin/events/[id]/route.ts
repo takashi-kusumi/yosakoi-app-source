@@ -138,7 +138,7 @@ export async function POST(
         ok: `${target.displayName}さんの回答を取り消しました（未回答に戻しました）`,
       });
     }
-    // お祭りの役割: 「参加」は必須、「未定」は任意、「不参加」は不要
+    // お祭りの役割: 「参加」は必須、「調整中」は任意、「不参加」は不要
     const roleForm = hasRoles(ev) && status !== "NOT_ATTENDING" ? parseRoleForm(formData) : {};
     if (roleForm.error) {
       return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: roleForm.error });

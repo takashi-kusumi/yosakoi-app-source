@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/db";
-import { surveyQuestions, surveyOptions } from "@/db/schema";
+import { events, surveyQuestions, surveyOptions } from "@/db/schema";
 import { asc, eq, inArray } from "drizzle-orm";
 import { newId } from "@/lib/id";
 import { VALID_SURVEY_QUESTION_TYPES, type SurveyQuestionType } from "@/lib/labels";
@@ -162,4 +162,12 @@ export async function replaceSurveyQuestions(
       }
     }
   }
+}
+
+/** フォームの「関連する予定」。存在する予定のIDだけ受け付ける（空なら紐づけない） */
+export async function eventIdFromForm(formData: FormData): Promise<string | null> {
+  const raw = String(formData.get("eventId") || "").trim();
+  if (!raw) return null;
+  const [row] = await db.select({ id: events.id }).from(events).where(eq(events.id, raw)).limit(1);
+  return row?.id ?? null;
 }

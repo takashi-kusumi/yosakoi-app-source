@@ -7,7 +7,7 @@ import { resolveAppUrl } from "@/lib/appUrl";
 import { jstTodayKey } from "@/lib/calendar";
 import { ageOf, canViewPersonalInfo, GENDER_LABEL, getCurrentTermsAgreements, getPrivateInfos } from "@/lib/personalInfo";
 import { getChildrenByParents } from "@/lib/children";
-import { memberCategoryLabel } from "@/lib/memberCategory";
+import { childCategoryFromBirthDate, memberCategoryLabel } from "@/lib/memberCategory";
 
 /**
  * 保険の加入手続き用のメンバー名簿CSV（氏名・生年月日など）。メンバーのお子さんも、親のすぐ下に並べる。
@@ -70,7 +70,8 @@ export async function GET(request: NextRequest) {
           cb ? String(ageOf(cb)) : "",
           c.gender ? GENDER_LABEL[c.gender] : "未登録",
           cell(c.email ?? ""),
-          "",
+          // お子さんの区分は生年月日から自動で判定する
+          cell(memberCategoryLabel(childCategoryFromBirthDate(cb)) ?? "要確認"),
           cell(`子ども（保護者: ${m.displayName}）`),
           agreedAt ? `${ymd(agreedAt)}（保護者）` : "未同意",
         ].join(",")

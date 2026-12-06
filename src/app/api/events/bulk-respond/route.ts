@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     .where(and(eq(responses.memberId, member.id), inArray(responses.eventId, ids)));
   const existingByEvent = new Map(existing.map((r) => [r.eventId, r]));
 
-  // よさこい祭りの役割: 「参加」は必須、「未定」は任意、「不参加」は不要（先にすべて確認してから保存する）
+  // よさこい祭りの役割: 「参加」は必須、「調整中」は任意、「不参加」は不要（先にすべて確認してから保存する）
   const roleByEvent = new Map<string, { role: string | null; roleOther: string | null }>();
   for (const event of targetEvents) {
     const answer = answers.get(event.id)!;

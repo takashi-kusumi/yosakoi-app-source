@@ -123,7 +123,7 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
           <p className="mb-1 text-xs font-semibold text-neutral-600">性別（必須）</p>
           <GenderSelect />
           <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
-            生年月日と性別は、部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
+            生年月日と性別は、部の保険の加入手続きに使います（性別は演舞の構成づくりにも使います）。メンバーには表示されません。生年月日を見られるのは一部の管理者、性別は管理者だけです。
           </p>
         </div>
         <div>

@@ -10,13 +10,13 @@ import { FESTIVAL_ROLES, MAX_ROLE_OTHER_LENGTH } from "@/lib/roles";
 export function RoleSelect({
   defaultRole,
   defaultOther,
-  label = "役割（参加は必須・未定は任意）",
+  label = "役割（参加は必須・調整中は任意）",
   required = false,
 }: {
   defaultRole?: string | null;
   defaultOther?: string | null;
   label?: string;
-  /** true なら、役割を選ばないと「参加」系のボタンで送信できない（未定・不参加のボタンには formNoValidate を付けること） */
+  /** true なら、役割を選ばないと「参加」系のボタンで送信できない（調整中・不参加のボタンには formNoValidate を付けること） */
   required?: boolean;
 }) {
   const [role, setRole] = useState(defaultRole ?? "");
