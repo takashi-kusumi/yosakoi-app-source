@@ -111,7 +111,7 @@ export default async function AdminPage({
       <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
         <p className="text-sm font-bold text-neutral-800">これからの予定をまとめてCSVダウンロード</p>
         <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-400">
-          今日以降の予定を横に並べ、メンバーごとの回答を一覧にします（〇参加・×不参加・△調整中・-未回答）。メールアドレス付き。
+          今日以降の予定を横に並べ、メンバーごとの回答を一覧にします（〇参加・×不参加・△調整中・-未回答。よさこい祭りは参加(踊り子)のように役割つき）。メールアドレス付き。
         </p>
         <form action="/api/admin/events/export" method="GET" className="mt-2.5 flex gap-2">
           <select

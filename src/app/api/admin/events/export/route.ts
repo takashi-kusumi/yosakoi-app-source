@@ -8,11 +8,13 @@ import { jstTodayKey } from "@/lib/calendar";
 import { VALID_EVENT_TYPES, formatTime } from "@/lib/labels";
 import { eventLastDayKey } from "@/lib/multiday";
 import { attendDaysLabel, eventDayKeys, formatDayKey } from "@/lib/multiday";
+import { hasRoles, roleShortLabel } from "@/lib/roles";
 
 /**
  * これからの予定をまとめた出欠一覧のCSV（管理者のみ）。
  * 形式: 1行目に予定名、2〜5行目に日付・時間・場所・参加人数、6行目からメンバーごとの回答。
  * 回答の記号: 参加=〇 / 不参加=× / 調整中=△ / 未回答=-
+ * よさこい祭りは、参加と調整中を役割つきの言葉で出す（例: 参加(踊り子) / 調整中(サポート)。役割が未選択なら 参加 / 調整中）
  * ?type=PRACTICE などで予定の種類を絞り込める。
  */
 
@@ -100,7 +102,7 @@ export async function GET(request: NextRequest) {
       ),
     ],
     [...blank, ...upcoming.map((e) => cell(e.location ?? ""))],
-    [...blank, ...upcoming.map((e) => `〇 ${attendingCount(e.id)}`)],
+    [...blank, ...upcoming.map((e) => `${hasRoles(e) ? "参加" : "〇"} ${attendingCount(e.id)}`)],
   ];
 
   for (const m of [...activeMembers, ...guests]) {
@@ -117,7 +119,14 @@ export async function GET(request: NextRequest) {
       if (!lastUpdated || r.respondedAt > lastUpdated) lastUpdated = r.respondedAt;
       // 片日参加は「〇8/28」のように参加日を添える
       const partial = r.status === "ATTENDING" ? attendDaysLabel(r.attendDays, eventDayKeys(e)) : null;
-      marks.push(partial ? `〇${partial.replace(/\([^)]*\)/g, "").replace(/のみ$/, "")}` : (MARK[r.status] ?? ""));
+      const day = partial ? partial.replace(/\([^)]*\)/g, "").replace(/のみ$/, "") : "";
+      if (hasRoles(e) && (r.status === "ATTENDING" || r.status === "UNDECIDED")) {
+        // よさこい祭りは「参加(踊り子)」「調整中(サポート)」のように役割を出す
+        const role = roleShortLabel(r.role, r.roleOther);
+        marks.push(cell(`${r.status === "ATTENDING" ? "参加" : "調整中"}${role ? `(${role})` : ""}${day}`));
+      } else {
+        marks.push(day ? `〇${day}` : (MARK[r.status] ?? ""));
+      }
     }
     rows.push([
       cell(m.isGuest ? `${m.displayName}（${m.parentId ? "子ども" : "体験"}）` : m.displayName),
