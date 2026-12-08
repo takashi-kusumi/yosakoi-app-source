@@ -77,8 +77,15 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
             はじめに、あなたのことを教えてください。
           </p>
         </div>
+        <div className="flex items-center gap-2.5 pt-1">
+          <span className="h-px flex-1 bg-neutral-300" />
+          <span className="rounded-full bg-orange-50 px-3 py-1 text-center text-xs font-bold leading-snug text-orange-700">
+            部の保険の手続きに使用します
+          </span>
+          <span className="h-px flex-1 bg-neutral-300" />
+        </div>
         <div>
-          <p className="mb-1 text-xs font-semibold text-neutral-600">お名前（本名のフルネーム・必須）</p>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">お名前（戸籍上のフルネーム・必須）</p>
           <input type="hidden" name="fullName" value={trimmed} />
           <div className="flex gap-2">
             <input
@@ -107,10 +114,7 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
               className="min-w-0 flex-1 rounded-xl border border-neutral-300 px-3.5 py-3 text-base focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
             />
           </div>
-          <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-amber-800">
-            部の保険の手続きに使うため、ニックネームではなく本名（戸籍上の姓と名）を漢字で入力してください。
-          </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
             出欠の一覧などで、この名前がメンバーに表示されます。
           </p>
         </div>
@@ -123,7 +127,7 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
           <p className="mb-1 text-xs font-semibold text-neutral-600">性別（必須）</p>
           <GenderSelect />
           <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
-            生年月日と性別は、部の保険の加入手続きに使います（性別は演舞の構成づくりにも使います）。メンバーには表示されません。生年月日を見られるのは一部の管理者、性別は管理者だけです。
+            生年月日と性別は、メンバーには表示されません。生年月日を見られるのは一部の管理者、性別は管理者だけです。
           </p>
         </div>
         <div>
@@ -133,18 +137,22 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
           </p>
           <MemberCategorySelect />
         </div>
+        <div className="flex items-center gap-2.5 pt-1">
+          <span className="h-px flex-1 bg-neutral-300" />
+          <span className="rounded-full bg-orange-50 px-3 py-1 text-center text-xs font-bold leading-snug text-orange-700">
+            練習場所の確保のため、ご協力ください（任意）
+          </span>
+          <span className="h-px flex-1 bg-neutral-300" />
+        </div>
         <div>
-          <p className="mb-1 text-xs font-semibold text-neutral-600">お住まい（住民票の住所・市区町村まで・任意）</p>
-          <p className="mb-1.5 rounded-lg bg-sky-50 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-sky-800">
-            練習場所（公共施設）の確保のため、ご協力ください（お住まいと勤務地を団体登録に使います）。
-          </p>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">お住まい（住民票の住所・市区町村まで）</p>
           <AddressFields />
         </div>
         <div>
-          <p className="mb-1 text-xs font-semibold text-neutral-600">勤務地（市区町村まで・任意）</p>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">勤務地（市区町村まで）</p>
           <AddressFields kind="work" />
           <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
-            お住まいと勤務地は、メンバーには表示されず、見られるのは管理者だけです。あとからプロフィールでも入力できます。
+            お住まいと勤務地は、団体登録に使います。メンバーには表示されず、見られるのは管理者だけです。あとからプロフィールでも入力できます。
           </p>
         </div>
         <button

@@ -10,6 +10,8 @@ BL = json.load(open(os.path.join(HERE, "blobs.json")))
 BX = json.load(open(os.path.join(HERE, "boxes.json")))
 # 追加で測った位置（画像の幅・高さに対する割合: x, y, w, h）
 BX.setdefault("festival", {}).update({"role": [0.0949, 0.2481, 0.8103, 0.0526], "attend": [0.0949, 0.316, 0.2564, 0.0538]})
+BX["partial"] = {"link": [0.4, 0.1603, 0.51, 0.0224], "check": [0.095, 0.2147, 0.7, 0.0243], "days": [0.095, 0.2455, 0.81, 0.0538]}
+BX.setdefault("events", {}).update({"legend": [0.07, 0.81, 0.86, 0.026]})
 BX.setdefault("members", {}).update({"years": [0.0, 0.191, 1.0, 0.0436], "write": [0.5812, 0.0936, 0.3778, 0.0462]})
 BX.setdefault("detail_answer", {}).update({"memo": [0.059, 0.548, 0.883, 0.176]})
 
@@ -190,7 +192,7 @@ S = {}
 S["s-cover"] = f'''<section id="s-cover" class="dark" data-layout="cover">
 <div class="cover"><div class="tx">
 <p class="pill">メンバー向けの使い方</p>
-<h1>出欠の回答は、<br>ボタンを押すだけ</h1>
+<h1>ホームで答えて、<br>予定で見渡す</h1>
 <p class="lead">ソフトバンクよさこい部アプリ</p>
 <p class="meta">2026年12月</p>
 </div>
@@ -268,11 +270,11 @@ S["s-a2hs"] = f'''<section id="s-a2hs" class="alt" data-layout="icon-cards">
 S["s-d2"] = divider("s-d2", 2, "予定に答える", "ホーム ・ まとめて回答 ・ メモ ・ お祭り ・ お子さん")
 
 S["s-home"] = f'''<section id="s-home" data-layout="annotated">
-<h2>ホームに並んだ予定は、ボタンを押せば回答完了です</h2>
+<h2>ホームには、まだ答えていない予定が並びます</h2>
 <div class="body">
 <div class="steps">
-{step(1, "まだ答えていない予定", "ホームに並びます")}
-{step(2, "3つのボタンから選ぶ", "押した時点で保存されます")}
+{step(1, "回答してください", "未回答の予定だけが出ます")}
+{step(2, "ボタンを押すと、答えて消える", "押した時点で保存されます")}
 {step(3, "たくさんあるときは", "まとめて回答が便利です")}
 </div>
 {phone("home", "ホーム画面。未回答の予定カードと参加・調整中・不参加のボタン", marks=[(1, "card", "l"), (2, "buttons"), (3, "bulk")])}
@@ -349,6 +351,17 @@ S["s-festival"] = f'''<section id="s-festival" data-layout="table-phone">
 <p class="pageno"></p>
 </section>'''
 
+S["s-partial"] = f'''<section id="s-partial" class="alt" data-layout="two-phones">
+<h2>どうしても片日だけのときは、許可をもらってから選びます</h2>
+<div class="body" style="justify-content:center;gap:48px">
+<div class="col" style="flex:0 0 auto;align-items:center;gap:20px">{phone("festival", "お祭りの詳細。ふだんは全日参加のボタン", "sm")}<h3>1 ふつうは全日参加</h3></div>
+<x-shape kind="arrow-right" class="right"></x-shape>
+<div class="col" style="flex:0 0 auto;align-items:center;gap:20px">{phone("partial", "片日参加。許可のチェックと、日ごとのボタン", "sm")}<h3>2 許可をもらってチェック</h3></div>
+<p class="note" style="flex:0 0 420px">りかさん・のりこさん・くすみんのだれかの許可が必要です。チェックを入れると、参加できる日のボタンが押せます。</p>
+</div>
+<p class="pageno"></p>
+</section>'''
+
 S["s-kids"] = f'''<section id="s-kids" class="alt" data-layout="two-phones">
 <h2>お子さんを登録すると、予定ごとに一緒に回答できます</h2>
 <div class="body" style="justify-content:center;gap:48px">
@@ -356,6 +369,28 @@ S["s-kids"] = f'''<section id="s-kids" class="alt" data-layout="two-phones">
 <x-shape kind="arrow-right" class="right"></x-shape>
 <div class="col" style="flex:0 0 auto;align-items:center;gap:20px">{phone("festival_kids", "予定の詳細の、一緒に参加するお子さんの欄", "sm")}<h3>2 予定でチェック</h3></div>
 <p class="note" style="flex:0 0 420px">あなたが参加か調整中のときに選べます。お子さんの回答はあなたと同じになります。</p>
+</div>
+<p class="pageno"></p>
+</section>'''
+
+S["s-tabs"] = f'''<section id="s-tabs" class="alt" data-layout="two-phones">
+<h2>ホームは今やること、予定はぜんぶの予定です</h2>
+<div class="body" style="justify-content:center;gap:72px;margin-top:0">
+<div class="col" style="flex:0 0 auto;align-items:center;gap:18px">{phone("home", "ホーム。答えていない予定だけが並ぶ", "sm")}<h3>ホーム　今やること</h3><p class="note" style="max-width:520px;text-align:center">未回答の予定・アンケート・未読のお知らせだけ。答えると消えます。</p></div>
+<div class="col" style="flex:0 0 auto;align-items:center;gap:18px">{phone("events", "予定。カレンダーで全部の予定が見える", "sm")}<h3>予定　ぜんぶの予定</h3><p class="note" style="max-width:520px;text-align:center">答えた予定も含めて、これからの予定ぜんぶ。</p></div>
+</div>
+<p class="pageno"></p>
+</section>'''
+
+S["s-events"] = f'''<section id="s-events" data-layout="annotated">
+<h2>予定タブでは、答えた予定も含めて全部を調べられます</h2>
+<div class="body">
+<div class="steps">
+{step(1, "カレンダーとリスト", "見やすいほうに切り替えます")}
+{step(2, "種類で絞り込む", "練習・お祭り・飲み会")}
+{step(3, "日付の点は、自分の回答", "緑は参加、黄色は未回答です")}
+</div>
+{phone("events", "予定タブ。カレンダーと、回答の色の凡例", marks=[(1, "tabs"), (2, "chips", "l"), (3, "legend", "l")])}
 </div>
 <p class="pageno"></p>
 </section>'''
@@ -458,14 +493,13 @@ S["s-end"] = f'''<section id="s-end" class="dark" data-layout="end">
 <div class="es"><p class="no">1</p><p>Googleでログインして登録</p></div>
 <div class="es"><p class="no">2</p><p>ホーム画面に追加</p></div>
 <div class="es"><p class="no">3</p><p>予定に答える</p></div>
-<p class="contact">yosakoi-app-source.vercel.app<br>問い合わせ先: [管理者の名前]</p>
+<p class="contact">yosakoi-app-source.vercel.app<br>わからないときは、部のLINEで聞いてください</p>
 </div>
 <img class="logo" src="{BL["app_icon"]}" alt="ソフトバンクよさこい部のロゴ">
 </div>
 </section>'''
 
-ORDER = ["s-cover", "s-flow", "s-d1", "s-login", "s-register", "s-a2hs", "s-d2", "s-home", "s-status", "s-bulk", "s-memo",
-         "s-festival", "s-kids", "s-d3", "s-calendar", "s-notices", "s-members", "s-d4", "s-profile", "s-privacy", "s-faq", "s-end"]
+ORDER = ["s-cover", "s-a2hs", "s-tabs", "s-home", "s-events", "s-status", "s-bulk", "s-memo", "s-festival", "s-partial", "s-kids", "s-notices", "s-privacy", "s-faq", "s-end"]
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(ROOT, "project/slides"), exist_ok=True)

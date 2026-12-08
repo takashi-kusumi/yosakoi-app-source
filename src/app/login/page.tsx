@@ -70,8 +70,6 @@ export default async function LoginPage({
 
           <p className="mt-4 text-center text-xs leading-relaxed text-neutral-400">
             Gmail（Googleアカウント）でログインすると、そのまま使い始められます。
-            <br />
-            はじめてログインした人が管理者になります。
           </p>
         </div>
 
