@@ -74,7 +74,7 @@ export async function POST(
         .update(members)
         .set({
           isActive: !target.isActive,
-          ...(target.isActive ? { canViewPersonalInfo: false } : {}),
+          ...(target.isActive ? { canViewPersonalInfo: false, canIssuePass: false } : {}),
           updatedAt: new Date(),
         })
         .where(eq(members.id, memberId));
@@ -99,6 +99,27 @@ export async function POST(
       ok: target.canViewPersonalInfo
         ? `${target.displayName}さんの生年月日の閲覧権限を外しました`
         : `${target.displayName}さんが生年月日を閲覧できるようにしました`,
+    });
+  } else if (action === "togglePassIssuer") {
+    // 入館証発行担当（メールアドレスを見られる）の付け外しは、マスター管理者だけができる
+    if (!(await isMasterAdmin(admin))) {
+      return redirectWithMessage(request, "/admin/members", { error: "この操作はできません" });
+    }
+    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    if (!target || target.isGuest) {
+      return redirectWithMessage(request, "/admin/members", { error: "メンバーが見つかりません" });
+    }
+    if (!target.canIssuePass && !target.isActive) {
+      return redirectWithMessage(request, "/admin/members", { error: "利用停止中の人は入館証発行担当にできません" });
+    }
+    await db
+      .update(members)
+      .set({ canIssuePass: !target.canIssuePass, updatedAt: new Date() })
+      .where(eq(members.id, memberId));
+    return redirectWithMessage(request, `/admin/members#m-${memberId}`, {
+      ok: target.canIssuePass
+        ? `${target.displayName}さんの入館証発行担当を外しました`
+        : `${target.displayName}さんを入館証発行担当にしました（出欠CSVでメールアドレスが見られます）`,
     });
   } else if (action === "withdraw" || action === "purge") {
     // 退部処理・完全削除は、マスター管理者だけができる（画面にもマスター管理者にだけ表示する）
@@ -135,6 +156,7 @@ export async function POST(
             isActive: false,
             role: "MEMBER",
             canViewPersonalInfo: false,
+            canIssuePass: false,
             updatedAt: new Date(),
           })
           .where(eq(members.id, target.id));

@@ -60,6 +60,8 @@ export const members = pgTable(
     memberCategory: text("member_category"),
     // 生年月日などの個人情報（member_private_info）を閲覧できる管理者かどうか。管理者でなくなると外れる
     canViewPersonalInfo: boolean("can_view_personal_info").notNull().default(false),
+    // 入館証発行担当（出欠CSVでメールアドレスを見られる管理者）かどうか。マスター管理者が付け外しする。管理者でなくなると外れる
+    canIssuePass: boolean("can_issue_pass").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

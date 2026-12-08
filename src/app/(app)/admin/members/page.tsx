@@ -117,6 +117,9 @@ export default async function AdminMembersPage({
                     {holds(m) && (
                       <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">🔒 生年月日閲覧</span>
                     )}
+                    {m.canIssuePass && (
+                      <span className="rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">🎫 入館証担当</span>
+                    )}
                     {!m.isActive && (
                       <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">利用停止中</span>
                     )}
@@ -166,6 +169,14 @@ export default async function AdminMembersPage({
                           <input type="hidden" name="action" value="togglePersonalInfo" />
                           <button type="submit" className={btn}>
                             {m.canViewPersonalInfo ? "閲覧権限を外す" : "生年月日の閲覧を許可"}
+                          </button>
+                        </form>
+                      )}
+                      {master && m.isActive && (
+                        <form action={`/api/admin/members/${m.id}`} method="POST">
+                          <input type="hidden" name="action" value="togglePassIssuer" />
+                          <button type="submit" className={btn}>
+                            {m.canIssuePass ? "入館証担当を外す" : "入館証発行担当にする"}
                           </button>
                         </form>
                       )}

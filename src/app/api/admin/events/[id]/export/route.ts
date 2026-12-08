@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
 import { getEventSurveyAnswers, getEventWithResponses } from "@/lib/queries";
 import { getPrivateInfos, GENDER_LABEL } from "@/lib/personalInfo";
 import { childCategoryFromBirthDate, memberCategoryLabel } from "@/lib/memberCategory";
@@ -7,6 +6,7 @@ import { STATUS_LABEL, formatDateTime } from "@/lib/labels";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { attendDaysLabel, attendsOn, eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { FESTIVAL_ROLES, hasRoles, roleLabel } from "@/lib/roles";
+import { getAttendanceExportAccess } from "@/lib/passIssuer";
 
 function csvEscape(value: string): string {
   if (/[",\r\n]/.test(value)) {
@@ -19,14 +19,14 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  try {
-    await requireAdmin();
-  } catch {
+  const access = await getAttendanceExportAccess();
+  if (!access) {
     const appUrl = resolveAppUrl(request.nextUrl.origin);
     const url = new URL("/dashboard", appUrl);
-    url.searchParams.set("error", "管理者のみ操作できます");
+    url.searchParams.set("error", "この操作はできません");
     return NextResponse.redirect(url);
   }
+  const { showEmail } = access;
 
   const { id: eventId } = await context.params;
   const detail = await getEventWithResponses(eventId);
@@ -90,7 +90,7 @@ export async function GET(
     ...summary,
     [
       "メンバー名",
-      "メールアドレス",
+      ...(showEmail ? ["メールアドレス"] : []),
       "種別",
       "メンバー区分",
       "性別",
@@ -136,7 +136,7 @@ export async function GET(
     rows.push(
       [
         csvEscape(member.displayName),
-        csvEscape(member.googleEmail ?? member.guestEmail ?? ""),
+        ...(showEmail ? [csvEscape(member.googleEmail ?? member.guestEmail ?? "")] : []),
         member.isGuest
           ? member.parentId
             ? csvEscape(`子ども（${detail.nameById.get(member.parentId) ?? ""}さんの家族）`)
@@ -162,7 +162,7 @@ export async function GET(
     rows.push(
       [
         csvEscape(member.displayName),
-        csvEscape(member.googleEmail ?? ""),
+        ...(showEmail ? [csvEscape(member.googleEmail ?? "")] : []),
         "メンバー",
         csvEscape(categoryOf(member)),
         genderOf(member),
