@@ -108,9 +108,9 @@ export default async function AdminEventDetailPage({
             出欠CSV
           </a>
           {features.passIssuer && (
-            <a href={`/api/admin/events/${event.id}/pass-export`} className={btn}>
+            <Link href={`/events/${event.id}/pass`} className={btn}>
               入館証用リスト（参加・調整中）
-            </a>
+            </Link>
           )}
           <Link href={`/events/${event.id}`} className={`${btn} col-span-2`}>
             メンバー画面で見る（写真の追加はこちら）

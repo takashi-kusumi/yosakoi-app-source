@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { features } from "@/orgs";
-import { getEventWithResponses } from "@/lib/queries";
-import { STATUS_LABEL } from "@/lib/labels";
 import { resolveAppUrl } from "@/lib/appUrl";
-import { attendDaysLabel, eventDayKeys } from "@/lib/multiday";
+import { getPassList } from "@/lib/passList";
 import { getAttendanceExportAccess } from "@/lib/passIssuer";
 
 function csvEscape(value: string): string {
@@ -31,17 +29,11 @@ export async function GET(
   const { showEmail } = access;
 
   const { id: eventId } = await context.params;
-  const detail = await getEventWithResponses(eventId);
-  if (!detail) {
+  const list = await getPassList(eventId, showEmail);
+  if (!list) {
     return NextResponse.json({ error: "イベントが見つかりません" }, { status: 404 });
   }
-
-  const dayKeys = eventDayKeys(detail.event);
-  const multiDay = dayKeys.length > 1;
-  const statusOrder: Record<string, number> = { ATTENDING: 0, UNDECIDED: 1 };
-  const going = detail.answered
-    .filter(({ response }) => response.status === "ATTENDING" || response.status === "UNDECIDED")
-    .sort((a, b) => statusOrder[a.response.status] - statusOrder[b.response.status]);
+  const { multiDay } = list;
 
   const rows: string[] = [
     [
@@ -52,27 +44,21 @@ export async function GET(
       ...(multiDay ? ["参加日"] : []),
     ].join(","),
   ];
-  for (const { member, response } of going) {
+  for (const r of list.rows) {
     rows.push(
       [
-        csvEscape(member.displayName),
-        ...(showEmail ? [csvEscape(member.googleEmail ?? member.guestEmail ?? "")] : []),
-        member.isGuest
-          ? member.parentId
-            ? csvEscape(`子ども（${detail.nameById.get(member.parentId) ?? ""}さんの家族）`)
-            : "体験参加"
-          : "メンバー",
-        csvEscape(STATUS_LABEL[response.status] ?? response.status),
-        ...(multiDay
-          ? [response.status === "ATTENDING" ? csvEscape(attendDaysLabel(response.attendDays, dayKeys) ?? "全日") : ""]
-          : []),
+        csvEscape(r.name),
+        ...(showEmail ? [csvEscape(r.email ?? "")] : []),
+        csvEscape(r.kind),
+        csvEscape(r.statusLabel),
+        ...(multiDay ? [csvEscape(r.days ?? "")] : []),
       ].join(",")
     );
   }
 
   // Excelでの文字化けを避けるためUTF-8 BOMを付与
   const csv = "﻿" + rows.join("\r\n") + "\r\n";
-  const safeTitle = detail.event.title.replace(/[\\/:*?"<>|]/g, "_");
+  const safeTitle = list.event.title.replace(/[\\/:*?"<>|]/g, "_");
 
   return new NextResponse(csv, {
     status: 200,

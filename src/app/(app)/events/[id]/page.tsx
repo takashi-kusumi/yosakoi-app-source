@@ -137,15 +137,15 @@ export default async function EventDetailPage({
         <section className="rounded-2xl border border-sky-200 bg-sky-50/60 px-4 py-3.5">
           <p className="text-sm font-bold text-neutral-800">🎫 入館証発行担当</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
-            この予定の参加・調整中の人のリスト（メールアドレス付き）をCSVでダウンロードできます。取り扱いに注意してください。
+            この予定の参加・調整中の人のリスト（メールアドレス付き）を画面で見られます。画面からCSVもダウンロードできます。取り扱いに注意してください。
           </p>
           <div className="mt-2.5 grid grid-cols-2 gap-2">
-            <a
-              href={`/api/admin/events/${event.id}/pass-export`}
+            <Link
+              href={`/events/${event.id}/pass`}
               className="rounded-lg bg-neutral-900 py-2 text-center text-xs font-bold text-white"
             >
-              入館証用リスト
-            </a>
+              入館証用リストを見る
+            </Link>
             <a
               href={`/api/admin/events/${event.id}/export`}
               className="rounded-lg border border-neutral-300 bg-white py-2 text-center text-xs font-bold text-neutral-800"
