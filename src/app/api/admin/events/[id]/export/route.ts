@@ -7,6 +7,7 @@ import { resolveAppUrl } from "@/lib/appUrl";
 import { attendDaysLabel, attendsOn, eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { FESTIVAL_ROLES, hasRoles, roleLabel } from "@/lib/roles";
 import { getAttendanceExportAccess } from "@/lib/passIssuer";
+import { features } from "@/orgs";
 
 function csvEscape(value: string): string {
   if (/[",\r\n]/.test(value)) {
@@ -70,7 +71,7 @@ export async function GET(
           role ? response.role === role : !response.role || !roleOrder.includes(response.role)
         );
         if (list.length === 0) continue;
-        if (role === "PERFORMER") {
+        if (role === "PERFORMER" && features.birthDateGender) {
           const male = list.filter((a) => privateInfos.get(a.member.id)?.gender === "MALE").length;
           const female = list.filter((a) => privateInfos.get(a.member.id)?.gender === "FEMALE").length;
           const unknown = list.length - male - female;
@@ -92,8 +93,8 @@ export async function GET(
       "メンバー名",
       ...(showEmail ? ["メールアドレス"] : []),
       "種別",
-      "メンバー区分",
-      "性別",
+      ...(features.category ? ["メンバー区分"] : []),
+      ...(features.birthDateGender ? ["性別"] : []),
       "回答",
       ...(multiDay ? ["参加日"] : []),
       ...(showRoles ? ["役割"] : []),
@@ -142,8 +143,8 @@ export async function GET(
             ? csvEscape(`子ども（${detail.nameById.get(member.parentId) ?? ""}さんの家族）`)
             : "体験参加"
           : "メンバー",
-        csvEscape(categoryOf(member)),
-        genderOf(member),
+        ...(features.category ? [csvEscape(categoryOf(member))] : []),
+        ...(features.birthDateGender ? [genderOf(member)] : []),
         csvEscape(STATUS_LABEL[response.status] ?? response.status),
         ...(multiDay
           ? [response.status === "ATTENDING" ? (attendDaysLabel(response.attendDays, dayKeys) ?? "全日") : ""]
@@ -164,8 +165,8 @@ export async function GET(
         csvEscape(member.displayName),
         ...(showEmail ? [csvEscape(member.googleEmail ?? "")] : []),
         "メンバー",
-        csvEscape(categoryOf(member)),
-        genderOf(member),
+        ...(features.category ? [csvEscape(categoryOf(member))] : []),
+        ...(features.birthDateGender ? [genderOf(member)] : []),
         "未回答",
         ...(multiDay ? [""] : []),
         ...(showRoles ? [""] : []),

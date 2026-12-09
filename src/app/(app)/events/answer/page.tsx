@@ -5,6 +5,7 @@ import { FlashMessage } from "@/components/FlashMessage";
 import { BulkAnswerForm, type BulkEventRow } from "@/components/BulkAnswerForm";
 import { BackLink, EmptyState, PageTitle } from "@/components/ui";
 import { hasRoles } from "@/lib/roles";
+import { features } from "@/orgs";
 import { getChildren, getChildResponsesForEvents } from "@/lib/children";
 
 export default async function BulkAnswerPage({
@@ -52,7 +53,7 @@ export default async function BulkAnswerPage({
       <p className="-mt-2 text-xs text-neutral-400">
         回答を受付中の予定を一覧で選んで、最後に一度だけ保存します（{rows.length}件）。
       </p>
-      {rows.length === 0 ? <EmptyState>回答を受付中の予定はありません</EmptyState> : <BulkAnswerForm rows={rows} kids={kids.map((k) => ({ id: k.id, displayName: k.displayName, hasEmail: !!k.email }))} />}
+      {rows.length === 0 ? <EmptyState>回答を受付中の予定はありません</EmptyState> : <BulkAnswerForm rows={rows} kids={kids.map((k) => ({ id: k.id, displayName: k.displayName, hasEmail: !features.passIssuer || !!k.email }))} />}
     </div>
   );
 }

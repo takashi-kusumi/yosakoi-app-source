@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { features } from "@/orgs";
 import { getAllMembers } from "@/lib/queries";
 import { getCurrentMember } from "@/lib/auth";
 import { FlashMessage } from "@/components/FlashMessage";
@@ -40,7 +41,8 @@ export default async function AdminMembersPage({
     getChildrenByParents(ids),
   ]);
   // 権限を自動で付けた直後でも正しく表示されるよう、自分の行は viewer の結果を使う
-  const holds = (m: (typeof memberList)[number]) => (m.id === me?.id ? viewer : m.canViewPersonalInfo && m.role === "ADMIN");
+  const holds = (m: (typeof memberList)[number]) =>
+    features.birthDateGender && (m.id === me?.id ? viewer : m.canViewPersonalInfo && m.role === "ADMIN");
 
   const btn = "rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-50";
   const incomplete = await countIncompleteMembers();
@@ -65,12 +67,13 @@ export default async function AdminMembersPage({
         <span>
           <span className="block text-sm font-bold text-neutral-800">📋 登録状況を確認</span>
           <span className={`mt-0.5 block text-[11px] ${incomplete > 0 ? "text-amber-700" : "text-neutral-500"}`}>
-            {incomplete > 0 ? `未登録の項目がある人が${incomplete}人います（規約の同意・生年月日など）` : "全員の登録がそろっています"}
+            {incomplete > 0 ? `未登録の項目がある人が${incomplete}人います（規約の同意${features.birthDateGender ? "・生年月日" : ""}など）` : "全員の登録がそろっています"}
           </span>
         </span>
         <span className="text-neutral-300">›</span>
       </Link>
 
+      {features.address && (
       <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
         <p className="text-sm font-bold text-neutral-800">🏫 団体登録用の名簿</p>
         <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
@@ -82,6 +85,7 @@ export default async function AdminMembersPage({
           </button>
         </form>
       </section>
+      )}
 
       {viewer && (
         <section className="rounded-2xl border border-orange-200 bg-orange-50/60 px-4 py-3.5">
@@ -117,7 +121,7 @@ export default async function AdminMembersPage({
                     {holds(m) && (
                       <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">🔒 生年月日閲覧</span>
                     )}
-                    {m.canIssuePass && (
+                    {features.passIssuer && m.canIssuePass && (
                       <span className="rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">🎫 入館証担当</span>
                     )}
                     {!m.isActive && (
@@ -134,12 +138,14 @@ export default async function AdminMembersPage({
                       {" ・ "}性別: {info?.gender ? GENDER_LABEL[info.gender] : <span className="text-amber-700">未登録</span>}
                     </p>
                   )}
+                  {features.address && (
                   <p className="text-[11px] text-neutral-500">
                     住民票の住所:{" "}
                     {addr?.home ? `${addr.home.prefecture} ${addr.home.city}` : <span className="text-amber-700">未登録</span>}
                     {" ・ "}勤務地:{" "}
                     {addr?.work ? `${addr.work.prefecture} ${addr.work.city}` : <span className="text-amber-700">未登録</span>}
                   </p>
+                  )}
                   <p className="text-[11px] text-neutral-500">
                     利用規約: {agreedAt ? `${shortDate(agreedAt)} 同意` : <span className="text-amber-700">未同意</span>}
                   </p>
@@ -172,7 +178,7 @@ export default async function AdminMembersPage({
                           </button>
                         </form>
                       )}
-                      {master && m.isActive && (
+                      {features.passIssuer && master && m.isActive && (
                         <form action={`/api/admin/members/${m.id}`} method="POST">
                           <input type="hidden" name="action" value="togglePassIssuer" />
                           <button type="submit" className={btn}>

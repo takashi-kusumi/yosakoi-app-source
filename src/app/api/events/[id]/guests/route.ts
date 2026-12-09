@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { features, org } from "@/orgs";
 import { db } from "@/db";
 import { events, members } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -35,15 +36,18 @@ export async function POST(
   }
 
   if (action === "add") {
+    if (!features.guests) {
+      return redirectWithMessage(request, back, { error: "この団体では、体験者を追加できません" });
+    }
     if (hasRoles(event)) {
-      return redirectWithMessage(request, back, { error: "よさこい祭りには体験者を追加できません" });
+      return redirectWithMessage(request, back, { error: `${org.eventTypeLabels.FESTIVAL}には体験者を追加できません` });
     }
     if (!isEventOpen(event)) {
       return redirectWithMessage(request, back, { error: "この予定は回答受付を締め切っています" });
     }
     const displayName = String(formData.get("displayName") || "").trim().slice(0, 50);
     const note = String(formData.get("note") || "").trim().slice(0, MAX_RESPONSE_NOTE_LENGTH);
-    const guestEmail = normalizeEmail(formData.get("email"));
+    const guestEmail = features.passIssuer ? normalizeEmail(formData.get("email")) : null;
     if (!displayName) {
       return redirectWithMessage(request, back, { error: "体験者の名前を入力してください" });
     }
@@ -93,7 +97,7 @@ export async function POST(
     const displayName = String(formData.get("displayName") || "").trim().slice(0, 50);
     const note = String(formData.get("note") || "").trim().slice(0, MAX_RESPONSE_NOTE_LENGTH);
     const status = formData.get("status");
-    const guestEmail = normalizeEmail(formData.get("email"));
+    const guestEmail = features.passIssuer ? normalizeEmail(formData.get("email")) : null;
     if (!displayName) {
       return redirectWithMessage(request, back, { error: "名前を入力してください" });
     }

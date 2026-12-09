@@ -16,6 +16,7 @@ import {
 import { TERMS_VERSION } from "@/lib/terms";
 import { optionalAddressFromForm, optionalAddressesFromForm } from "@/lib/address";
 import { memberCategoryFromForm } from "@/lib/memberCategory";
+import { features } from "@/orgs";
 
 /**
  * 本人のプロフィール操作
@@ -44,24 +45,31 @@ export async function POST(request: NextRequest) {
     if (addressForm.error) {
       return redirectWithMessage(request, "/welcome", { error: addressForm.error });
     }
-    if (!birthDate) {
+    if (features.birthDateGender && !birthDate) {
       return redirectWithMessage(request, "/welcome", { error: "生年月日が正しくありません" });
     }
-    if (!gender) {
+    if (features.birthDateGender && !gender) {
       return redirectWithMessage(request, "/welcome", { error: "性別を選んでください" });
     }
-    if (!memberCategory) {
+    if (features.category && !memberCategory) {
       return redirectWithMessage(request, "/welcome", { error: "区分を選んでください" });
     }
     if (!agreed) {
       return redirectWithMessage(request, "/welcome", { error: "規約への同意が必要です" });
     }
     await db.transaction(async (tx) => {
-      await savePrivateInfo(member.id, { birthDate, gender, ...addressForm.values }, tx);
+      // 生年月日・性別・住まいは、団体の設定でオンのときだけ保存する
+      if (features.birthDateGender && birthDate) {
+        await savePrivateInfo(
+          member.id,
+          { birthDate, ...(gender ? { gender } : {}), ...(features.address ? addressForm.values : {}) },
+          tx
+        );
+      }
       await recordTermsAgreement(member.id, tx);
       await tx
         .update(members)
-        .set({ displayName: fullName, memberCategory, onboardedAt: new Date(), updatedAt: new Date() })
+        .set({ displayName: fullName, memberCategory: features.category ? memberCategory : null, onboardedAt: new Date(), updatedAt: new Date() })
         .where(eq(members.id, member.id));
     });
     return redirectWithMessage(request, "/dashboard", { ok: `${fullName}さん、ようこそ！` });
@@ -69,18 +77,19 @@ export async function POST(request: NextRequest) {
 
   if (action === "completeRequired") {
     const [current, agreedAt] = await Promise.all([getPrivateInfo(member.id), getCurrentTermsAgreement(member.id)]);
-    const birthDate = current?.birthDate ? null : birthDateFromForm(formData);
-    const gender = current?.gender ? null : genderFromForm(formData);
+    const birthDate = !features.birthDateGender || current?.birthDate ? null : birthDateFromForm(formData);
+    const gender = !features.birthDateGender || current?.gender ? null : genderFromForm(formData);
     // お住まい・勤務地は任意（入力されたときだけ保存）
     const addressForm = optionalAddressesFromForm(formData);
     if (addressForm.error) {
       return redirectWithMessage(request, "/welcome/required", { error: addressForm.error });
     }
-    const address = addressForm.values && Object.keys(addressForm.values).length > 0 ? addressForm.values : null;
-    if (!current?.birthDate && !birthDate) {
+    const address =
+      features.address && addressForm.values && Object.keys(addressForm.values).length > 0 ? addressForm.values : null;
+    if (features.birthDateGender && !current?.birthDate && !birthDate) {
       return redirectWithMessage(request, "/welcome/required", { error: "生年月日が正しくありません" });
     }
-    if (!current?.gender && !gender) {
+    if (features.birthDateGender && !current?.gender && !gender) {
       return redirectWithMessage(request, "/welcome/required", { error: "性別を選んでください" });
     }
     if (!agreedAt && !agreed) {
@@ -112,6 +121,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "updatePrivateInfo") {
+    if (!features.birthDateGender) return redirectWithMessage(request, "/me", { error: "この操作はできません" });
     const birthDate = birthDateFromForm(formData);
     const gender = genderFromForm(formData);
     if (!birthDate) {
@@ -125,6 +135,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "updateCategory") {
+    if (!features.category) return redirectWithMessage(request, "/me", { error: "この操作はできません" });
     const memberCategory = memberCategoryFromForm(formData);
     if (!memberCategory) {
       return redirectWithMessage(request, "/me", { error: "区分を選んでください" });
@@ -134,6 +145,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "updateAddress") {
+    if (!features.address) return redirectWithMessage(request, "/me", { error: "この操作はできません" });
     const home = optionalAddressFromForm(formData, "home");
     const work = optionalAddressFromForm(formData, "work");
     const error = home.error ?? work.error;

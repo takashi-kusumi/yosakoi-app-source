@@ -65,7 +65,8 @@ npm run dev            # http://localhost:3000
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | ○ | GoogleログインのOAuthクライアント |
 | `GOOGLE_CALENDAR_ID` / `GOOGLE_SERVICE_ACCOUNT_JSON` | | Googleカレンダー連携（未設定なら連携しない） |
 | `R2_ENDPOINT` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` | | 写真の保存先（未設定なら写真のアップロード不可） |
-| `MASTER_ADMIN_EMAIL` | | メンバーの退部処理・完全削除ができるマスター管理者のGoogleアカウント（未設定なら最初に登録した管理者） |
+| `NEXT_PUBLIC_ORG_ID` | | どの団体の設定で動かすか（`src/orgs/` にある設定の名前。未設定ならソフトバンクよさこい部 `yosakoi`）。ビルドのときに決まる |
+| `MASTER_ADMIN_EMAIL` | | メンバーの退部処理・完全削除ができるマスター管理者のGoogleアカウント（未設定なら最初に登録した管理者。設定で最初の管理者をメールアドレスで決める団体では必須） |
 
 ## ディレクトリ構成（主要なもの）
 
@@ -86,6 +87,7 @@ src/
   components/           画面の部品
   db/schema.ts          データベーススキーマ（Drizzle）
   lib/                  認証・クエリ・Googleカレンダー連携・告知文の作成など
+  orgs/                 団体ごとの設定（名前・規約・区分・役割・機能のオン・オフ）。yosakoi/ がよさこい部、sample.ts が新しい団体のひな形
   proxy.ts              ログイン必須ページの保護
 public/tutorial/        使い方の画像
 ```

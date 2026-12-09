@@ -1,6 +1,8 @@
 // 使い方（チュートリアル）の内容。サーバー・クライアントどちらからも読み込めるように別ファイルにしている。
 // 画像は実際のアプリ画面のスクリーンショット（public/tutorial/、スマホ1画面分）。オレンジの枠が操作する場所。
 
+import { features, org } from "@/orgs";
+
 export type Slide = { id: string; image: string; imageAlt: string; title: string; body: string };
 
 const S = (id: string, imageAlt: string, title: string, body: string): Slide => ({
@@ -31,12 +33,14 @@ export const MEMBER_GUIDE: Slide[] = [
     "遅刻・早退はメモを付けて",
     "カードを押すと予定の詳細が開きます。「30分遅れます」などのメモを書いてから回答ボタンを押してください。メモはみんなの参加状況にも表示されます。"
   ),
+  ...(features.guests ? [
   S(
     "guest",
     "体験者を追加するフォーム",
     "体験に来る人を追加",
     "体験に来る友だちがいたら、予定の詳細の「体験者を追加」から名前だけで登録できます（体験者のログインは不要です）。"
   ),
+  ] : []),
   S(
     "events",
     "予定タブのカレンダー表示と、種類の絞り込み",
@@ -51,9 +55,11 @@ export const MEMBER_GUIDE: Slide[] = [
   ),
   S(
     "profile",
-    "プロフィール画面の名前と生年月日",
-    "名前・生年月日の変更",
-    "右上のアイコンを押すとプロフィールが開きます。名前や生年月日の変更、部の規約の確認はここからできます。お子さんと一緒に参加する人は、ここでお子さんを登録すると、予定の詳細で「一緒に参加するお子さん」を選べます。"
+    features.birthDateGender ? "プロフィール画面の名前と生年月日" : "プロフィール画面の名前",
+    features.birthDateGender ? "名前・生年月日の変更" : "名前の変更",
+    `右上のアイコンを押すとプロフィールが開きます。${features.birthDateGender ? "名前や生年月日" : "名前"}の変更、${org.terms.heading}の確認はここからできます。${
+      features.children ? "お子さんと一緒に参加する人は、ここでお子さんを登録すると、予定の詳細で「一緒に参加するお子さん」を選べます。" : ""
+    }`
   ),
   S(
     "a2hs",

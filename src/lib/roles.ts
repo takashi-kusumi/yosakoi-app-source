@@ -1,24 +1,16 @@
-// よさこい祭りに参加するときの役割。サーバー・クライアントどちらからも使える。
+// お祭りに参加するときの役割。サーバー・クライアントどちらからも使える。
+import { org } from "@/orgs";
 
-export const FESTIVAL_ROLES = [
-  // PERFORMER は以前「演者（踊り子/中旗/道具演出）」だった（分ける前に回答した人は「演者（踊り子）」として表示される）
-  { value: "PERFORMER", label: "演者（踊り子）", short: "踊り子" },
-  { value: "PERFORMER_PROPS", label: "演者（中旗や道具演出など）", short: "中旗・道具" },
-  { value: "BIG_FLAG", label: "専門職（大旗）", short: "大旗" },
-  { value: "SINGER_MC", label: "専門職（歌手/MC）", short: "歌手/MC" },
-  { value: "SUPPORT", label: "サポート（給水・鳴子拾い等）", short: "サポート" },
-  { value: "PHOTO", label: "サポート（撮影）", short: "撮影" },
-  { value: "CHEER", label: "応援", short: "応援" },
-  { value: "OTHER", label: "その他", short: "その他" },
-] as const;
+/** 役割の一覧（団体ごとの設定 src/orgs/ にある） */
+export const FESTIVAL_ROLES = org.festivalRoles;
 
-export type FestivalRole = (typeof FESTIVAL_ROLES)[number]["value"];
+export type FestivalRole = string;
 
 export const MAX_ROLE_OTHER_LENGTH = 30;
 
-/** 役割を選べる予定か（よさこい祭りだけ） */
+/** 役割を選べる予定か（種類が FESTIVAL で、役割の機能がオンの団体だけ） */
 export function hasRoles(event: { type: string }): boolean {
-  return event.type === "FESTIVAL";
+  return org.features.roles && event.type === "FESTIVAL";
 }
 
 export function isFestivalRole(v: unknown): v is FestivalRole {

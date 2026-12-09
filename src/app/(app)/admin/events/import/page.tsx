@@ -1,4 +1,5 @@
 import { FlashMessage } from "@/components/FlashMessage";
+import { EVENT_TYPE_LABELS } from "@/lib/labels";
 import { BackLink, Card, PageTitle } from "@/components/ui";
 import { CsvImportForm } from "@/components/CsvImportForm";
 import { IMPORT_COLUMNS, MAX_IMPORT_ROWS } from "@/lib/eventImport";
@@ -47,7 +48,7 @@ export default async function ImportEventsPage({
         <p className="mt-0.5 text-[11px] text-neutral-400">1行目の見出し: {IMPORT_COLUMNS.join("・")}</p>
         <dl className="mt-2 space-y-1.5 text-xs text-neutral-600">
           <div>
-            <dt className="inline font-bold">種類（必須）:</dt> <dd className="inline">練習／よさこい祭り／飲み会・イベント</dd>
+            <dt className="inline font-bold">種類（必須）:</dt> <dd className="inline">{Object.values(EVENT_TYPE_LABELS).join("／")}</dd>
           </div>
           <div>
             <dt className="inline font-bold">タイトル（必須）</dt>

@@ -20,21 +20,25 @@ export const IMPORT_COLUMNS = [
 ] as const;
 
 export const IMPORT_TEMPLATE_ROWS = [
-  ["練習", "通常練習", "2027/1/9", "", "10:00", "13:00", "代々木体育館", "持ち物: 鳴子・タオル", "", "2027/1/8 21:00"],
-  ["よさこい祭り", "原宿表参道元氣祭", "2027/8/28", "2027/8/29", "", "", "原宿・表参道", "", "6000", "2027/7/31 23:59"],
-  ["飲み会・イベント", "新年会", "2027/1/23", "", "18:30", "21:00", "新宿", "", "4000", ""],
+  [EVENT_TYPE_LABELS.PRACTICE, "通常練習", "2027/1/9", "", "10:00", "13:00", "代々木体育館", "持ち物: 鳴子・タオル", "", "2027/1/8 21:00"],
+  [EVENT_TYPE_LABELS.FESTIVAL, "原宿表参道元氣祭", "2027/8/28", "2027/8/29", "", "", "原宿・表参道", "", "6000", "2027/7/31 23:59"],
+  [EVENT_TYPE_LABELS.PARTY, "新年会", "2027/1/23", "", "18:30", "21:00", "新宿", "", "4000", ""],
 ];
 
 /** 種類の書き方の揺れを吸収する */
 const TYPE_ALIASES: Record<string, EventTypeValue> = {
+  // 団体ごとの表示名（設定にある名前）をそのまま書いてもよい
+  [EVENT_TYPE_LABELS.PRACTICE]: "PRACTICE",
+  [EVENT_TYPE_LABELS.FESTIVAL]: "FESTIVAL",
+  [EVENT_TYPE_LABELS.PARTY]: "PARTY",
   練習: "PRACTICE",
-  よさこい祭り: "FESTIVAL",
   祭り: "FESTIVAL",
   お祭り: "FESTIVAL",
+  よさこい祭り: "FESTIVAL",
   よさこい: "FESTIVAL",
-  "飲み会・イベント": "PARTY",
   飲み会: "PARTY",
   イベント: "PARTY",
+  "飲み会・イベント": "PARTY",
   PRACTICE: "PRACTICE",
   FESTIVAL: "FESTIVAL",
   PARTY: "PARTY",
@@ -176,7 +180,7 @@ export function validateImport(rows: string[][]): { rows: ImportRow[]; error?: s
     const errors: string[] = [];
 
     const type = TYPE_ALIASES[get("種類")];
-    if (!type) errors.push(`種類「${get("種類")}」が分かりません（練習／よさこい祭り／飲み会・イベント）`);
+    if (!type) errors.push(`種類「${get("種類")}」が分かりません（${Object.values(EVENT_TYPE_LABELS).join("／")}）`);
     const title = get("タイトル").slice(0, 100);
     if (!title) errors.push("タイトルが空です");
 

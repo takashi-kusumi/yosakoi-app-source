@@ -1,15 +1,12 @@
 import { eventDayKeys, formatDayKey } from "@/lib/multiday";
+import { org } from "@/orgs";
 
-export const EVENT_TYPE_LABELS: Record<string, string> = {
-  PRACTICE: "練習",
-  FESTIVAL: "よさこい祭り",
-  PARTY: "飲み会・イベント",
-};
+export const EVENT_TYPE_LABELS: Record<string, string> = { ...org.eventTypeLabels };
 
 export const EVENT_TYPE_OPTIONS = [
-  { value: "PRACTICE", label: "練習" },
-  { value: "FESTIVAL", label: "よさこい祭り" },
-  { value: "PARTY", label: "飲み会・イベント" },
+  { value: "PRACTICE", label: org.eventTypeLabels.PRACTICE },
+  { value: "FESTIVAL", label: org.eventTypeLabels.FESTIVAL },
+  { value: "PARTY", label: org.eventTypeLabels.PARTY },
 ] as const;
 
 export const VALID_EVENT_TYPES = ["PRACTICE", "FESTIVAL", "PARTY"] as const;
@@ -267,7 +264,7 @@ export const SURVEY_QUESTION_TYPE_OPTIONS = [
 export const VALID_SURVEY_QUESTION_TYPES = ["TEXT", "SINGLE", "MULTI"] as const;
 export type SurveyQuestionType = (typeof VALID_SURVEY_QUESTION_TYPES)[number];
 
-/** 片日参加の許可をとる運営陣（名前が変わったらここを直す） */
-export const PARTIAL_APPROVERS = ["りか", "のりこ", "くすみん"];
+/** 片日参加の許可をとる運営陣（名前は団体ごとの設定 src/orgs/ にある） */
+export const PARTIAL_APPROVERS = org.partialApprovers;
 /** 片日参加のチェックボックスの文言 */
 export const PARTIAL_APPROVAL_LABEL = `${PARTIAL_APPROVERS.join("or")}の許可済み（必須）`;

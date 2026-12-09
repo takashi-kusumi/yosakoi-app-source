@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { features } from "@/orgs";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { members } from "@/db/schema";
@@ -15,7 +16,7 @@ import { childFromForm, getChildren, MAX_CHILDREN } from "@/lib/children";
 export async function POST(request: NextRequest) {
   const member = await getCurrentMember();
   if (!member) return redirectWithMessage(request, "/login");
-  if (member.isGuest) return redirectWithMessage(request, "/me", { error: "この操作はできません" });
+  if (member.isGuest || !features.children) return redirectWithMessage(request, "/me", { error: "この操作はできません" });
 
   const formData = await request.formData();
   const action = formData.get("action");
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
         parentId: member.id,
         onboardedAt: new Date(),
       });
-      await savePrivateInfo(id, { birthDate, gender }, tx);
+      await savePrivateInfo(id, { birthDate, ...(gender ? { gender } : {}) }, tx);
     });
     return redirectWithMessage(request, "/me", { ok: `${displayName}さんを登録しました` });
   }
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
         .update(members)
         .set({ displayName, guestEmail: email, updatedAt: new Date() })
         .where(eq(members.id, child.id));
-      await savePrivateInfo(child.id, { birthDate, gender }, tx);
+      await savePrivateInfo(child.id, { birthDate, ...(gender ? { gender } : {}) }, tx);
     });
     return redirectWithMessage(request, "/me", { ok: `${displayName}さんの情報を変更しました` });
   }

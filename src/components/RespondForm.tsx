@@ -1,4 +1,5 @@
 import { attendDaysLabel, formatDayKey, parseAttendDays } from "@/lib/multiday";
+import { features } from "@/orgs";
 import { RoleSelect } from "@/components/RoleSelect";
 import { PARTIAL_APPROVAL_LABEL } from "@/lib/labels";
 import { MemoInput } from "@/components/MemoInput";
@@ -55,7 +56,8 @@ export function RespondForm({
   currentRole?: string | null;
   currentRoleOther?: string | null;
 }) {
-  const multiDay = variant === "full" && dayKeys.length > 1;
+  // 片日参加は、団体の設定でオンのときだけ選べる
+  const multiDay = variant === "full" && dayKeys.length > 1 && features.partialDays;
   const partialLabel = currentStatus === "ATTENDING" ? attendDaysLabel(currentAttendDays, dayKeys) : null;
   const chosen = parseAttendDays(currentAttendDays);
   // メモ欄で Enter（完了）を押したときに、今の回答のまま保存するためのボタン

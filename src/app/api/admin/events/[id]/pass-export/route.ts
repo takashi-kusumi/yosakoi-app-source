@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { features } from "@/orgs";
 import { getEventWithResponses } from "@/lib/queries";
 import { STATUS_LABEL } from "@/lib/labels";
 import { resolveAppUrl } from "@/lib/appUrl";
@@ -20,7 +21,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const access = await getAttendanceExportAccess();
+  const access = features.passIssuer ? await getAttendanceExportAccess() : null;
   if (!access) {
     const appUrl = resolveAppUrl(request.nextUrl.origin);
     const url = new URL("/dashboard", appUrl);

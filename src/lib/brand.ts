@@ -1,4 +1,6 @@
-// アプリに表示するチーム名。ここを変えると、画面上部・ログイン画面・ブラウザのタブ名がまとめて変わる。
-// （ホーム画面に追加したときのアイコン名は public/manifest.webmanifest の short_name で別に設定）
-export const APP_NAME = "ソフトバンクよさこい部";
-export const APP_SHORT_NAME = "よさこい部";
+// アプリに表示するチーム名。値は団体ごとの設定（src/orgs/）にある。
+// （ホーム画面に追加したときのアイコン名は src/app/manifest.ts が同じ設定から作る）
+import { org } from "@/orgs";
+
+export const APP_NAME = org.name;
+export const APP_SHORT_NAME = org.shortName;

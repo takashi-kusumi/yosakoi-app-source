@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { features } from "@/orgs";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { members } from "@/db/schema";
@@ -17,6 +18,11 @@ function cell(value: string): string {
 }
 
 export async function GET(request: NextRequest) {
+  if (!features.address) {
+    const url = new URL("/dashboard", resolveAppUrl(request.nextUrl.origin));
+    url.searchParams.set("error", "この団体では、住まい・勤務地を集めていないため、団体登録用の名簿は使えません");
+    return NextResponse.redirect(url);
+  }
   try {
     await requireAdmin();
   } catch {

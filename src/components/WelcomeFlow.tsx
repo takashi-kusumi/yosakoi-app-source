@@ -11,6 +11,7 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { AddressFields } from "@/components/AddressFields";
 import { MemberCategorySelect } from "@/components/MemberCategorySelect";
 import { MEMBER_CATEGORY_AS_OF } from "@/lib/memberCategory";
+import { features, org } from "@/orgs";
 
 type Step = "profile" | "terms" | "tour";
 
@@ -36,9 +37,10 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
   const goToTerms = () => {
     const form = formRef.current;
     if (!form) return;
-    const fields = ["lastName", "firstName", "birthYear", "birthMonth", "birthDay"].map(
-      (n) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement
-    );
+    const names = features.birthDateGender
+      ? ["lastName", "firstName", "birthYear", "birthMonth", "birthDay"]
+      : ["lastName", "firstName"];
+    const fields = names.map((n) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement);
     const genderInput = form.querySelector<HTMLInputElement>('input[name="gender"]');
     const categoryInput = form.querySelector<HTMLInputElement>('input[name="memberCategory"]');
     const invalid = [...fields, genderInput, categoryInput].find((f) => f && !f.checkValidity());
@@ -46,11 +48,13 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
       invalid.reportValidity();
       return;
     }
-    const [, , y, m, d] = fields.map((f) => Number(f.value));
-    const date = new Date(Date.UTC(y, m - 1, d));
-    if (date.getUTCMonth() !== m - 1 || date.getTime() > Date.now()) {
-      setDateError("生年月日が正しくありません");
-      return;
+    if (features.birthDateGender) {
+      const [, , y, m, d] = fields.map((f) => Number(f.value));
+      const date = new Date(Date.UTC(y, m - 1, d));
+      if (date.getUTCMonth() !== m - 1 || date.getTime() > Date.now()) {
+        setDateError("生年月日が正しくありません");
+        return;
+      }
     }
     setDateError(null);
     setStep("terms");
@@ -77,15 +81,17 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
             はじめに、あなたのことを教えてください。
           </p>
         </div>
-        <div className="flex items-center gap-2.5 pt-1">
-          <span className="h-px flex-1 bg-neutral-300" />
-          <span className="rounded-full bg-orange-50 px-3 py-1 text-center text-xs font-bold leading-snug text-orange-700">
-            部の保険の手続きに使用します
-          </span>
-          <span className="h-px flex-1 bg-neutral-300" />
-        </div>
+        {features.birthDateGender && (
+          <div className="flex items-center gap-2.5 pt-1">
+            <span className="h-px flex-1 bg-neutral-300" />
+            <span className="rounded-full bg-orange-50 px-3 py-1 text-center text-xs font-bold leading-snug text-orange-700">
+              部の保険の手続きに使用します
+            </span>
+            <span className="h-px flex-1 bg-neutral-300" />
+          </div>
+        )}
         <div>
-          <p className="mb-1 text-xs font-semibold text-neutral-600">お名前（戸籍上のフルネーム・必須）</p>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">{features.birthDateGender ? "お名前（戸籍上のフルネーム・必須）" : "お名前（フルネーム・必須）"}</p>
           <input type="hidden" name="fullName" value={trimmed} />
           <div className="flex gap-2">
             <input
@@ -118,43 +124,53 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
             出欠の一覧などで、この名前がメンバーに表示されます。
           </p>
         </div>
-        <div>
-          <p className="mb-1 text-xs font-semibold text-neutral-600">生年月日（必須）</p>
-          <BirthDateSelect />
-          {dateError && <p className="mt-1.5 text-xs font-semibold text-red-600">{dateError}</p>}
-        </div>
-        <div>
-          <p className="mb-1 text-xs font-semibold text-neutral-600">性別（必須）</p>
-          <GenderSelect />
-          <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
-            生年月日と性別は、メンバーには表示されません。生年月日を見られるのは一部の管理者、性別は管理者だけです。
-          </p>
-        </div>
-        <div>
-          <p className="mb-1 text-xs font-semibold text-neutral-600">
-            区分（必須）
-            <span className="ml-1.5 font-normal text-neutral-400">{MEMBER_CATEGORY_AS_OF}時点を選択してください</span>
-          </p>
-          <MemberCategorySelect />
-        </div>
-        <div className="flex items-center gap-2.5 pt-1">
-          <span className="h-px flex-1 bg-neutral-300" />
-          <span className="rounded-full bg-orange-50 px-3 py-1 text-center text-xs font-bold leading-snug text-orange-700">
-            練習場所の確保のため、ご協力ください（任意）
-          </span>
-          <span className="h-px flex-1 bg-neutral-300" />
-        </div>
-        <div>
-          <p className="mb-1 text-xs font-semibold text-neutral-600">お住まい（住民票の住所・市区町村まで）</p>
-          <AddressFields />
-        </div>
-        <div>
-          <p className="mb-1 text-xs font-semibold text-neutral-600">勤務地（市区町村まで）</p>
-          <AddressFields kind="work" />
-          <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
-            お住まいと勤務地は、団体登録に使います。メンバーには表示されず、見られるのは管理者だけです。あとからプロフィールでも入力できます。
-          </p>
-        </div>
+        {features.birthDateGender && (
+          <>
+          <div>
+            <p className="mb-1 text-xs font-semibold text-neutral-600">生年月日（必須）</p>
+            <BirthDateSelect />
+            {dateError && <p className="mt-1.5 text-xs font-semibold text-red-600">{dateError}</p>}
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-semibold text-neutral-600">性別（必須）</p>
+            <GenderSelect />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+              生年月日と性別は、メンバーには表示されません。生年月日を見られるのは一部の管理者、性別は管理者だけです。
+            </p>
+          </div>
+          </>
+        )}
+        {features.category && (
+          <div>
+            <p className="mb-1 text-xs font-semibold text-neutral-600">
+              区分（必須）
+              <span className="ml-1.5 font-normal text-neutral-400">{MEMBER_CATEGORY_AS_OF}時点を選択してください</span>
+            </p>
+            <MemberCategorySelect />
+          </div>
+        )}
+        {features.address && (
+          <>
+          <div className="flex items-center gap-2.5 pt-1">
+            <span className="h-px flex-1 bg-neutral-300" />
+            <span className="rounded-full bg-orange-50 px-3 py-1 text-center text-xs font-bold leading-snug text-orange-700">
+              練習場所の確保のため、ご協力ください（任意）
+            </span>
+            <span className="h-px flex-1 bg-neutral-300" />
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-semibold text-neutral-600">お住まい（住民票の住所・市区町村まで）</p>
+            <AddressFields />
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-semibold text-neutral-600">勤務地（市区町村まで）</p>
+            <AddressFields kind="work" />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+              お住まいと勤務地は、団体登録に使います。メンバーには表示されず、見られるのは管理者だけです。あとからプロフィールでも入力できます。
+            </p>
+          </div>
+          </>
+        )}
         <button
           type="button"
           onClick={goToTerms}
@@ -168,9 +184,9 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
       {/* ② 利用規約への同意 */}
       <div className={step === "terms" ? "space-y-4" : "hidden"}>
         <div className="text-center">
-          <h1 className="text-xl font-bold tracking-tight text-neutral-900">部の規約</h1>
+          <h1 className="text-xl font-bold tracking-tight text-neutral-900">{org.terms.heading}</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-            行動規範と会費の考え方を確認し、同意する場合はチェックを付けてください。PDFでも確認できます。
+            {org.terms.summary}を確認し、同意する場合はチェックを付けてください。{org.terms.pdfFile ? "PDFでも確認できます。" : ""}
           </p>
         </div>
         <TermsText scroll />

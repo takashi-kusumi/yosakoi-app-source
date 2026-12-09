@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { APP_NAME, APP_SHORT_NAME } from "@/lib/brand";
+import { org } from "@/orgs";
 
 export const metadata: Metadata = {
   title: APP_NAME,
-  description: "練習とイベントの出欠をかんたんに管理するチームアプリ",
+  description: org.description,
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#c2410c",
+  themeColor: org.themeColor,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

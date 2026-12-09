@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { features } from "@/orgs";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { members } from "@/db/schema";
@@ -25,6 +26,11 @@ const ymd = (d: Date) =>
 
 export async function GET(request: NextRequest) {
   const me = await getCurrentMember();
+  if (!features.birthDateGender) {
+    const url = new URL("/dashboard", resolveAppUrl(request.nextUrl.origin));
+    url.searchParams.set("error", "この団体では、生年月日と性別を集めていないため、保険用の名簿は使えません");
+    return NextResponse.redirect(url);
+  }
   if (!(await canViewPersonalInfo(me))) {
     const url = new URL("/dashboard", resolveAppUrl(request.nextUrl.origin));
     url.searchParams.set("error", "この名簿をダウンロードできるのは、生年月日の閲覧権限を持つ管理者だけです");

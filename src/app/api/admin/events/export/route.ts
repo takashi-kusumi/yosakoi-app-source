@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { features } from "@/orgs";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { events, members, responses } from "@/db/schema";
@@ -104,9 +105,9 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const blank = ["", "", "", ""];
+  const blank = features.csvEmail ? ["", "", "", ""] : ["", "", ""];
   const rows: string[][] = [
-    ["Name", "Email", "最終更新日", "〇計", ...cols.map((c) => cell(c.kind === "event" ? c.e.title : c.title))],
+    ["Name", ...(features.csvEmail ? ["Email"] : []), "最終更新日", "〇計", ...cols.map((c) => cell(c.kind === "event" ? c.e.title : c.title))],
     [
       ...blank,
       ...cols.map((c) => {
@@ -165,7 +166,7 @@ export async function GET(request: NextRequest) {
     }
     rows.push([
       cell(m.isGuest ? `${m.displayName}（${m.parentId ? "子ども" : "体験"}）` : m.displayName),
-      cell(m.googleEmail ?? m.guestEmail ?? ""),
+      ...(features.csvEmail ? [cell(m.googleEmail ?? m.guestEmail ?? "")] : []),
       lastUpdated ? updatedDay(lastUpdated) : "",
       String(total),
       ...marks,
