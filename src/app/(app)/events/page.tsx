@@ -109,11 +109,11 @@ export default async function EventsPage({
       </div>
 
       <div className="flex rounded-xl bg-neutral-200/60 p-1">
-        <Link href={href({ view: "calendar", month: currentMonth })} className={tab(isCalendar)}>
-          カレンダー
-        </Link>
         <Link href={href({ view: "list", month: undefined })} className={tab(!isCalendar)}>
           リスト
+        </Link>
+        <Link href={href({ view: "calendar", month: currentMonth })} className={tab(isCalendar)}>
+          カレンダー
         </Link>
       </div>
 

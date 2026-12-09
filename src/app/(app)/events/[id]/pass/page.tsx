@@ -5,6 +5,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { getAttendanceExportAccess } from "@/lib/passIssuer";
 import { getPassList } from "@/lib/passList";
 import { formatEventDate } from "@/lib/labels";
+import { CopyTextButton } from "@/components/CopyTextButton";
 
 export default async function PassListPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,6 +19,20 @@ export default async function PassListPage({ params }: { params: Promise<{ id: s
   const list = await getPassList(id, access.showEmail);
   if (!list) notFound();
   const { event, rows, multiDay, attendingCount, undecidedCount, childCount } = list;
+
+  // CSVと同じ列（メールアドレスは見せてよい人だけ・参加日は複数日の予定だけ）
+  const showEmail = access.showEmail;
+  const headers = ["メンバー名", ...(showEmail ? ["メールアドレス"] : []), "種別", "回答", ...(multiDay ? ["参加日"] : [])];
+  const cells = (r: (typeof rows)[number]) => [
+    r.name,
+    ...(showEmail ? [r.email ?? ""] : []),
+    r.kind,
+    r.statusLabel,
+    ...(multiDay ? [r.days ?? ""] : []),
+  ];
+  // コピー用はタブ区切り（貼り付けると表になる）
+  const clean = (v: string) => v.replace(/[\t\r\n]+/g, " ");
+  const copyText = [headers, ...rows.map(cells)].map((line) => line.map(clean).join("\t")).join("\n");
 
   return (
     <div className="space-y-4">
@@ -38,12 +53,15 @@ export default async function PassListPage({ params }: { params: Promise<{ id: s
         <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
           個人情報です。入館証の発行以外には使わず、取り扱いに注意してください。
         </p>
-        <a
-          href={`/api/admin/events/${event.id}/pass-export`}
-          className="mt-3 block rounded-lg bg-neutral-900 py-2.5 text-center text-sm font-bold text-white"
-        >
-          CSVをダウンロード
-        </a>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <a
+            href={`/api/admin/events/${event.id}/pass-export`}
+            className="rounded-lg bg-neutral-900 py-2.5 text-center text-sm font-bold text-white"
+          >
+            CSVをダウンロード
+          </a>
+          <CopyTextButton text={copyText} />
+        </div>
       </section>
 
       <section className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
@@ -52,29 +70,30 @@ export default async function PassListPage({ params }: { params: Promise<{ id: s
             参加・調整中の人はまだいません。
           </p>
         ) : (
-          <ul className="divide-y divide-neutral-100">
-            {rows.map((r) => (
-              <li key={r.memberId} className="flex items-start justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="break-words text-sm font-bold text-neutral-900">{r.name}</p>
-                  {r.email !== null && r.email !== "" && (
-                    <p className="break-all text-[11px] text-neutral-500">{r.email}</p>
-                  )}
-                  <p className="mt-0.5 text-[11px] text-neutral-500">
-                    {r.kind}
-                    {multiDay && r.days ? `・${r.days}` : ""}
-                  </p>
-                </div>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    r.status === "ATTENDING" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
-                  }`}
-                >
-                  {r.statusLabel}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-max border-collapse text-left text-xs">
+              <thead>
+                <tr className="bg-neutral-50 text-neutral-600">
+                  {headers.map((h) => (
+                    <th key={h} className="whitespace-nowrap border-b border-neutral-200 px-3 py-2 font-bold">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="select-text">
+                {rows.map((r) => (
+                  <tr key={r.memberId} className="border-b border-neutral-100 last:border-b-0">
+                    {cells(r).map((c, i) => (
+                      <td key={i} className="whitespace-nowrap px-3 py-2 text-neutral-800">
+                        {c}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>
