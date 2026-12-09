@@ -133,15 +133,41 @@ export async function GET(request: NextRequest) {
     [...blank, ...cols.map((c) => (c.kind === "event" ? `${hasRoles(c.e) ? "参加" : "〇"} ${attendingCount(c.e.id)}` : "アンケート"))],
   ];
 
-  for (const m of [...activeMembers, ...guests]) {
+  // 体験参加の方は予定ごとに別々に追加されるので、名前とメールアドレスが同じ人は1行にまとめる（お子さんはそのまま）
+  const people: { m: (typeof guests)[number]; ids: string[] }[] = activeMembers.map((m) => ({ m, ids: [m.id] }));
+  const guestGroups = new Map<string, { m: (typeof guests)[number]; ids: string[] }>();
+  for (const g of guests) {
+    const email = (g.guestEmail ?? g.googleEmail ?? "").trim().toLowerCase();
+    if (g.parentId || !email) {
+      people.push({ m: g, ids: [g.id] });
+      continue;
+    }
+    const key = `${g.displayName.trim()}|${email}`;
+    const found = guestGroups.get(key);
+    if (found) found.ids.push(g.id);
+    else {
+      const grp = { m: g, ids: [g.id] };
+      guestGroups.set(key, grp);
+      people.push(grp);
+    }
+  }
+  // 同じ人の記録が複数あるときは、「参加」→「調整中」→「不参加」の順で優先する
+  const rank: Record<string, number> = { ATTENDING: 0, UNDECIDED: 1, NOT_ATTENDING: 2 };
+  const pickResponse = (ids: string[], eventId: string) =>
+    ids
+      .map((id) => byKey.get(`${id}:${eventId}`))
+      .filter((r): r is NonNullable<typeof r> => !!r)
+      .sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9))[0];
+
+  for (const { m, ids } of people) {
     let total = 0;
     let lastUpdated: Date | null = null;
     const marks: string[] = [];
     for (const c of cols) {
-      const r = byKey.get(`${m.id}:${c.e.id}`);
+      const r = pickResponse(ids, c.e.id);
       if (c.kind === "question") {
         // アンケートの答え。予定に参加・調整中のメンバーで、まだ答えていなければ「（未回答）」
-        const a = c.answers.get(m.id)?.get(c.qid);
+        const a = ids.map((id) => c.answers.get(id)?.get(c.qid)).find((v) => v !== undefined);
         const target = !m.isGuest && (r?.status === "ATTENDING" || r?.status === "UNDECIDED");
         marks.push(a !== undefined ? cell(a) : target && !c.responded.has(m.id) ? "（未回答）" : "");
         continue;
