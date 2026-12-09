@@ -17,7 +17,7 @@ export default async function PassListPage({ params }: { params: Promise<{ id: s
 
   const list = await getPassList(id, access.showEmail);
   if (!list) notFound();
-  const { event, rows, multiDay, attendingCount, undecidedCount } = list;
+  const { event, rows, multiDay, attendingCount, undecidedCount, childCount } = list;
 
   return (
     <div className="space-y-4">
@@ -31,6 +31,9 @@ export default async function PassListPage({ params }: { params: Promise<{ id: s
         <p className="text-xs text-neutral-500">{formatEventDate(event.eventDate, event.endDate, event.hasStartTime, event.endDay)}</p>
         <p className="mt-2 text-sm text-neutral-800">
           参加 <b>{attendingCount}</b>人 ／ 調整中 <b>{undecidedCount}</b>人
+        </p>
+        <p className="text-xs text-neutral-600">
+          合計 {rows.length}人（大人 {rows.length - childCount}・お子さん {childCount}）
         </p>
         <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
           個人情報です。入館証の発行以外には使わず、取り扱いに注意してください。

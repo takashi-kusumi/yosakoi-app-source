@@ -50,7 +50,9 @@ export default async function EventDetailPage({
   const myPartial =
     myAnswer?.response.status === "ATTENDING" ? attendDaysLabel(myAnswer.response.attendDays, dayKeys) : null;
   const selfPath = `/events/${event.id}`;
-  const attendingCount = detail.answered.filter((a) => a.response.status === "ATTENDING").length;
+  const attendingList = detail.answered.filter((a) => a.response.status === "ATTENDING");
+  const attendingCount = attendingList.length;
+  const attendingChildren = attendingList.filter((a) => !!a.member.parentId).length;
   const mapUrl = event.location
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`
     : null;
@@ -221,7 +223,7 @@ export default async function EventDetailPage({
       <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
         <h2 className="mb-3 text-sm font-bold text-neutral-800">
           参加状況
-          <span className="ml-2 text-xs font-semibold text-emerald-600">参加 {attendingCount}人</span>
+          <span className="ml-2 text-xs font-semibold text-emerald-600">参加 {attendingCount}人（大人 {attendingCount - attendingChildren}・お子さん {attendingChildren}）</span>
         </h2>
         <AttendanceList
           eventId={event.id}

@@ -22,6 +22,8 @@ export type PassList = {
   rows: PassListRow[];
   attendingCount: number;
   undecidedCount: number;
+  /** 参加・調整中のうち、お子さん（メンバーの子ども）の人数 */
+  childCount: number;
 };
 
 /**
@@ -60,5 +62,6 @@ export async function getPassList(eventId: string, showEmail: boolean): Promise<
     rows,
     attendingCount: rows.filter((r) => r.status === "ATTENDING").length,
     undecidedCount: rows.filter((r) => r.status === "UNDECIDED").length,
+    childCount: going.filter(({ member }) => !!member.parentId).length,
   };
 }

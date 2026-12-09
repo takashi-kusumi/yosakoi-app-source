@@ -64,6 +64,9 @@ export function AttendanceList({
             <p className={`mb-1.5 flex items-center gap-1.5 text-xs font-bold ${g.text}`}>
               <span className={`h-2 w-2 rounded-full ${g.dot}`} />
               {g.label} {list.length}人
+              <span className="font-semibold opacity-80">
+                （大人 {list.filter((a) => !a.member.parentId).length}・お子さん {list.filter((a) => !!a.member.parentId).length}）
+              </span>
             </p>
             {showRoles && g.key === "ATTENDING" && (
               <p className="-mt-0.5 mb-1.5 flex flex-wrap gap-1.5 text-[11px] font-semibold text-orange-800">
