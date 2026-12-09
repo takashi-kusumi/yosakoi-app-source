@@ -13,7 +13,7 @@ type Params = { view?: string; month?: string; type?: string; past?: boolean };
 
 function eventsHref(params: Params) {
   const qs = new URLSearchParams();
-  if (params.view && params.view !== "calendar") qs.set("view", params.view);
+  if (params.view === "calendar") qs.set("view", "calendar");
   if (params.month) qs.set("month", params.month);
   if (params.type) qs.set("type", params.type);
   if (params.past) qs.set("past", "1");
@@ -38,7 +38,8 @@ export default async function EventsPage({
   if (!member) return null;
 
   const allRows = await getAllEventsForMember(member.id);
-  const isCalendar = view !== "list";
+  // 既定はリスト。カレンダーは ?view=calendar のときだけ
+  const isCalendar = view === "calendar";
   const { y, m } = parseMonthParam(month);
   // 既定は「今後の予定だけ」。スイッチをオンにすると過去の予定も表示する
   const showPast = past === "1";
