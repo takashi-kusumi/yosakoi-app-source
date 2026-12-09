@@ -5,6 +5,7 @@ import { members, memberPrivateInfo, termsAgreements } from "@/db/schema";
 import { jstTodayKey } from "@/lib/calendar";
 import { newId } from "@/lib/id";
 import { TERMS_VERSION } from "@/lib/terms";
+import { features } from "@/orgs";
 import type { Address } from "@/lib/address";
 
 type MemberLike = {
@@ -203,10 +204,11 @@ export async function recordTermsAgreement(memberId: string, tx: Tx | typeof db 
 export async function getMissingRegistration(memberId: string) {
   const [info, agreedAt] = await Promise.all([getPrivateInfo(memberId), getCurrentTermsAgreement(memberId)]);
   return {
-    needsBirthDate: !info?.birthDate,
-    needsGender: !info?.gender,
-    needsAddress: !info?.prefecture || !info?.city,
-    needsWorkAddress: !info?.workPrefecture || !info?.workCity,
+    // 団体の設定（src/orgs/）でオフの項目は、聞かない
+    needsBirthDate: features.birthDateGender && !info?.birthDate,
+    needsGender: features.birthDateGender && !info?.gender,
+    needsAddress: features.address && (!info?.prefecture || !info?.city),
+    needsWorkAddress: features.address && (!info?.workPrefecture || !info?.workCity),
     needsTerms: !agreedAt,
   };
 }
@@ -218,6 +220,7 @@ export async function getMissingRegistration(memberId: string) {
  * まだ誰も権限を持っていない場合（この機能を入れた直後）は、最初にログインした管理者に自動で権限を付ける。
  */
 export async function canViewPersonalInfo(member: MemberLike | null): Promise<boolean> {
+  if (!features.birthDateGender) return false;
   if (!member || member.role !== "ADMIN" || !member.isActive || member.isGuest) return false;
   if (member.canViewPersonalInfo) return true;
 

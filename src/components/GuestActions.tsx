@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { features } from "@/orgs";
 
 /** 体験者の名前・参加状況・メモの訂正と削除（追加した本人と管理者にだけ表示する） */
 export function GuestActions({
@@ -48,14 +49,16 @@ export function GuestActions({
           maxLength={50}
           className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
         />
-        <input
-          type="email"
-          name="email"
-          defaultValue={email ?? ""}
-          maxLength={254}
-          placeholder="メールアドレス（任意・入館証用）"
-          className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
-        />
+        {features.passIssuer && (
+          <input
+            type="email"
+            name="email"
+            defaultValue={email ?? ""}
+            maxLength={254}
+            placeholder="メールアドレス（任意・入館証用）"
+            className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+          />
+        )}
         <select
           name="status"
           defaultValue={status === "NOT_ATTENDING" ? "NOT_ATTENDING" : "ATTENDING"}

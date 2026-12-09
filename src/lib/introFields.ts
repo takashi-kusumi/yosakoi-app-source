@@ -1,4 +1,5 @@
 // 自己紹介の入力項目（サーバー・クライアントどちらからも使える）
+import { org } from "@/orgs";
 
 export const INTRO_LIMITS = {
   nickname: 10,
@@ -9,7 +10,7 @@ export const INTRO_LIMITS = {
 } as const;
 
 /** メインの役割の入力候補（自由に書いてもよい） */
-export const MAIN_ROLE_SUGGESTIONS = ["踊り子", "中旗", "道具演出", "大旗", "歌い手", "MC", "サポート", "カメラマン", "衣装"];
+export const MAIN_ROLE_SUGGESTIONS = org.intro.mainRoleSuggestions;
 
 /** 入部年の選択肢（新しい順） */
 export function joinedYearOptions(): number[] {

@@ -1,6 +1,7 @@
 import "server-only";
 import { getCurrentMember } from "@/lib/auth";
 import { isMasterAdmin } from "@/lib/master";
+import { features } from "@/orgs";
 
 type MemberLike = {
   id: string;
@@ -17,8 +18,9 @@ type MemberLike = {
  * 入館証発行担当は管理者でなくてもよい（管理画面は使えず、予定の画面からCSVだけダウンロードできる）。
  */
 export async function canViewEmails(member: MemberLike | null): Promise<boolean> {
+  if (!features.csvEmail) return false;
   if (!member || !member.isActive || member.isGuest) return false;
-  if (member.canIssuePass) return true;
+  if (features.passIssuer && member.canIssuePass) return true;
   return isMasterAdmin(member);
 }
 
@@ -26,6 +28,6 @@ export async function canViewEmails(member: MemberLike | null): Promise<boolean>
 export async function getAttendanceExportAccess(): Promise<{ showEmail: boolean } | null> {
   const member = await getCurrentMember();
   if (!member || member.isGuest) return null;
-  if (member.role !== "ADMIN" && !member.canIssuePass) return null;
+  if (member.role !== "ADMIN" && !(features.passIssuer && member.canIssuePass)) return null;
   return { showEmail: await canViewEmails(member) };
 }

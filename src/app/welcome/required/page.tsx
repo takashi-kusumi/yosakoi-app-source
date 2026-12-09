@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { getMissingRegistration } from "@/lib/personalInfo";
 import { TERMS_VERSION } from "@/lib/terms";
+import { org } from "@/orgs";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { GenderSelect } from "@/components/GenderSelect";
 import { TermsCheckbox, TermsText } from "@/components/TermsText";
@@ -42,10 +43,10 @@ export default async function RequiredRegistrationPage({
           <h1 className="text-xl font-bold tracking-tight text-neutral-900">{member.displayName}さんへのお願い</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
             {needsProfile && needsTerms
-              ? `${profileLabel}の登録と、部の規約への同意をお願いします。`
+              ? `${profileLabel}の登録と、${org.terms.heading}への同意をお願いします。`
               : needsProfile
                 ? `${profileLabel}の登録をお願いします。`
-                : "部の規約の内容を確認し、同意をお願いします。"}
+                : `${org.terms.heading}の内容を確認し、同意をお願いします。`}
           </p>
         </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { PARTIAL_APPROVAL_LABEL } from "@/lib/labels";
+import { features } from "@/orgs";
 import { useState } from "react";
 import { FESTIVAL_ROLES, MAX_ROLE_OTHER_LENGTH } from "@/lib/roles";
 
@@ -29,7 +30,8 @@ export function QuickAttendForm({
   const [open, setOpen] = useState(false);
   // 片日参加はイレギュラーなので、小さなリンクを押したときだけ日の選択を出す
   const [showDays, setShowDays] = useState(false);
-  const multiDay = days.length > 1;
+  // 片日参加は、団体の設定でオンのときだけ選べる
+  const multiDay = days.length > 1 && features.partialDays;
   // 2日間なら「全日／○日だけ」から1つ、3日以上なら参加する日にチェック
   const [dayChoice, setDayChoice] = useState<string>("all");
   const [checkedDays, setCheckedDays] = useState<string[]>(days.map((d) => d.key));

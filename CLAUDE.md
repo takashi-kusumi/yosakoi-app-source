@@ -16,7 +16,7 @@
 ## 作業のルール
 - 画面の文言・コメント・コミットメッセージは日本語。利用者はITに詳しくない部員なので、やさしい言葉で書く
 - スマホ（幅 375px）で崩れないことを優先する
-- アプリ名は `src/lib/brand.ts` に集約（APP_NAME / APP_SHORT_NAME）
+- 団体ごとに違う値（名前・ロゴ・規約・区分・役割・片日参加の許可者・機能のオン・オフなど）は、`src/orgs/` の設定ファイルに集約している（下の「団体ごとの設定」を参照）。アプリ名は `src/lib/brand.ts` 経由（APP_NAME / APP_SHORT_NAME）で、設定から読む
 - 日時はすべて JST で扱う（`src/lib/labels.ts` の parseJstDatetimeLocal / formatEventDate などを使う）
 - サーバーコンポーネントから "use client" のファイルの定数を import しない（チュートリアルのデータは `src/lib/tutorial.ts`）
 - 変更後は `npx tsc --noEmit`、`npm run lint`、`npm run build` が通ることを確認する（ビルドに環境変数は不要）
@@ -29,20 +29,29 @@
 ## 個人情報と利用規約
 - 生年月日は `member_private_info` に分けて保存している。表示・CSV出力は `canViewPersonalInfo()`（`src/lib/personalInfo.ts`）が true の管理者だけ。members の一覧クエリに生年月日を混ぜない
 - 性別は、演舞の構成づくりのため、予定の出欠CSVで管理者全員が見られる（オーナーと合意済み。初回登録・お子さんの登録の説明文もそう書いている）
-- 規約の本文は `src/lib/terms.ts`、原本PDFは `content/club-terms.pdf`（`/api/terms/pdf` でログイン中のメンバーだけに配信）。改定時は PDF・本文・`TERMS_VERSION` の3つをそろえて更新する（版が変わると全員に再同意を求める）
+- 規約の本文は `src/orgs/yosakoi/terms.ts`、版（`terms.version`）は `src/orgs/yosakoi/index.ts`、原本PDFは `content/club-terms.pdf`（`/api/terms/pdf` でログイン中のメンバーだけに配信）。改定時は PDF・本文・版の3つをそろえて更新する（版が変わると全員に再同意を求める）
 
 ## 機能ごとの決まりごと（オーナーと合意済み）
-- よさこい祭りの役割: 「参加」は必須、「調整中」は任意（保存して残す）、「不参加」は不要（消す）。親もお子さんも同じ。役割の一覧は `src/lib/roles.ts`
+- よさこい祭りの役割: 「参加」は必須、「調整中」は任意（保存して残す）、「不参加」は不要（消す）。親もお子さんも同じ。役割の一覧は `src/orgs/yosakoi/index.ts` の `festivalRoles`
 - お子さん: `members` に `is_guest`=true・`parent_id`=親 で保存（未回答の一覧や名簿に混ざらないように）。お子さんの回答は親と同じ（親が参加→参加、調整中→調整中、不参加・取り消し→お子さんも取り消し。参加日も親と同じ）。同期は `src/lib/responses.ts` の `syncChildrenWithParent`。練習・イベントではメール登録済みのお子さんだけ選べる（入館証のため）。お祭りには体験者を追加できない
 - お知らせの未読: 一覧を開いた日時（`last_seen_notices_at`）＋個別に開いた記録（`notice_reads`）で判定。作った管理者には自分のお知らせは既読
 - 自己紹介: 本人だけが書ける。写真はブラウザで 720×960・JPEG 85% に縮めて送る（`PhotoCropper`）。一覧は写真タイル3列、詳細は選手名鑑ふうのカード（`IntroCard`）。ニックネームの丸文字は `@fontsource/m-plus-rounded-1c`
-- 区分（`member_category`）: 初回登録で必須。登録済みメンバーの分はオーナーが設定済み（管理画面での設定機能は廃止）。基準時点は `src/lib/memberCategory.ts` の `MEMBER_CATEGORY_AS_OF`。お子さんは生年月日から自動判定（`childCategoryFromBirthDate`）
+- 区分（`member_category`）: 初回登録で必須。登録済みメンバーの分はオーナーが設定済み（管理画面での設定機能は廃止）。基準時点は `src/orgs/yosakoi/index.ts` の `categories.asOf`（と `schoolYear`）。お子さんは生年月日から自動判定（`childCategoryFromBirthDate`）
 - 回答の表示は「参加／調整中／不参加」。「未定」は使わない（「日時未定」「時間未定」は予定の日時のことなのでそのまま）
-- 片日参加（2日間以上のお祭り）: 「りかorのりこorくすみんの許可済み（必須）」のチェックが必要（`PARTIAL_APPROVERS` / `PARTIAL_APPROVAL_LABEL`、`src/lib/labels.ts`）。サーバーでも確認する。チェックの有無は記録しない
+- 片日参加（2日間以上のお祭り）: 「りかorのりこorくすみんの許可済み（必須）」のチェックが必要（`partialApprovers`、`src/orgs/yosakoi/index.ts`。文言は `PARTIAL_APPROVAL_LABEL`、`src/lib/labels.ts`）。サーバーでも確認する。チェックの有無は記録しない
 - アンケートは予定に紐づけられる（`surveys.event_id`）。対象はその予定に参加・調整中のメンバー（その場で判定するので、あとから参加にした人にも出る）。回答は予定の出欠CSVとこれからの予定まとめCSVに列で出す
 - メンバー管理は1人1行（氏名と権限のラベルだけ、詳細は名前を押して開く）。お子さんは親の下に常に表示。未登録の確認は「登録状況を確認」（`src/lib/registrationStatus.ts`）
 - 画面下のタブ: ホーム／予定／お知らせ（アンケートと切り替え）／メンバー（＋管理者は「管理」）
 - マスター管理者（`src/lib/master.ts`）だけが、メンバーの退部処理・完全削除をできる。画面にもマスター管理者にだけ出す
+
+## 団体ごとの設定（外部提供の土台）
+- どの団体として動くかは、環境変数 `NEXT_PUBLIC_ORG_ID` で決める（ビルドのときに決まる。未設定ならよさこい部 `yosakoi`）。設定の本体は `src/orgs/`（型は `types.ts`、よさこい部は `yosakoi/`、新しい団体のひな形は `sample.ts`、一覧は `index.ts`）
+- 団体ごとに違うことは、コードに直接書かず、設定の値か、機能のオン・オフ（`features`）にする。団体専用にコードをコピーして分けない。オン・オフは「他の団体にも出しそうな機能」だけにする
+- 機能のオン・オフ（`passIssuer` / `csvEmail` / `birthDateGender` / `address` / `category` / `children` / `guests` / `roles` / `partialDays`）がオフのときは、画面・CSVの列・サーバーの受け付けのすべてを無くす。組み合わせの決まり: `address` は `birthDateGender` が、`passIssuer` は `csvEmail` がオンのときだけオンにできる（`src/orgs/index.ts` が起動時に確認する）
+- 他の団体の初期値は、生年月日・性別、住まい・勤務地、入館証、役割、片日参加がオフ。区分・お子さん・体験者はオン。最初の管理者は `firstAdmin: "email"`（環境変数 `MASTER_ADMIN_EMAIL` のメールアドレスの人）
+- 団体を足すとき: `src/orgs/sample.ts` をコピーして値を書き換え、`src/orgs/index.ts` の一覧に1行足す。規約PDFは `content/` に置く。DBの変更は要らない（団体ごとに別のDBを用意する）
+- よさこい部の画面・CSVは、設定化の前後で変わらないこと（変えたいときは、その旨をPRに書く）
+- 区分の値（`categories.list` の `value`）は、DBに保存される文字列。既存の値は変えない
 
 ## 説明スライド
 - 素材は `docs/slide-assets/`（実際のスクリーンショット・ロゴ・QR・注釈の位置・スクリプト）。オーナー指定のルール（見出しだけの構成を先に、1スライド1メッセージ、実際の画面だけ使う、220字以内、自動チェックで指摘0件まで）は docs/HANDOFF.md の5章

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { org } from "@/orgs";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { MAX_EXTERNAL_URL_LABEL_LENGTH } from "@/lib/notices";
 
@@ -127,7 +128,7 @@ export function NoticeForm({
             name="title"
             required
             defaultValue={defaultValues?.title ?? ""}
-            placeholder="例: 湘南よさこい祭り 集合場所のお知らせ"
+            placeholder={`例: ${org.intro.examples.noticeTitle}`}
             className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
           />
         </div>

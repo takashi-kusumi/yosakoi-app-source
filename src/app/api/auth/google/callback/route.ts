@@ -6,6 +6,7 @@ import { exchangeGoogleCodeForToken, fetchGoogleProfile } from "@/lib/google";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { createSession } from "@/lib/auth";
 import { newId } from "@/lib/id";
+import { org, features } from "@/orgs";
 
 export async function GET(request: NextRequest) {
   const appUrl = resolveAppUrl(request.nextUrl.origin);
@@ -44,14 +45,25 @@ export async function GET(request: NextRequest) {
     let member = existing;
 
     if (!member) {
-      // まだ管理者が一人もいない場合、最初にログインした人が自動的に管理者になる。
+      // 最初の管理者の決め方は、団体の設定（src/orgs/）で決まる。
+      // - firstLogin: まだ管理者が一人もいない場合、最初にログインした人が自動的に管理者になる
+      // - email: 環境変数 MASTER_ADMIN_EMAIL のメールアドレスの人だけが、最初の管理者になる
       // それ以外の人は、ログインするだけでそのままメンバーとして使える（部員登録は不要）。
-      const existingAdmins = await db
-        .select({ id: members.id })
-        .from(members)
-        .where(eq(members.role, "ADMIN"))
-        .limit(1);
-      const hasAdmin = existingAdmins.length > 0;
+      let becomesAdmin: boolean;
+      if (org.firstAdmin === "email") {
+        const configured = process.env.MASTER_ADMIN_EMAIL?.trim().toLowerCase();
+        if (!configured) {
+          return fail("最初の管理者のメールアドレス（MASTER_ADMIN_EMAIL）が設定されていません。運営の方にご連絡ください。");
+        }
+        becomesAdmin = (profile.email ?? "").toLowerCase() === configured;
+      } else {
+        const existingAdmins = await db
+          .select({ id: members.id })
+          .from(members)
+          .where(eq(members.role, "ADMIN"))
+          .limit(1);
+        becomesAdmin = existingAdmins.length === 0;
+      }
 
       const displayName =
         profile.name?.trim() || profile.email?.split("@")[0] || "メンバー";
@@ -64,9 +76,9 @@ export async function GET(request: NextRequest) {
           googleEmail: profile.email ?? null,
           displayName,
           pictureUrl: profile.picture,
-          role: hasAdmin ? "MEMBER" : "ADMIN",
-          // 最初の管理者は、生年月日などの個人情報も見られる
-          canViewPersonalInfo: !hasAdmin,
+          role: becomesAdmin ? "ADMIN" : "MEMBER",
+          // 最初の管理者は、生年月日などの個人情報も見られる（生年月日を集める団体だけ）
+          canViewPersonalInfo: becomesAdmin && features.birthDateGender,
         })
         .returning();
       member = created;

@@ -3,19 +3,23 @@ import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMember } from "@/lib/auth";
 import { resolveAppUrl } from "@/lib/appUrl";
+import { org } from "@/orgs";
 
-/** 規約の原本PDF（content/club-terms.pdf）。ログインしているメンバーだけが開ける */
+/** 規約の原本PDF（団体ごとの設定にあるファイル。content/ の下）。ログインしているメンバーだけが開ける */
 export async function GET(request: NextRequest) {
   const member = await getCurrentMember();
   if (!member) {
     return NextResponse.redirect(new URL("/login", resolveAppUrl(request.nextUrl.origin)));
   }
-  const pdf = await readFile(path.join(process.cwd(), "content", "club-terms.pdf"));
+  if (!org.terms.pdfFile) {
+    return new NextResponse("規約のPDFはありません", { status: 404 });
+  }
+  const pdf = await readFile(path.join(process.cwd(), "content", org.terms.pdfFile));
   return new NextResponse(new Uint8Array(pdf), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="club-terms.pdf"; filename*=UTF-8''${encodeURIComponent("ソフトバンクよさこい部_規約.pdf")}`,
+      "Content-Disposition": `inline; filename="terms.pdf"; filename*=UTF-8''${encodeURIComponent(org.terms.pdfDownloadName)}`,
       "Cache-Control": "private, no-cache",
     },
   });

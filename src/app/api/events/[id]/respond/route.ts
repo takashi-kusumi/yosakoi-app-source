@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { features } from "@/orgs";
 import { db } from "@/db";
 import { events, responses } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -56,6 +57,9 @@ export async function POST(
   }
 
   let attendDays: string | null | undefined = undefined;
+  if (partial && !features.partialDays) {
+    return redirectWithMessage(request, redirectTo, { error: "この団体では、片日だけの参加は選べません" });
+  }
   if (partial) {
     attendDays = normalizeAttendDays(selectedDays, eventDayKeys(event));
     if (attendDays === undefined) {

@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { features } from "@/orgs";
 import { db } from "@/db";
 import { members, memberPrivateInfo } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
@@ -101,8 +102,8 @@ export async function POST(
         : `${target.displayName}さんが生年月日を閲覧できるようにしました`,
     });
   } else if (action === "togglePassIssuer") {
-    // 入館証発行担当（メールアドレスを見られる）の付け外しは、マスター管理者だけができる
-    if (!(await isMasterAdmin(admin))) {
+    // 入館証発行担当（メールアドレスを見られる）の付け外しは、マスター管理者だけができる（この機能がオンの団体だけ）
+    if (!features.passIssuer || !(await isMasterAdmin(admin))) {
       return redirectWithMessage(request, "/admin/members", { error: "この操作はできません" });
     }
     const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);

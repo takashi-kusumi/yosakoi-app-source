@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { features } from "@/orgs";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { events, responses } from "@/db/schema";
@@ -23,6 +24,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   const formData = await request.formData();
   const back = safeRedirectTarget(formData.get("redirectTo"), `/events/${eventId}`);
+  if (!features.children) return redirectWithMessage(request, back, { error: "この操作はできません" });
   const [event] = await db.select().from(events).where(eq(events.id, eventId)).limit(1);
   if (!event) return redirectWithMessage(request, "/events", { error: "予定が見つかりません" });
   if (!isEventOpen(event)) {
@@ -45,7 +47,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   // 「全員あなたと同じにする」: 選べるお子さん（練習・イベントはメール登録済み）を全員選び、役割も親と同じにする
   const same = formData.get("sameAsParent") === "1";
-  const eligible = children.filter((c) => festival || c.email);
+  const eligible = children.filter((c) => festival || c.email || !features.passIssuer);
   const { plans, error } = planChildren({
     festival,
     parentStatus,

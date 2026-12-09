@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { members, memberPrivateInfo } from "@/db/schema";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { getCurrentTermsAgreements } from "@/lib/personalInfo";
+import { features } from "@/orgs";
 
 /**
  * 管理者向け: メンバーの登録状況（何が未登録か）。対象は利用中のメンバー（お子さん・体験参加の人は除く）。
@@ -10,13 +11,20 @@ import { getCurrentTermsAgreements } from "@/lib/personalInfo";
  */
 export type RegistrationItem = "onboarding" | "birthGender" | "terms" | "home" | "work";
 
-export const REGISTRATION_ITEMS: { key: RegistrationItem; label: string; note: string }[] = [
+const ALL_REGISTRATION_ITEMS: { key: RegistrationItem; label: string; note: string }[] = [
   { key: "onboarding", label: "初回登録が終わっていない", note: "ログインしたものの、名前などの初回登録を最後まで済ませていない人です。" },
   { key: "birthGender", label: "生年月日・性別が未登録", note: "次にアプリを開いたときに入力画面が出ます。" },
   { key: "terms", label: "規約に未同意", note: "次にアプリを開いたときに同意画面が出ます。" },
   { key: "home", label: "住民票の住所が未登録", note: "任意の項目です。団体登録に必要なら本人にお願いしてください。" },
   { key: "work", label: "勤務地が未登録", note: "任意の項目です。団体登録に必要なら本人にお願いしてください。" },
 ];
+
+/** 団体の設定（src/orgs/）でオンの項目だけ */
+export const REGISTRATION_ITEMS = ALL_REGISTRATION_ITEMS.filter((i) => {
+  if (i.key === "birthGender") return features.birthDateGender;
+  if (i.key === "home" || i.key === "work") return features.address;
+  return true;
+});
 
 export async function getRegistrationStatus() {
   const list = await db
@@ -49,10 +57,10 @@ export async function getRegistrationStatus() {
     const info = infoById.get(m.id);
     const missing: RegistrationItem[] = [];
     if (!m.onboardedAt) missing.push("onboarding");
-    if (!info?.hasBirth || !info.gender) missing.push("birthGender");
+    if (features.birthDateGender && (!info?.hasBirth || !info.gender)) missing.push("birthGender");
     if (m.onboardedAt && !agreements.has(m.id)) missing.push("terms");
-    if (!info?.prefecture || !info.city) missing.push("home");
-    if (!info?.workPrefecture || !info.workCity) missing.push("work");
+    if (features.address && (!info?.prefecture || !info.city)) missing.push("home");
+    if (features.address && (!info?.workPrefecture || !info.workCity)) missing.push("work");
     missingById.set(m.id, missing);
   }
   return { members: list, missingById };

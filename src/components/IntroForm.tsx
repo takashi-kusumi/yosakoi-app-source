@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { IntroCard } from "@/components/IntroCard";
 import { PhotoCropper } from "@/components/PhotoCropper";
+import { org } from "@/orgs";
 import { INTRO_LIMITS, joinedYearOptions, MAIN_ROLE_SUGGESTIONS, type IntroView } from "@/lib/introFields";
 
 const input =
@@ -51,7 +52,7 @@ export function IntroForm({ initial }: { initial: IntroView }) {
         </div>
         <div>
           {field("ニックネーム（必須）", "カードに大きく出ます")}
-          <input name="nickname" required maxLength={INTRO_LIMITS.nickname} value={v.nickname} onChange={set("nickname")} placeholder="例: くすみん" className={input} />
+          <input name="nickname" required maxLength={INTRO_LIMITS.nickname} value={v.nickname} onChange={set("nickname")} placeholder={`例: ${org.intro.examples.nickname}`} className={input} />
           <p className="mt-1 text-[11px] text-neutral-400">名前（{initial.realName}）は登録済みのものが小さく出ます。</p>
         </div>
         <div>
@@ -67,15 +68,15 @@ export function IntroForm({ initial }: { initial: IntroView }) {
         </div>
         <div>
           {field("入部した理由を教えてください♪")}
-          <textarea name="reason" rows={2} maxLength={INTRO_LIMITS.reason} value={v.reason ?? ""} onChange={set("reason")} placeholder="例: Slackの周知を見て！" className={input} />
+          <textarea name="reason" rows={2} maxLength={INTRO_LIMITS.reason} value={v.reason ?? ""} onChange={set("reason")} placeholder={`例: ${org.intro.examples.reason}`} className={input} />
         </div>
         <div>
           {field("お仕事教えてください♪")}
-          <input name="job" maxLength={INTRO_LIMITS.job} value={v.job ?? ""} onChange={set("job")} placeholder="例: ソフトバンク 法人営業" className={input} />
+          <input name="job" maxLength={INTRO_LIMITS.job} value={v.job ?? ""} onChange={set("job")} placeholder={`例: ${org.intro.examples.job}`} className={input} />
         </div>
         <div>
           {field("メインの役割は？")}
-          <input name="mainRole" list="main-role-list" maxLength={INTRO_LIMITS.mainRole} value={v.mainRole ?? ""} onChange={set("mainRole")} placeholder="例: 踊り子" className={input} />
+          <input name="mainRole" list="main-role-list" maxLength={INTRO_LIMITS.mainRole} value={v.mainRole ?? ""} onChange={set("mainRole")} placeholder={`例: ${org.intro.examples.mainRole}`} className={input} />
           <datalist id="main-role-list">
             {MAIN_ROLE_SUGGESTIONS.map((r) => (
               <option key={r} value={r} />

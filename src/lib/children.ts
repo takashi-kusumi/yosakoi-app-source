@@ -1,4 +1,5 @@
 import "server-only";
+import { features } from "@/orgs";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { members, memberPrivateInfo, responses } from "@/db/schema";
@@ -26,7 +27,8 @@ export type Child = {
 /** 親ごとのお子さん（登録順） */
 export async function getChildrenByParents(parentIds: string[]): Promise<Map<string, Child[]>> {
   const map = new Map<string, Child[]>();
-  if (parentIds.length === 0) return map;
+  // お子さんの機能がオフの団体では、いつも空（画面にも、集計にも出ない）
+  if (!features.children || parentIds.length === 0) return map;
   const rows = await db
     .select({
       id: members.id,
@@ -64,16 +66,17 @@ export async function getChildren(parentId: string): Promise<Child[]> {
 export function childFromForm(
   formData: FormData,
   parentEmail: string | null
-): { value?: { displayName: string; birthDate: string; gender: Gender; email: string | null }; error?: string } {
+): { value?: { displayName: string; birthDate: string; gender: Gender | null; email: string | null }; error?: string } {
   const clean = (v: FormDataEntryValue | null) => String(v ?? "").replace(/[\s　]+/g, "").slice(0, 15);
   const lastName = clean(formData.get("lastName"));
   const firstName = clean(formData.get("firstName"));
   if (!lastName || !firstName) return { error: "お子さんの姓と名を入力してください" };
   const birthDate = birthDateFromForm(formData);
   if (!birthDate) return { error: "お子さんの生年月日が正しくありません" };
-  const gender = genderFromForm(formData);
-  if (!gender) return { error: "お子さんの性別を選んでください" };
-  const email = normalizeEmail(formData.get("email"));
+  // 性別は、生年月日・性別を集める団体だけ。メールアドレスは、入館証を使う団体だけ
+  const gender = features.birthDateGender ? genderFromForm(formData) : null;
+  if (features.birthDateGender && !gender) return { error: "お子さんの性別を選んでください" };
+  const email = features.passIssuer ? normalizeEmail(formData.get("email")) : null;
   if (email === undefined) return { error: "お子さんのメールアドレスの形式が正しくありません" };
   if (email && parentEmail && email.toLowerCase() === parentEmail.toLowerCase()) {
     return { error: "お子さんのメールアドレスは、あなたとは別のアドレスを入力してください（入館証の発行に使います）" };
@@ -142,7 +145,7 @@ export function planChildren(params: {
       plans.push({ id: c.id, displayName: c.displayName, attend: false });
       continue;
     }
-    if (!festival && !c.email) {
+    if (!festival && !c.email && features.passIssuer) {
       return {
         error: `${prefix}${c.displayName}さんのメールアドレスが未登録です。プロフィールで登録してください（入館証の発行に使います）`,
       };

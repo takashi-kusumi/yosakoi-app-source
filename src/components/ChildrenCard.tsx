@@ -4,6 +4,7 @@ import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { Card } from "@/components/ui";
 import type { Child } from "@/lib/children";
 import { formatBirthDate, GENDER_LABEL } from "@/lib/personalInfo";
+import { features } from "@/orgs";
 
 const input =
   "min-w-0 flex-1 rounded-xl border border-neutral-300 px-3 py-2.5 text-base placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100";
@@ -24,10 +25,13 @@ function ChildFields({ child }: { child?: Child }) {
         <p className="mb-1 text-xs font-semibold text-neutral-600">生年月日（必須）</p>
         <BirthDateSelect defaultValue={child?.birthDate} />
       </div>
-      <div>
-        <p className="mb-1 text-xs font-semibold text-neutral-600">性別（必須）</p>
-        <GenderSelect defaultValue={child?.gender} />
-      </div>
+      {features.birthDateGender && (
+        <div>
+          <p className="mb-1 text-xs font-semibold text-neutral-600">性別（必須）</p>
+          <GenderSelect defaultValue={child?.gender} />
+        </div>
+      )}
+      {features.passIssuer && (
       <div>
         <p className="mb-1 text-xs font-semibold text-neutral-600">メールアドレス（練習・イベントに参加する場合は必須）</p>
         <input
@@ -43,6 +47,7 @@ function ChildFields({ child }: { child?: Child }) {
           会場の入館証の発行に使います。あなたのアドレスとは別のものを入れてください。お祭りだけなら空でも大丈夫です。
         </p>
       </div>
+      )}
     </div>
   );
 }
@@ -53,7 +58,9 @@ export function ChildrenCard({ list }: { list: Child[] }) {
     <Card>
       <p className="text-xs font-semibold text-neutral-600">👪 家族（お子さん）</p>
       <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
-        お子さんと一緒に参加する場合は、ここで登録してください。予定の詳細で「一緒に参加するお子さん」を選べるようになります。生年月日・性別は部の保険の手続き（性別は演舞の構成づくりにも）に使い、メンバーには表示されません。
+        お子さんと一緒に参加する場合は、ここで登録してください。予定の詳細で「一緒に参加するお子さん」を選べるようになります。{features.birthDateGender
+          ? "生年月日・性別は部の保険の手続き（性別は演舞の構成づくりにも）に使い、メンバーには表示されません。"
+          : "生年月日は区分の判定にだけ使い、メンバーには表示されません。"}
       </p>
 
       {list.length > 0 && (
@@ -68,7 +75,7 @@ export function ChildrenCard({ list }: { list: Child[] }) {
                     {c.gender && ` ・ ${GENDER_LABEL[c.gender]}`}
                   </p>
                   <p className="truncate text-[11px] text-neutral-400">
-                    {c.email ? `✉ ${c.email}` : <span className="text-amber-700">メールアドレス未登録（お祭りのみ参加できます）</span>}
+                    {!features.passIssuer ? null : c.email ? `✉ ${c.email}` : <span className="text-amber-700">メールアドレス未登録（お祭りのみ参加できます）</span>}
                   </p>
                 </div>
               </div>

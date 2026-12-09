@@ -2,6 +2,7 @@ import { TERMS_DOCUMENTS, TERMS_PDF_URL, TERMS_VERSION_LABEL } from "@/lib/terms
 
 /** 原本のPDFを新しいタブで開くボタン */
 export function TermsPdfButton({ className = "" }: { className?: string }) {
+  if (!TERMS_PDF_URL) return null;
   return (
     <a
       href={TERMS_PDF_URL}
