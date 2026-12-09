@@ -1,5 +1,6 @@
 import "server-only";
 import { getEventWithResponses } from "@/lib/queries";
+import { dedupeGuestAnswers } from "@/lib/dedupeGuests";
 import { STATUS_LABEL } from "@/lib/labels";
 import { attendDaysLabel, eventDayKeys } from "@/lib/multiday";
 
@@ -38,7 +39,7 @@ export async function getPassList(eventId: string, showEmail: boolean): Promise<
   const dayKeys = eventDayKeys(detail.event);
   const multiDay = dayKeys.length > 1;
   const statusOrder: Record<string, number> = { ATTENDING: 0, UNDECIDED: 1 };
-  const going = detail.answered
+  const going = dedupeGuestAnswers(detail.answered)
     .filter(({ response }) => response.status === "ATTENDING" || response.status === "UNDECIDED")
     .sort((a, b) => statusOrder[a.response.status] - statusOrder[b.response.status]);
 

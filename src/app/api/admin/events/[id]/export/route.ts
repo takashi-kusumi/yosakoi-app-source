@@ -7,6 +7,7 @@ import { resolveAppUrl } from "@/lib/appUrl";
 import { attendDaysLabel, attendsOn, eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { FESTIVAL_ROLES, hasRoles, roleLabel } from "@/lib/roles";
 import { getAttendanceExportAccess } from "@/lib/passIssuer";
+import { dedupeGuestAnswers } from "@/lib/dedupeGuests";
 import { features } from "@/orgs";
 
 function csvEscape(value: string): string {
@@ -34,6 +35,8 @@ export async function GET(
   if (!detail) {
     return NextResponse.json({ error: "イベントが見つかりません" }, { status: 404 });
   }
+  // 同じ体験の方が何度も追加されているときは1人にまとめる
+  detail.answered = dedupeGuestAnswers(detail.answered);
 
   // 入館証の発行や、お祭りの参加費の集金に使う。
   // - メールアドレス（Googleアカウント）。体験参加者は追加したときに入力されたメールアドレス（未入力なら空欄）
