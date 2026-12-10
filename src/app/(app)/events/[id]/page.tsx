@@ -14,7 +14,7 @@ import { attendDaysLabel, eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { hasRoles, roleShortLabel } from "@/lib/roles";
 import { ChildrenAttendForm } from "@/components/ChildrenAttendForm";
 import { getChildren, getChildResponses } from "@/lib/children";
-import { getScheduleByDay } from "@/lib/eventSchedule";
+import { getOwnFlowsByDay, getScheduleByDay } from "@/lib/eventSchedule";
 
 export default async function EventDetailPage({
   params,
@@ -36,7 +36,14 @@ export default async function EventDetailPage({
   const childAnswers = await getChildResponses(id, myChildren.map((c) => c.id));
 
   const { event } = detail;
-  const scheduleDays = features.daySchedule ? [...(await getScheduleByDay(id)).keys()] : [];
+  const scheduleDays = features.daySchedule
+    ? [
+        ...new Set([
+          ...(await getScheduleByDay(id)).keys(),
+          ...[...(await getOwnFlowsByDay(id))].filter(([, f]) => f.length > 0).map(([k]) => k),
+        ]),
+      ].sort()
+    : [];
   const open = isEventOpen(event);
   const deadline = open ? deadlineLabel(event.responseDeadline) : null;
   const isAdmin = member.role === "ADMIN";

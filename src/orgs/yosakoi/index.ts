@@ -47,6 +47,7 @@ export const yosakoi: OrgConfig = {
     childPreschool: "PRESCHOOL",
     childSchool: "SCHOOL",
   },
+  ownTeamKeyword: "ソフトバンクよさこい部",
   partialApprovers: ["りか", "のりこ", "くすみん"],
   terms: {
     version: "202604-app",

@@ -1,6 +1,8 @@
 import "server-only";
 import { db } from "@/db";
-import { eventScheduleRows, events, responses } from "@/db/schema";
+import { eventScheduleRows, eventVenueSlots, events, responses } from "@/db/schema";
+import { org } from "@/orgs";
+import { computeOwnFlows, type OwnFlow } from "@/lib/venueFlow";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { minutesOf } from "@/lib/scheduleParse";
 import { parseAttendDays } from "@/lib/multiday";
@@ -78,12 +80,16 @@ export async function getTodaySchedulesForMember(memberId: string, todayKey: str
   if (rows.length === 0) return [];
 
   const eventIds = [...new Set(rows.map((r) => r.eventId))];
-  const [evs, mine] = await Promise.all([
+  const [evs, mine, todaySlots] = await Promise.all([
     db.select().from(events).where(inArray(events.id, eventIds)),
     db
       .select()
       .from(responses)
       .where(and(eq(responses.memberId, memberId), inArray(responses.eventId, eventIds))),
+    db
+      .select()
+      .from(eventVenueSlots)
+      .where(and(eq(eventVenueSlots.dayKey, todayKey), inArray(eventVenueSlots.eventId, eventIds))),
   ]);
 
   return eventIds.flatMap((eventId) => {
@@ -95,6 +101,30 @@ export async function getTodaySchedulesForMember(memberId: string, todayKey: str
     const attendsToday = !days || days.includes(todayKey);
     const participating =
       !!response && (response.status === "ATTENDING" || response.status === "UNDECIDED") && attendsToday;
-    return [{ event, rows: rows.filter((r) => r.eventId === eventId), participating }];
+    const flows = computeOwnFlows(
+      todaySlots
+        .filter((s) => s.eventId === eventId)
+        .map((s) => ({ venue: s.venue, timeText: s.timeText, team: s.teamName })),
+      org.ownTeamKeyword
+    );
+    return [{ event, rows: rows.filter((r) => r.eventId === eventId), participating, flows }];
   });
+}
+
+/** 公式の演舞順（取り込み済みのもの）から、自チームの演舞ごとの前後のチームを日ごとに求める */
+export async function getOwnFlowsByDay(eventId: string): Promise<Map<string, OwnFlow[]>> {
+  const slots = await db.select().from(eventVenueSlots).where(eq(eventVenueSlots.eventId, eventId));
+  const byDay = new Map<string, typeof slots>();
+  for (const s of slots) byDay.set(s.dayKey, [...(byDay.get(s.dayKey) ?? []), s]);
+  const result = new Map<string, OwnFlow[]>();
+  for (const [day, list] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) {
+    result.set(
+      day,
+      computeOwnFlows(
+        list.map((s) => ({ venue: s.venue, timeText: s.timeText, team: s.teamName })),
+        org.ownTeamKeyword
+      )
+    );
+  }
+  return result;
 }

@@ -72,6 +72,8 @@ export type OrgConfig = {
     childPreschool: string;
     childSchool: string;
   };
+  /** 公式の演舞順の表から自チームを見つける言葉（features.daySchedule が true のとき使う。チーム名にこの言葉が入っているセルを自チームとみなす） */
+  ownTeamKeyword: string;
   /** 片日参加の許可をとる人の名前（features.partialDays が true のとき使う） */
   partialApprovers: readonly string[];
   /** 規約 */

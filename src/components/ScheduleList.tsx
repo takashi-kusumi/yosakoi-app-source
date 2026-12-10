@@ -1,4 +1,6 @@
 import { scheduleTimeLabel, type ScheduleRow } from "@/lib/eventSchedule";
+import { flowForRow, type OwnFlow } from "@/lib/venueFlow";
+import { VenueFlowView } from "@/components/VenueFlowView";
 
 /** 備考に書かれた http(s) のリンクだけをリンクにする（地図など） */
 function NoteText({ text }: { text: string }) {
@@ -19,11 +21,20 @@ function NoteText({ text }: { text: string }) {
 }
 
 /** 当日スケジュールの行の一覧。演舞の行は色つき、直した行は「変更あり」、いまの行は「いま」と出す */
-export function ScheduleList({ rows, currentId }: { rows: ScheduleRow[]; currentId?: string | null }) {
+export function ScheduleList({
+  rows,
+  currentId,
+  flows = [],
+}: {
+  rows: ScheduleRow[];
+  currentId?: string | null;
+  flows?: OwnFlow[];
+}) {
   return (
     <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
       {rows.map((r) => {
         const isNow = r.id === currentId;
+        const flow = r.isPerformance ? flowForRow(flows, r) : null;
         return (
           <li
             key={r.id}
@@ -54,6 +65,14 @@ export function ScheduleList({ rows, currentId }: { rows: ScheduleRow[]; current
                   </p>
                 )}
               </div>
+            )}
+            {flow && (
+              <details className="mt-1.5">
+                <summary className="cursor-pointer pl-[6.25rem] text-[11px] font-bold text-orange-700">前後のチームを見る</summary>
+                <div className="mt-1.5">
+                  <VenueFlowView flow={flow} />
+                </div>
+              </details>
             )}
           </li>
         );

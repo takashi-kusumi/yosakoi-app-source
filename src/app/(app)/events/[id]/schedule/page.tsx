@@ -5,7 +5,8 @@ import { features } from "@/orgs";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 import { getCurrentMember } from "@/lib/auth";
-import { getScheduleByDay, jstNowMinutes, pickNowAndNext } from "@/lib/eventSchedule";
+import { getOwnFlowsByDay, getScheduleByDay, jstNowMinutes, pickNowAndNext } from "@/lib/eventSchedule";
+import { VenueFlowView } from "@/components/VenueFlowView";
 import { formatDayKey } from "@/lib/multiday";
 import { jstTodayKey } from "@/lib/calendar";
 import { formatEventDate, formatDateTime } from "@/lib/labels";
@@ -28,13 +29,17 @@ export default async function EventSchedulePage({
 
   const [event] = await db.select().from(events).where(eq(events.id, id)).limit(1);
   if (!event) notFound();
-  const byDay = await getScheduleByDay(id);
-  const dayKeys = [...byDay.keys()];
+  const [byDay, flowsByDay] = await Promise.all([getScheduleByDay(id), getOwnFlowsByDay(id)]);
+  // しおりの行がある日、または自チームの演舞が公式の表にある日
+  const dayKeys = [
+    ...new Set([...byDay.keys(), ...[...flowsByDay].filter(([, f]) => f.length > 0).map(([k]) => k)]),
+  ].sort();
   if (dayKeys.length === 0) notFound();
 
   const today = jstTodayKey();
   const day = dayKeys.includes(dayParam ?? "") ? dayParam! : dayKeys.includes(today) ? today : dayKeys[0];
   const rows = byDay.get(day) ?? [];
+  const flows = flowsByDay.get(day) ?? [];
   const isToday = day === today;
   const current = isToday ? pickNowAndNext(rows, jstNowMinutes()).current : null;
   const updatedAt = rows.reduce<Date | null>((a, r) => (!a || r.updatedAt > a ? r.updatedAt : a), null);
@@ -70,8 +75,18 @@ export default async function EventSchedulePage({
         </nav>
       )}
 
-      {isToday && <ScheduleNowNext rows={rows} />}
-      <ScheduleList rows={rows} currentId={current?.id} />
+      {isToday && rows.length > 0 && <ScheduleNowNext rows={rows} flows={flows} />}
+      {rows.length > 0 ? (
+        <ScheduleList rows={rows} currentId={current?.id} flows={flows} />
+      ) : (
+        <section className="space-y-2">
+          <h2 className="text-sm font-bold text-neutral-800">自チームの演舞</h2>
+          <p className="text-[11px] text-neutral-500">公式の演舞順から見つけた、自チームの演舞です。1日の流れは、まだ登録されていません。</p>
+          {flows.map((f) => (
+            <VenueFlowView key={`${f.venue}${f.timeText}`} flow={f} />
+          ))}
+        </section>
+      )}
       {updatedAt && <p className="text-right text-[11px] text-neutral-400">最終更新 {formatDateTime(updatedAt)}</p>}
     </div>
   );

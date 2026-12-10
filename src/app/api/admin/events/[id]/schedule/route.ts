@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { events, eventScheduleRows } from "@/db/schema";
+import { events, eventScheduleRows, eventVenueSlots } from "@/db/schema";
 import { features } from "@/orgs";
 import { requireAdmin } from "@/lib/auth";
 import { newId } from "@/lib/id";
@@ -71,6 +71,58 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return redirectWithMessage(request, back, {
       ok: `${rows.length}行を取り込みました${problems.length ? `（読み飛ばし ${problems.length}行）` : ""}`,
     });
+  }
+
+  const venueWhere = and(eq(eventVenueSlots.eventId, eventId), eq(eventVenueSlots.dayKey, day));
+
+  // 公式の演舞順（PDFを読み取った結果）を保存する。その日の分は入れ替わる
+  if (action === "importVenue") {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(String(formData.get("slots") ?? ""));
+    } catch {
+      return redirectWithMessage(request, back, { error: "読み取った内容が正しくありません。もう一度PDFを選んでください" });
+    }
+    const input = (parsed as { venues?: unknown; slots?: unknown } | null) ?? {};
+    const venues = Array.isArray(input.venues) ? input.venues.map((v) => cleanText(String(v)).slice(0, 60)) : [];
+    const slotList = Array.isArray(input.slots) ? input.slots : [];
+    if (venues.length === 0 || venues.length > 20 || slotList.length === 0 || slotList.length > 2000) {
+      return redirectWithMessage(request, back, { error: "読み取った内容が正しくありません。もう一度PDFを選んでください" });
+    }
+    const values: (typeof eventVenueSlots.$inferInsert)[] = [];
+    const times = new Set<number>();
+    for (const raw of slotList) {
+      const s = raw as { venue?: unknown; timeText?: unknown; team?: unknown };
+      const venue = cleanText(String(s.venue ?? "")).slice(0, 60);
+      const timeText = cleanText(String(s.timeText ?? ""));
+      const team = cleanText(String(s.team ?? "")).slice(0, 100);
+      const minutes = minutesOf(timeText);
+      if (!venue || !team || minutes === null || !venues.includes(venue)) continue;
+      times.add(minutes);
+      values.push({
+        id: newId(),
+        eventId,
+        dayKey: day,
+        venue,
+        venueOrder: venues.indexOf(venue),
+        timeText,
+        timeOrder: minutes,
+        teamName: team,
+      });
+    }
+    if (values.length === 0) {
+      return redirectWithMessage(request, back, { error: "読み取った内容が正しくありません。もう一度PDFを選んでください" });
+    }
+    await db.transaction(async (tx) => {
+      await tx.delete(eventVenueSlots).where(venueWhere);
+      await tx.insert(eventVenueSlots).values(values);
+    });
+    return redirectWithMessage(request, back, { ok: `公式の演舞順を取り込みました（${values.length}件）` });
+  }
+
+  if (action === "clearVenue") {
+    await db.delete(eventVenueSlots).where(venueWhere);
+    return redirectWithMessage(request, back, { ok: "この日の公式の演舞順を消しました" });
   }
 
   if (action === "clear") {

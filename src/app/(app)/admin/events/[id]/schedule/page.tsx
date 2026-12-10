@@ -1,17 +1,21 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { features } from "@/orgs";
+import { features, org } from "@/orgs";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 import { getCurrentMember } from "@/lib/auth";
-import { getScheduleByDay } from "@/lib/eventSchedule";
+import { getOwnFlowsByDay, getScheduleByDay } from "@/lib/eventSchedule";
 import { eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { jstTodayKey } from "@/lib/calendar";
 import { formatEventDate } from "@/lib/labels";
 import { FlashMessage } from "@/components/FlashMessage";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { ScheduleImportForm } from "@/components/ScheduleImportForm";
+import { VenuePdfImportForm } from "@/components/VenuePdfImportForm";
+import { VenueFlowView } from "@/components/VenueFlowView";
+import { eventVenueSlots } from "@/db/schema";
+import { count } from "drizzle-orm";
 import { ScheduleList } from "@/components/ScheduleList";
 
 const input =
@@ -35,11 +39,21 @@ export default async function AdminSchedulePage({
   const [event] = await db.select().from(events).where(eq(events.id, id)).limit(1);
   if (!event) notFound();
   const dayKeys = eventDayKeys(event);
-  const byDay = await getScheduleByDay(id);
+  const [byDay, flowsByDay, slotCounts] = await Promise.all([
+    getScheduleByDay(id),
+    getOwnFlowsByDay(id),
+    db
+      .select({ day: eventVenueSlots.dayKey, n: count() })
+      .from(eventVenueSlots)
+      .where(eq(eventVenueSlots.eventId, id))
+      .groupBy(eventVenueSlots.dayKey),
+  ]);
 
   const today = jstTodayKey();
   const day = dayKeys.includes(dayParam ?? "") ? dayParam! : dayKeys.includes(today) ? today : dayKeys[0];
   const rows = day ? (byDay.get(day) ?? []) : [];
+  const slotCount = slotCounts.find((c) => c.day === day)?.n ?? 0;
+  const dayFlows = flowsByDay.get(day) ?? [];
   const action = `/api/admin/events/${id}/schedule`;
 
   return (
@@ -87,6 +101,42 @@ export default async function AdminSchedulePage({
               「17:48or17:54」のように決まっていない時刻も、そのまま入ります。
             </p>
             <ScheduleImportForm eventId={id} day={day} hasRows={rows.length > 0} />
+          </section>
+
+          <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+            <h2 className="text-sm font-bold text-neutral-800">{formatDayKey(day)} の公式の演舞順（PDF）</h2>
+            <p className="text-[11px] leading-relaxed text-neutral-500">
+              主催者から届いた演舞順のPDF（時刻と会場の表）を選ぶと、「{org.ownTeamKeyword}」の演舞ごとに、同じ会場の前3チーム・後ろ3チームを出せます。
+              PDFそのものは保存しません。
+            </p>
+            {slotCount > 0 && (
+              <div className="space-y-2 rounded-xl bg-neutral-50 p-3">
+                <p className="text-xs font-bold text-neutral-700">
+                  取り込み済み: {slotCount}件（自チームの演舞 {dayFlows.length}回）
+                </p>
+                {dayFlows.length > 0 && (
+                  <details>
+                    <summary className="cursor-pointer text-xs font-bold text-orange-700">自チームの演舞の前後のチームを見る</summary>
+                    <div className="mt-2 space-y-2">
+                      {dayFlows.map((f) => (
+                        <VenueFlowView key={`${f.venue}${f.timeText}`} flow={f} />
+                      ))}
+                    </div>
+                  </details>
+                )}
+                <form action={action} method="POST">
+                  <input type="hidden" name="action" value="clearVenue" />
+                  <input type="hidden" name="day" value={day} />
+                  <ConfirmSubmitButton
+                    message={`${formatDayKey(day)}の公式の演舞順を消します。よろしいですか？`}
+                    className="text-xs font-semibold text-red-600 underline underline-offset-2"
+                  >
+                    この日の公式の演舞順を消す
+                  </ConfirmSubmitButton>
+                </form>
+              </div>
+            )}
+            <VenuePdfImportForm eventId={id} day={day} dayLabel={formatDayKey(day)} hasSlots={slotCount > 0} />
           </section>
 
           {rows.length > 0 && (

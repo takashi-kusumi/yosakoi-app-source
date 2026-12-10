@@ -1,5 +1,7 @@
 import { minutesOf } from "@/lib/scheduleParse";
 import { jstNowMinutes, pickNowAndNext, scheduleTimeLabel, type ScheduleRow } from "@/lib/eventSchedule";
+import { flowForRow, type OwnFlow } from "@/lib/venueFlow";
+import { VenueFlowView } from "@/components/VenueFlowView";
 
 function untilLabel(diff: number): string {
   if (diff <= 0) return "まもなく";
@@ -10,11 +12,12 @@ function untilLabel(diff: number): string {
 }
 
 /** 「いま」と「次の演舞」のカード。お祭り当日のホームと、しおりのページで使う */
-export function ScheduleNowNext({ rows }: { rows: ScheduleRow[] }) {
+export function ScheduleNowNext({ rows, flows = [] }: { rows: ScheduleRow[]; flows?: OwnFlow[] }) {
   const nowMin = jstNowMinutes();
   const { current, next } = pickNowAndNext(rows, nowMin);
   const hasPerformance = rows.some((r) => r.isPerformance);
   const nextStart = next ? minutesOf(next.startText) : null;
+  const nextFlow = next ? flowForRow(flows, next) : null;
 
   return (
     <div className="space-y-2">
@@ -40,6 +43,7 @@ export function ScheduleNowNext({ rows }: { rows: ScheduleRow[] }) {
           </p>
         )}
       </div>
+      {nextFlow && <VenueFlowView flow={nextFlow} />}
       {current && (
         <div className="flex items-baseline gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5">
           <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">いま</span>

@@ -98,14 +98,14 @@ export default async function DashboardPage({
 
       {/* お祭りの当日: いまと次の演舞（参加・調整中の人）。参加していない人には小さな案内だけ */}
       {todaySchedules.length > 0 && <AutoRefresh />}
-      {todaySchedules.map(({ event, rows, participating }) =>
+      {todaySchedules.map(({ event, rows, participating, flows }) =>
         participating ? (
           <section key={event.id} className="space-y-2.5">
             <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
               <span className="h-2 w-2 rounded-full bg-orange-500" />
               お祭り当日　{event.title}
             </h2>
-            <ScheduleNowNext rows={rows} />
+            <ScheduleNowNext rows={rows} flows={flows} />
             <div className="rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm">
               <p className="text-[11px] font-bold text-neutral-400">今日の演舞</p>
               <ul className="mt-1 divide-y divide-neutral-100">

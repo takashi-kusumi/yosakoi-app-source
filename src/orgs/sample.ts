@@ -31,6 +31,7 @@ export const sample: OrgConfig = {
     childPreschool: "PRESCHOOL",
     childSchool: "SCHOOL",
   },
+  ownTeamKeyword: "サンプルよさこい",
   partialApprovers: [],
   terms: {
     version: "sample-1",

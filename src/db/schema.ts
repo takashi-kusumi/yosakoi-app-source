@@ -419,3 +419,25 @@ export const eventScheduleRows = pgTable(
   },
   (table) => [index("event_schedule_rows_event_idx").on(table.eventId, table.dayKey, table.sortOrder)]
 );
+
+// 公式の演舞順の表（会場ごとの、時刻とチーム名）。自チームの演舞の前後のチームを出すために使う。日ごとに持つ。
+export const eventVenueSlots = pgTable(
+  "event_venue_slots",
+  {
+    id: text("id").primaryKey(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    // 何日目か（"YYYY-MM-DD"）
+    dayKey: date("day_key", { mode: "string" }).notNull(),
+    venue: text("venue").notNull(),
+    // 会場の並び順（表の左から）
+    venueOrder: integer("venue_order").notNull(),
+    // 演舞の開始時刻（"10:06"）
+    timeText: text("time_text").notNull(),
+    // 時刻の順（表の上から）。同じ会場の前後を求めるのに使う
+    timeOrder: integer("time_order").notNull(),
+    teamName: text("team_name").notNull(),
+  },
+  (table) => [index("event_venue_slots_event_idx").on(table.eventId, table.dayKey, table.venueOrder, table.timeOrder)]
+);
