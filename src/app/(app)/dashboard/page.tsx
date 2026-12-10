@@ -23,8 +23,9 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 
 function daysUntilLabel(date: Date): string {
   const diff = Math.round(
-    (new Date(`${jstDateKey(date)}T00:00:00Z`).getTime() - new Date(`${jstTodayKey()}T00:00:00Z`).getTime()) /
-      (24 * 60 * 60 * 1000)
+    (new Date(`${jstDateKey(date)}T00:00:00Z`).getTime() -
+      new Date(`${jstTodayKey()}T00:00:00Z`).getTime()) /
+      (24 * 60 * 60 * 1000),
   );
   if (diff <= 0) return "今日";
   if (diff === 1) return "明日";
@@ -40,13 +41,14 @@ export default async function DashboardPage({
   const member = await getCurrentMember();
   if (!member) return null;
 
-  const [upcoming, allRows, unreadNotices, unreadNoticeCount, surveyRows] = await Promise.all([
-    getUpcomingOpenEventsForMember(member.id),
-    getAllEventsForMember(member.id),
-    getUnreadNotices(member.id, member.lastSeenNoticesAt, 3),
-    getUnreadNoticeCount(member.id, member.lastSeenNoticesAt),
-    getSurveysForMember(member.id),
-  ]);
+  const [upcoming, allRows, unreadNotices, unreadNoticeCount, surveyRows] =
+    await Promise.all([
+      getUpcomingOpenEventsForMember(member.id),
+      getAllEventsForMember(member.id),
+      getUnreadNotices(member.id, member.lastSeenNoticesAt, 3),
+      getUnreadNoticeCount(member.id, member.lastSeenNoticesAt),
+      getSurveysForMember(member.id),
+    ]);
   const myIntro = await getIntro(member.id);
 
   // 回答が必要な予定（締切が近い順 → 日付順）
@@ -54,20 +56,32 @@ export default async function DashboardPage({
     .filter((r) => !r.response)
     .sort(
       (a, b) =>
-        (a.event.responseDeadline?.getTime() ?? a.event.eventDate?.getTime() ?? Infinity) -
-        (b.event.responseDeadline?.getTime() ?? b.event.eventDate?.getTime() ?? Infinity)
+        (a.event.responseDeadline?.getTime() ??
+          a.event.eventDate?.getTime() ??
+          Infinity) -
+        (b.event.responseDeadline?.getTime() ??
+          b.event.eventDate?.getTime() ??
+          Infinity),
     );
   // 次に参加する予定（今日以降で「参加」と回答しているもののうち一番近いもの）
   const todayKey = jstTodayKey();
   // お祭りの当日: 当日スケジュール（しおり）がある予定を、ホームの一番上に出す
-  const todaySchedules = features.daySchedule ? await getTodaySchedulesForMember(member.id, todayKey) : [];
+  const todaySchedules = features.daySchedule
+    ? await getTodaySchedulesForMember(member.id, todayKey)
+    : [];
   const nextAttending = allRows
     .filter(
       (r) =>
-        r.response?.status === "ATTENDING" && r.event.eventDate && eventLastDayKey(r.event)! >= todayKey
+        r.response?.status === "ATTENDING" &&
+        r.event.eventDate &&
+        eventLastDayKey(r.event)! >= todayKey,
     )
-    .sort((a, b) => a.event.eventDate!.getTime() - b.event.eventDate!.getTime())[0];
-  const pendingSurveys = surveyRows.filter((r) => !r.answered && isSurveyOpen(r.survey));
+    .sort(
+      (a, b) => a.event.eventDate!.getTime() - b.event.eventDate!.getTime(),
+    )[0];
+  const pendingSurveys = surveyRows.filter(
+    (r) => !r.answered && isSurveyOpen(r.survey),
+  );
 
   const todoCount = unanswered.length + pendingSurveys.length;
   const { y, m } = parseMonthParam(month);
@@ -79,11 +93,15 @@ export default async function DashboardPage({
 
       <section>
         <p className="text-xs font-medium text-neutral-400">こんにちは</p>
-        <h1 className="text-xl font-bold tracking-tight text-neutral-900">{member.displayName}さん</h1>
+        <h1 className="text-xl font-bold tracking-tight text-neutral-900">
+          {member.displayName}さん
+        </h1>
         <p className="mt-1 text-sm text-neutral-500">
           {todoCount > 0 ? (
             <>
-              回答が必要なものが <span className="font-bold text-amber-700">{todoCount}件</span> あります
+              回答が必要なものが{" "}
+              <span className="font-bold text-amber-700">{todoCount}件</span>{" "}
+              あります
             </>
           ) : (
             "回答が必要なものはありません 🎉"
@@ -91,53 +109,62 @@ export default async function DashboardPage({
         </p>
         {unreadNoticeCount > 0 && (
           <p className="text-sm text-neutral-500">
-            未読のお知らせが <span className="font-bold text-red-600">{unreadNoticeCount}件</span> あります
+            未読のお知らせが{" "}
+            <span className="font-bold text-red-600">
+              {unreadNoticeCount}件
+            </span>{" "}
+            あります
           </p>
         )}
       </section>
 
-      {/* お祭りの当日: いまと次の演舞（参加・調整中の人）。参加していない人には小さな案内だけ */}
+      {/* お祭りの当日: いまと次の演舞（メンバー全員に表示） */}
       {todaySchedules.length > 0 && <AutoRefresh />}
-      {todaySchedules.map(({ event, rows, participating, flows }) =>
-        participating ? (
-          <section key={event.id} className="space-y-2.5">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
-              <span className="h-2 w-2 rounded-full bg-orange-500" />
-              お祭り当日　{event.title}
-            </h2>
-            <ScheduleNowNext rows={rows} flows={flows} />
-            <div className="rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm">
-              <p className="text-[11px] font-bold text-neutral-400">今日の演舞</p>
-              <ul className="mt-1 divide-y divide-neutral-100">
-                {rows
-                  .filter((r) => r.isPerformance)
-                  .map((r) => (
-                    <li key={r.id} className="flex items-baseline gap-2 py-1.5 text-sm">
-                      <span className="w-14 shrink-0 font-bold tabular-nums text-neutral-900">{r.startText || "—"}</span>
-                      <span className="min-w-0 flex-1 truncate text-neutral-700">{r.place || r.item}</span>
-                      {r.note && <span className="shrink-0 text-[11px] text-neutral-400">{r.note}</span>}
-                      {r.changedFrom && <span className="shrink-0 text-[11px] font-bold text-red-600">変更あり</span>}
-                    </li>
-                  ))}
-              </ul>
-            </div>
-            <Link
-              href={`/events/${event.id}/schedule`}
-              className="block rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-700 shadow-sm"
-            >
-              1日の流れをすべて見る
-            </Link>
-          </section>
-        ) : (
+      {todaySchedules.map(({ event, rows, flows }) => (
+        <section key={event.id} className="space-y-2.5">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+            <span className="h-2 w-2 rounded-full bg-orange-500" />
+            お祭り当日　{event.title}
+          </h2>
+          <ScheduleNowNext rows={rows} flows={flows} />
+          <div className="rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm">
+            <p className="text-[11px] font-bold text-neutral-400">今日の演舞</p>
+            <ul className="mt-1 divide-y divide-neutral-100">
+              {rows
+                .filter((r) => r.isPerformance)
+                .map((r) => (
+                  <li
+                    key={r.id}
+                    className="flex items-baseline gap-2 py-1.5 text-sm"
+                  >
+                    <span className="w-14 shrink-0 font-bold tabular-nums text-neutral-900">
+                      {r.startText || "—"}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-neutral-700">
+                      {r.place || r.item}
+                    </span>
+                    {r.note && (
+                      <span className="shrink-0 text-[11px] text-neutral-400">
+                        {r.note}
+                      </span>
+                    )}
+                    {r.changedFrom && (
+                      <span className="shrink-0 text-[11px] font-bold text-red-600">
+                        変更あり
+                      </span>
+                    )}
+                  </li>
+                ))}
+            </ul>
+          </div>
           <Link
-            key={event.id}
             href={`/events/${event.id}/schedule`}
-            className="flex items-center gap-2 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-800"
+            className="block rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-700 shadow-sm"
           >
-            🗒 今日は「{event.title}」の当日です。当日スケジュールを見る ›
+            1日の流れをすべて見る
           </Link>
-        )
-      )}
+        </section>
+      ))}
 
       {/* 次に参加する予定（一番上） */}
       {nextAttending && (
@@ -157,9 +184,15 @@ export default async function DashboardPage({
                 const m = label.match(/^あと(\d+)日$/);
                 return m ? (
                   <>
-                    <span className="text-[10px] font-semibold leading-none">あと</span>
-                    <span className="mt-0.5 text-lg font-bold leading-none">{m[1]}</span>
-                    <span className="mt-0.5 text-[10px] font-semibold leading-none">日</span>
+                    <span className="text-[10px] font-semibold leading-none">
+                      あと
+                    </span>
+                    <span className="mt-0.5 text-lg font-bold leading-none">
+                      {m[1]}
+                    </span>
+                    <span className="mt-0.5 text-[10px] font-semibold leading-none">
+                      日
+                    </span>
                   </>
                 ) : (
                   <span className="py-1.5 text-sm font-bold">{label}</span>
@@ -172,15 +205,24 @@ export default async function DashboardPage({
                   nextAttending.event.eventDate,
                   nextAttending.event.endDate,
                   nextAttending.event.hasStartTime,
-                  nextAttending.event.endDay
+                  nextAttending.event.endDay,
                 )}
               </p>
-              <p className="truncate text-[15px] font-bold text-neutral-900">{nextAttending.event.title}</p>
-              {(nextAttending.event.location || nextAttending.response?.note) && (
+              <p className="truncate text-[15px] font-bold text-neutral-900">
+                {nextAttending.event.title}
+              </p>
+              {(nextAttending.event.location ||
+                nextAttending.response?.note) && (
                 <p className="truncate text-[11px] text-neutral-400">
-                  {nextAttending.event.location && <>📍 {nextAttending.event.location}</>}
-                  {nextAttending.event.location && nextAttending.response?.note && "　"}
-                  {nextAttending.response?.note && <>💬 {nextAttending.response.note}</>}
+                  {nextAttending.event.location && (
+                    <>📍 {nextAttending.event.location}</>
+                  )}
+                  {nextAttending.event.location &&
+                    nextAttending.response?.note &&
+                    "　"}
+                  {nextAttending.response?.note && (
+                    <>💬 {nextAttending.response.note}</>
+                  )}
                 </p>
               )}
             </div>
@@ -199,8 +241,12 @@ export default async function DashboardPage({
             📝
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-sky-900">自己紹介を書きませんか？</span>
-            <span className="block text-[11px] text-sky-800/80">写真とひとことで、メンバー紹介に載ります</span>
+            <span className="block text-sm font-bold text-sky-900">
+              自己紹介を書きませんか？
+            </span>
+            <span className="block text-[11px] text-sky-800/80">
+              写真とひとことで、メンバー紹介に載ります
+            </span>
           </span>
           <span className="text-lg text-sky-300">›</span>
         </Link>
@@ -213,14 +259,27 @@ export default async function DashboardPage({
             <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
               <span className="h-2 w-2 rounded-full bg-red-500" />
               未読のお知らせ
-              <span className="text-xs font-semibold text-red-600">{unreadNoticeCount}件</span>
+              <span className="text-xs font-semibold text-red-600">
+                {unreadNoticeCount}件
+              </span>
             </h2>
-            <Link href="/notices" className="text-xs font-semibold text-orange-600">
-              {unreadNoticeCount > unreadNotices.length ? `ほか${unreadNoticeCount - unreadNotices.length}件・` : ""}すべて見る ›
+            <Link
+              href="/notices"
+              className="text-xs font-semibold text-orange-600"
+            >
+              {unreadNoticeCount > unreadNotices.length
+                ? `ほか${unreadNoticeCount - unreadNotices.length}件・`
+                : ""}
+              すべて見る ›
             </Link>
           </div>
           {unreadNotices.map(({ notice, eventTitle }) => (
-            <NoticeListItem key={notice.id} notice={notice} eventTitle={eventTitle} unread />
+            <NoticeListItem
+              key={notice.id}
+              notice={notice}
+              eventTitle={eventTitle}
+              unread
+            />
           ))}
         </section>
       )}
@@ -231,7 +290,11 @@ export default async function DashboardPage({
           <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
             <span className="h-2 w-2 rounded-full bg-amber-400" />
             回答してください
-            {unanswered.length > 0 && <span className="text-xs font-semibold text-amber-700">{unanswered.length}件</span>}
+            {unanswered.length > 0 && (
+              <span className="text-xs font-semibold text-amber-700">
+                {unanswered.length}件
+              </span>
+            )}
           </h2>
           {upcoming.length > 0 && (
             <Link
@@ -267,13 +330,23 @@ export default async function DashboardPage({
             アンケートに回答してください
           </h2>
           {pendingSurveys.map(({ survey }) => (
-            <ListLinkCard key={survey.id} href={`/surveys/${survey.id}`} highlight>
+            <ListLinkCard
+              key={survey.id}
+              href={`/surveys/${survey.id}`}
+              highlight
+            >
               <div className="flex items-start justify-between gap-2">
-                <p className="text-[15px] font-bold text-neutral-900">📋 {survey.title}</p>
-                <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">未回答</span>
+                <p className="text-[15px] font-bold text-neutral-900">
+                  📋 {survey.title}
+                </p>
+                <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">
+                  未回答
+                </span>
               </div>
               {deadlineLabel(survey.closesAt) && (
-                <p className="mt-1 text-[11px] font-semibold text-amber-700">⏰ {deadlineLabel(survey.closesAt)}</p>
+                <p className="mt-1 text-[11px] font-semibold text-amber-700">
+                  ⏰ {deadlineLabel(survey.closesAt)}
+                </p>
               )}
             </ListLinkCard>
           ))}
@@ -284,7 +357,10 @@ export default async function DashboardPage({
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-neutral-800">カレンダー</h2>
-          <Link href="/events?view=list" className="text-xs font-semibold text-orange-600">
+          <Link
+            href="/events?view=list"
+            className="text-xs font-semibold text-orange-600"
+          >
             予定の一覧 ›
           </Link>
         </div>
@@ -293,7 +369,9 @@ export default async function DashboardPage({
           month={m}
           rows={allRows}
           monthHref={(mm) => `/dashboard?month=${mm}`}
-          dayHref={(key) => `/events?view=calendar&month=${key.slice(0, 7)}${key < todayKey ? "&past=1" : ""}#day-${key}`}
+          dayHref={(key) =>
+            `/events?view=calendar&month=${key.slice(0, 7)}${key < todayKey ? "&past=1" : ""}#day-${key}`
+          }
         />
       </section>
     </div>

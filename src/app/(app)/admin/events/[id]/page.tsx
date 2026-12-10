@@ -68,6 +68,15 @@ export default async function AdminEventDetailPage({
     <div className="space-y-4">
       <FlashMessage ok={ok} error={error} />
 
+      {features.daySchedule && event.type === "FESTIVAL" && ok?.startsWith("予定を作成しました") && (
+        <Link
+          href={`/admin/events/${event.id}/schedule`}
+          className="block rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-bold text-orange-800"
+        >
+          続けて、当日スケジュール（しおり・公式の演舞順）を登録する ›
+        </Link>
+      )}
+
       <Link href="/admin" className="text-sm font-semibold text-neutral-500">
         ‹ 管理
       </Link>
