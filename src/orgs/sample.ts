@@ -65,5 +65,6 @@ export const sample: OrgConfig = {
     guests: true,
     roles: false,
     partialDays: false,
+    daySchedule: true,
   },
 };

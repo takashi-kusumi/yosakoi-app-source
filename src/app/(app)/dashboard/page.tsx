@@ -16,6 +16,10 @@ import { jstDateKey, jstTodayKey, parseMonthParam } from "@/lib/calendar";
 import { deadlineLabel, formatEventDate, isSurveyOpen } from "@/lib/labels";
 import { eventLastDayKey } from "@/lib/multiday";
 import { getIntro } from "@/lib/intro";
+import { features } from "@/orgs";
+import { getTodaySchedulesForMember } from "@/lib/eventSchedule";
+import { ScheduleNowNext } from "@/components/ScheduleNowNext";
+import { AutoRefresh } from "@/components/AutoRefresh";
 
 function daysUntilLabel(date: Date): string {
   const diff = Math.round(
@@ -55,6 +59,8 @@ export default async function DashboardPage({
     );
   // 次に参加する予定（今日以降で「参加」と回答しているもののうち一番近いもの）
   const todayKey = jstTodayKey();
+  // お祭りの当日: 当日スケジュール（しおり）がある予定を、ホームの一番上に出す
+  const todaySchedules = features.daySchedule ? await getTodaySchedulesForMember(member.id, todayKey) : [];
   const nextAttending = allRows
     .filter(
       (r) =>
@@ -89,6 +95,49 @@ export default async function DashboardPage({
           </p>
         )}
       </section>
+
+      {/* お祭りの当日: いまと次の演舞（参加・調整中の人）。参加していない人には小さな案内だけ */}
+      {todaySchedules.length > 0 && <AutoRefresh />}
+      {todaySchedules.map(({ event, rows, participating }) =>
+        participating ? (
+          <section key={event.id} className="space-y-2.5">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+              <span className="h-2 w-2 rounded-full bg-orange-500" />
+              お祭り当日　{event.title}
+            </h2>
+            <ScheduleNowNext rows={rows} />
+            <div className="rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm">
+              <p className="text-[11px] font-bold text-neutral-400">今日の演舞</p>
+              <ul className="mt-1 divide-y divide-neutral-100">
+                {rows
+                  .filter((r) => r.isPerformance)
+                  .map((r) => (
+                    <li key={r.id} className="flex items-baseline gap-2 py-1.5 text-sm">
+                      <span className="w-14 shrink-0 font-bold tabular-nums text-neutral-900">{r.startText || "—"}</span>
+                      <span className="min-w-0 flex-1 truncate text-neutral-700">{r.place || r.item}</span>
+                      {r.note && <span className="shrink-0 text-[11px] text-neutral-400">{r.note}</span>}
+                      {r.changedFrom && <span className="shrink-0 text-[11px] font-bold text-red-600">変更あり</span>}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+            <Link
+              href={`/events/${event.id}/schedule`}
+              className="block rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-700 shadow-sm"
+            >
+              1日の流れをすべて見る
+            </Link>
+          </section>
+        ) : (
+          <Link
+            key={event.id}
+            href={`/events/${event.id}/schedule`}
+            className="flex items-center gap-2 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-800"
+          >
+            🗒 今日は「{event.title}」の当日です。当日スケジュールを見る ›
+          </Link>
+        )
+      )}
 
       {/* 次に参加する予定（一番上） */}
       {nextAttending && (

@@ -392,3 +392,30 @@ export const surveyAnswerOptions = pgTable(
     index("survey_answer_options_option_idx").on(table.optionId),
   ]
 );
+
+// お祭り当日の「しおり」（当日スケジュール）。1行が1つの予定（点呼・移動・待機・演舞など）。日ごとに持つ。
+export const eventScheduleRows = pgTable(
+  "event_schedule_rows",
+  {
+    id: text("id").primaryKey(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    // 何日目か（"YYYY-MM-DD"）
+    dayKey: date("day_key", { mode: "string" }).notNull(),
+    sortOrder: integer("sort_order").notNull(),
+    // 開始・終了は、資料に書いてある文字のまま持つ（「17:48or17:54」のような未確定の書き方もあるため）
+    startText: text("start_text"),
+    endText: text("end_text"),
+    // 項目（点呼・移動・待機・演舞・休憩など）
+    item: text("item").notNull(),
+    place: text("place"),
+    note: text("note"),
+    // 演舞の行か（項目が「演舞」で始まるとき true。次の演舞の計算と強調に使う）
+    isPerformance: boolean("is_performance").notNull().default(false),
+    // 開始時刻を直したときの、直す前の開始（「変更あり」の表示に使う）
+    changedFrom: text("changed_from"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("event_schedule_rows_event_idx").on(table.eventId, table.dayKey, table.sortOrder)]
+);

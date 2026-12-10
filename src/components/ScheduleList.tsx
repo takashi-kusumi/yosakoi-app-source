@@ -1,0 +1,63 @@
+import { scheduleTimeLabel, type ScheduleRow } from "@/lib/eventSchedule";
+
+/** 備考に書かれた http(s) のリンクだけをリンクにする（地図など） */
+function NoteText({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <>
+      {parts.map((p, i) =>
+        /^https?:\/\//.test(p) ? (
+          <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline underline-offset-2">
+            地図・リンク
+          </a>
+        ) : (
+          <span key={i}>{p}</span>
+        )
+      )}
+    </>
+  );
+}
+
+/** 当日スケジュールの行の一覧。演舞の行は色つき、直した行は「変更あり」、いまの行は「いま」と出す */
+export function ScheduleList({ rows, currentId }: { rows: ScheduleRow[]; currentId?: string | null }) {
+  return (
+    <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+      {rows.map((r) => {
+        const isNow = r.id === currentId;
+        return (
+          <li
+            key={r.id}
+            className={`px-3.5 py-2.5 ${isNow ? "bg-emerald-50" : r.isPerformance ? "bg-orange-50" : ""}`}
+          >
+            <div className="flex items-baseline gap-2">
+              <span className="w-[5.5rem] shrink-0 text-xs font-semibold tabular-nums text-neutral-500">
+                {scheduleTimeLabel(r) || "—"}
+              </span>
+              <span className={`min-w-0 flex-1 text-sm ${r.isPerformance ? "font-bold text-orange-800" : "text-neutral-800"}`}>
+                {r.item}
+              </span>
+              {isNow && (
+                <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">いま</span>
+              )}
+            </div>
+            {(r.place || r.note || r.changedFrom) && (
+              <div className="mt-0.5 pl-[6.25rem] text-[11px] leading-relaxed text-neutral-500">
+                {r.place && <p className={r.isPerformance ? "font-semibold text-neutral-700" : ""}>{r.place}</p>}
+                {r.note && (
+                  <p>
+                    <NoteText text={r.note} />
+                  </p>
+                )}
+                {r.changedFrom && (
+                  <p className="font-bold text-red-600">
+                    変更あり（{r.changedFrom} → {r.startText || "未定"}）
+                  </p>
+                )}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

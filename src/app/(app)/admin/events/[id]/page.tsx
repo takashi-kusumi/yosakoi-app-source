@@ -112,6 +112,11 @@ export default async function AdminEventDetailPage({
               入館証用リスト（参加・調整中）
             </Link>
           )}
+          {features.daySchedule && (
+            <Link href={`/admin/events/${event.id}/schedule`} className={`${btn} col-span-2`}>
+              当日スケジュール（しおり）を作る・直す
+            </Link>
+          )}
           <Link href={`/events/${event.id}`} className={`${btn} col-span-2`}>
             メンバー画面で見る（写真の追加はこちら）
           </Link>

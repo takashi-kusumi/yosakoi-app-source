@@ -10,10 +10,11 @@ import { EventPhotoUpload } from "@/components/EventPhotoUpload";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { TypeChip, StatusBadge } from "@/components/EventCard";
 import { AttendanceList } from "@/components/AttendanceList";
-import { attendDaysLabel, eventDayKeys } from "@/lib/multiday";
+import { attendDaysLabel, eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { hasRoles, roleShortLabel } from "@/lib/roles";
 import { ChildrenAttendForm } from "@/components/ChildrenAttendForm";
 import { getChildren, getChildResponses } from "@/lib/children";
+import { getScheduleByDay } from "@/lib/eventSchedule";
 
 export default async function EventDetailPage({
   params,
@@ -35,6 +36,7 @@ export default async function EventDetailPage({
   const childAnswers = await getChildResponses(id, myChildren.map((c) => c.id));
 
   const { event } = detail;
+  const scheduleDays = features.daySchedule ? [...(await getScheduleByDay(id)).keys()] : [];
   const open = isEventOpen(event);
   const deadline = open ? deadlineLabel(event.responseDeadline) : null;
   const isAdmin = member.role === "ADMIN";
@@ -134,6 +136,24 @@ export default async function EventDetailPage({
           </p>
         )}
       </section>
+
+      {scheduleDays.length > 0 && (
+        <Link
+          href={`/events/${event.id}/schedule`}
+          className="flex items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3.5 active:scale-[0.99]"
+        >
+          <span className="text-2xl" aria-hidden>
+            🗒
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-neutral-900">当日スケジュール（しおり）</span>
+            <span className="block text-[11px] text-neutral-600">
+              集合・移動・待機・演舞の時間と場所を、{scheduleDays.map(formatDayKey).join("・")}の分、見られます
+            </span>
+          </span>
+          <span className="shrink-0 text-lg text-neutral-300">›</span>
+        </Link>
+      )}
 
       {features.passIssuer && member.canIssuePass && (
         <section className="rounded-2xl border border-sky-200 bg-sky-50/60 px-4 py-3.5">

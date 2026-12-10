@@ -1,0 +1,167 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { features } from "@/orgs";
+import { db } from "@/db";
+import { events } from "@/db/schema";
+import { getCurrentMember } from "@/lib/auth";
+import { getScheduleByDay } from "@/lib/eventSchedule";
+import { eventDayKeys, formatDayKey } from "@/lib/multiday";
+import { jstTodayKey } from "@/lib/calendar";
+import { formatEventDate } from "@/lib/labels";
+import { FlashMessage } from "@/components/FlashMessage";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
+import { ScheduleImportForm } from "@/components/ScheduleImportForm";
+import { ScheduleList } from "@/components/ScheduleList";
+
+const input =
+  "w-full rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-orange-400";
+const EMPTY_ROWS = 3;
+
+export default async function AdminSchedulePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; day?: string }>;
+}) {
+  const { id } = await params;
+  const { ok, error, day: dayParam } = await searchParams;
+  const me = await getCurrentMember();
+  if (!me) return null;
+  if (me.role !== "ADMIN") redirect("/dashboard?error=" + encodeURIComponent("管理者のみ操作できます"));
+  if (!features.daySchedule) notFound();
+
+  const [event] = await db.select().from(events).where(eq(events.id, id)).limit(1);
+  if (!event) notFound();
+  const dayKeys = eventDayKeys(event);
+  const byDay = await getScheduleByDay(id);
+
+  const today = jstTodayKey();
+  const day = dayKeys.includes(dayParam ?? "") ? dayParam! : dayKeys.includes(today) ? today : dayKeys[0];
+  const rows = day ? (byDay.get(day) ?? []) : [];
+  const action = `/api/admin/events/${id}/schedule`;
+
+  return (
+    <div className="space-y-4">
+      <FlashMessage ok={ok} error={error} />
+      <Link href={`/admin/events/${id}`} className="text-sm font-semibold text-neutral-500">
+        ‹ {event.title}
+      </Link>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <h1 className="text-lg font-bold tracking-tight text-neutral-900">🗒 当日スケジュール（しおり）</h1>
+        <p className="mt-1 text-xs text-neutral-500">
+          {event.title}（{formatEventDate(event.eventDate, event.endDate, event.hasStartTime, event.endDay)}）
+        </p>
+        <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
+          資料の表を貼り付けると、メンバーの画面に出ます。お祭りの当日は、参加・調整中の人のホームの一番上に「いまと次の演舞」が出ます。
+        </p>
+      </section>
+
+      {dayKeys.length === 0 ? (
+        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          予定の日付がまだ決まっていません。先に、予定の編集で日付を入れてください。
+        </p>
+      ) : (
+        <>
+          <nav className="flex gap-2 overflow-x-auto">
+            {dayKeys.map((k) => (
+              <Link
+                key={k}
+                href={`/admin/events/${id}/schedule?day=${k}`}
+                className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${
+                  k === day ? "bg-neutral-900 text-white" : "border border-neutral-200 bg-white text-neutral-600"
+                }`}
+              >
+                {formatDayKey(k)}
+                {(byDay.get(k)?.length ?? 0) > 0 && <span className="ml-1 text-[10px] font-semibold">✓</span>}
+              </Link>
+            ))}
+          </nav>
+
+          <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+            <h2 className="text-sm font-bold text-neutral-800">{formatDayKey(day)} の表を貼り付ける</h2>
+            <p className="text-[11px] leading-relaxed text-neutral-500">
+              列の順番は「開始、終了、イベント項目、場所、備考」です。見出しの行があっても大丈夫です。
+              「17:48or17:54」のように決まっていない時刻も、そのまま入ります。
+            </p>
+            <ScheduleImportForm eventId={id} day={day} hasRows={rows.length > 0} />
+          </section>
+
+          {rows.length > 0 && (
+            <>
+              <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                <h2 className="text-sm font-bold text-neutral-800">{formatDayKey(day)} の表を直す</h2>
+                <p className="text-[11px] leading-relaxed text-neutral-500">
+                  開始の時刻を直すと、メンバーの画面に「変更あり（元の時刻 → 新しい時刻）」と出ます。
+                  行を足すときは、いちばん下の空の行に書いてください。
+                </p>
+                <form action={action} method="POST" className="space-y-3">
+                  <input type="hidden" name="action" value="save" />
+                  <input type="hidden" name="day" value={day} />
+                  <ul className="space-y-2">
+                    {[...rows, ...Array.from({ length: EMPTY_ROWS }, () => null)].map((r, i) => (
+                      <li
+                        key={r?.id ?? `new${i}`}
+                        className={`space-y-1.5 rounded-xl border p-2.5 ${
+                          r?.isPerformance ? "border-orange-200 bg-orange-50/60" : "border-neutral-200 bg-neutral-50/60"
+                        }`}
+                      >
+                        <input type="hidden" name="rowId" value={r?.id ?? `new${i}`} />
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+                          <input name="start" defaultValue={r?.startText ?? ""} placeholder="開始" aria-label="開始" className={input} />
+                          <span className="text-xs text-neutral-400">〜</span>
+                          <input name="end" defaultValue={r?.endText ?? ""} placeholder="終了" aria-label="終了" className={input} />
+                        </div>
+                        <input name="item" defaultValue={r?.item ?? ""} placeholder={r ? "項目（点呼・移動・待機・演舞など）" : "新しい行の項目"} aria-label="項目" className={input} />
+                        <input name="place" defaultValue={r?.place ?? ""} placeholder="場所" aria-label="場所" className={input} />
+                        <div className="flex items-center gap-2">
+                          <input name="note" defaultValue={r?.note ?? ""} placeholder="備考（地図のURLも入れられます）" aria-label="備考" className={`${input} min-w-0 flex-1`} />
+                          {r && (
+                            <label className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-red-600">
+                              <input type="checkbox" name="del" value={r.id} />
+                              削除
+                            </label>
+                          )}
+                        </div>
+                        {r?.changedFrom && (
+                          <p className="text-[11px] font-bold text-red-600">変更あり（元は {r.changedFrom}）</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <label className="flex items-center gap-2 text-xs text-neutral-600">
+                    <input type="checkbox" name="sortByTime" value="1" defaultChecked />
+                    保存するとき、開始の早い順に並べ直す
+                  </label>
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white shadow-sm active:scale-[0.99]"
+                  >
+                    保存する
+                  </button>
+                </form>
+              </section>
+
+              <section className="space-y-2">
+                <h2 className="text-sm font-bold text-neutral-800">メンバーに見える表示</h2>
+                <ScheduleList rows={rows} />
+                <form action={action} method="POST" className="pt-1">
+                  <input type="hidden" name="action" value="clear" />
+                  <input type="hidden" name="day" value={day} />
+                  <ConfirmSubmitButton
+                    message={`${formatDayKey(day)}の当日スケジュールを全部消します。よろしいですか？`}
+                    className="text-xs font-semibold text-red-600 underline underline-offset-2"
+                  >
+                    この日の表を全部消す
+                  </ConfirmSubmitButton>
+                </form>
+              </section>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

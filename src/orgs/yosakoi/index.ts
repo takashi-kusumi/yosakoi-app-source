@@ -75,5 +75,6 @@ export const yosakoi: OrgConfig = {
     guests: true,
     roles: true,
     partialDays: true,
+    daySchedule: true,
   },
 };

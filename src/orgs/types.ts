@@ -41,6 +41,8 @@ export type OrgFeatures = {
   roles: boolean;
   /** 2日間以上のお祭りの片日参加（許可者のチェック付き） */
   partialDays: boolean;
+  /** お祭り当日のしおり（当日スケジュール）。ホームの当日表示と、管理者の取り込み画面 */
+  daySchedule: boolean;
 };
 
 export type OrgConfig = {

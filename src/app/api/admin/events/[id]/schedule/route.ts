@@ -1,0 +1,179 @@
+import { NextRequest } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { events, eventScheduleRows } from "@/db/schema";
+import { features } from "@/orgs";
+import { requireAdmin } from "@/lib/auth";
+import { newId } from "@/lib/id";
+import { redirectWithMessage } from "@/lib/formRedirect";
+import { eventDayKeys } from "@/lib/multiday";
+import { cleanText, isPerformanceItem, minutesOf, parseSchedule, MAX_SCHEDULE_ROWS } from "@/lib/scheduleParse";
+
+const clean = (v: FormDataEntryValue | null) => cleanText(String(v ?? ""));
+
+/**
+ * お祭り当日のしおり（当日スケジュール）の取り込み・修正。管理者だけ。
+ * - import: 貼り付けた表で、その日の分を入れ替える
+ * - save: 行ごとの修正（開始時刻を直した行には、直す前の時刻を残して「変更あり」と出す）
+ * - clear: その日の分を全部消す
+ */
+export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const { id: eventId } = await context.params;
+  try {
+    await requireAdmin();
+  } catch {
+    return redirectWithMessage(request, "/dashboard", { error: "管理者のみ操作できます" });
+  }
+  if (!features.daySchedule) return redirectWithMessage(request, "/admin", { error: "この機能は使えません" });
+
+  const formData = await request.formData();
+  const action = String(formData.get("action") ?? "");
+  const day = String(formData.get("day") ?? "");
+
+  const [event] = await db.select().from(events).where(eq(events.id, eventId)).limit(1);
+  if (!event) return redirectWithMessage(request, "/admin", { error: "予定が見つかりません" });
+  const dayKeys = eventDayKeys(event);
+  if (!dayKeys.includes(day)) {
+    return redirectWithMessage(request, `/admin/events/${eventId}/schedule`, {
+      error: "日付が正しくありません。予定の日付が決まっているか確認してください",
+    });
+  }
+  const back = `/admin/events/${eventId}/schedule?day=${day}`;
+  const where = and(eq(eventScheduleRows.eventId, eventId), eq(eventScheduleRows.dayKey, day));
+
+  if (action === "import") {
+    const { rows, problems } = parseSchedule(String(formData.get("text") ?? ""));
+    if (rows.length === 0) {
+      return redirectWithMessage(request, back, {
+        error: problems[0] ?? "貼り付けた表から、行を読み取れませんでした。資料の表をコピーして貼り付けてください",
+      });
+    }
+    const now = new Date();
+    await db.transaction(async (tx) => {
+      await tx.delete(eventScheduleRows).where(where);
+      await tx.insert(eventScheduleRows).values(
+        rows.map((r, i) => ({
+          id: newId(),
+          eventId,
+          dayKey: day,
+          sortOrder: i,
+          startText: r.startText || null,
+          endText: r.endText || null,
+          item: r.item,
+          place: r.place || null,
+          note: r.note || null,
+          isPerformance: r.isPerformance,
+          changedFrom: null,
+          updatedAt: now,
+        }))
+      );
+    });
+    return redirectWithMessage(request, back, {
+      ok: `${rows.length}行を取り込みました${problems.length ? `（読み飛ばし ${problems.length}行）` : ""}`,
+    });
+  }
+
+  if (action === "clear") {
+    await db.delete(eventScheduleRows).where(where);
+    return redirectWithMessage(request, back, { ok: "この日の当日スケジュールを消しました" });
+  }
+
+  if (action === "save") {
+    const ids = formData.getAll("rowId").map(String);
+    const starts = formData.getAll("start");
+    const ends = formData.getAll("end");
+    const items = formData.getAll("item");
+    const places = formData.getAll("place");
+    const notes = formData.getAll("note");
+    const deleted = new Set(formData.getAll("del").map(String));
+    const sortByTime = formData.get("sortByTime") === "1";
+
+    const old = await db.select().from(eventScheduleRows).where(where);
+    const oldById = new Map(old.map((r) => [r.id, r]));
+    const now = new Date();
+
+    type Next = {
+      id: string;
+      startText: string | null;
+      endText: string | null;
+      item: string;
+      place: string | null;
+      note: string | null;
+      changedFrom: string | null;
+    };
+    let next: Next[] = [];
+    ids.forEach((rowId, i) => {
+      if (deleted.has(rowId)) return;
+      const item = clean(items[i]);
+      if (!item) return; // 項目が空の行は無かったことにする（新しい行の空欄もここで消える）
+      const startText = clean(starts[i]) || null;
+      const prev = oldById.get(rowId);
+      let changedFrom = prev?.changedFrom ?? null;
+      if (prev && (prev.startText ?? null) !== startText) {
+        const original = prev.changedFrom ?? prev.startText ?? null;
+        changedFrom = original && original !== startText ? original : null;
+      }
+      next.push({
+        id: prev ? rowId : newId(),
+        startText,
+        endText: clean(ends[i]) || null,
+        item,
+        place: clean(places[i]) || null,
+        note: clean(notes[i]) || null,
+        changedFrom,
+      });
+    });
+
+    if (next.length > MAX_SCHEDULE_ROWS) {
+      return redirectWithMessage(request, back, { error: `行が多すぎます（${MAX_SCHEDULE_ROWS}行まで）` });
+    }
+
+    if (sortByTime) {
+      // 時刻が空の行は、直前の行と同じ位置に置く（並べ替えで離れ離れにならないように）
+      let last = -1;
+      const keyed = next.map((r, i) => {
+        const m = minutesOf(r.startText) ?? minutesOf(r.endText);
+        if (m !== null) last = m;
+        return { r, k: last, i };
+      });
+      keyed.sort((a, b) => a.k - b.k || a.i - b.i);
+      next = keyed.map((x) => x.r);
+    }
+
+    await db.transaction(async (tx) => {
+      await tx.delete(eventScheduleRows).where(where);
+      if (next.length > 0) {
+        await tx.insert(eventScheduleRows).values(
+          next.map((r, i) => ({
+            id: r.id,
+            eventId,
+            dayKey: day,
+            sortOrder: i,
+            startText: r.startText,
+            endText: r.endText,
+            item: r.item,
+            place: r.place,
+            note: r.note,
+            isPerformance: isPerformanceItem(r.item),
+            changedFrom: r.changedFrom,
+            // 中身が変わった行だけ更新日時を新しくする（「更新 12:40」の表示に使う）
+            updatedAt: (() => {
+              const prev = oldById.get(r.id);
+              const same =
+                prev &&
+                prev.startText === r.startText &&
+                prev.endText === r.endText &&
+                prev.item === r.item &&
+                prev.place === r.place &&
+                prev.note === r.note;
+              return same ? prev.updatedAt : now;
+            })(),
+          }))
+        );
+      }
+    });
+    return redirectWithMessage(request, back, { ok: "保存しました" });
+  }
+
+  return redirectWithMessage(request, back, { error: "操作が正しくありません" });
+}
