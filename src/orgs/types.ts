@@ -45,6 +45,8 @@ export type OrgFeatures = {
   daySchedule: boolean;
   /** フリ動画（管理者がアップロードし、ログインしたメンバーが見る。保存先のR2の設定が要る） */
   furiVideo: boolean;
+  /** 会費の管理（会計担当が請求を作り、入金をチェックする。メンバーは自分の支払いを見る） */
+  fees: boolean;
 };
 
 export type OrgConfig = {

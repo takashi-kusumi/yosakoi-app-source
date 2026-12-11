@@ -78,5 +78,6 @@ export const yosakoi: OrgConfig = {
     partialDays: true,
     daySchedule: true,
     furiVideo: true,
+    fees: true,
   },
 };

@@ -23,6 +23,8 @@ import { ScheduleNextUp } from "@/components/ScheduleNextUp";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { isRecentFuri } from "@/lib/furiVideo";
 import { getLatestFuriVideo } from "@/lib/furiVideoQueries";
+import { isTreasurer, myFeeItems, unpaidCount } from "@/lib/fees";
+import { yen } from "@/lib/feeRules";
 
 function daysUntilLabel(date: Date): string {
   const diff = Math.round(
@@ -60,6 +62,12 @@ export default async function DashboardPage({
       getSurveysForMember(member.id),
     ]);
   const myIntro = await getIntro(member.id);
+  // 会費: 自分の未払い（お子さんの分は親にまとまっている）と、会計担当向けの未払い件数
+  const myUnpaidFees = features.fees
+    ? (await myFeeItems(member.id)).filter((r) => r.item.status === "UNPAID")
+    : [];
+  const treasurer = isTreasurer(member);
+  const treasurerUnpaid = treasurer ? await unpaidCount() : 0;
 
   // 回答が必要な予定（締切が近い順 → 日付順）
   const unanswered = upcoming
@@ -245,6 +253,47 @@ export default async function DashboardPage({
                 </p>
               )}
             </ListLinkCard>
+          ))}
+        </section>
+      )}
+
+      {treasurer && (
+        <Link
+          href="/fees"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm active:scale-[0.99]"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-neutral-500">会計担当</p>
+            <p className="text-[15px] font-bold text-neutral-900">会費の管理</p>
+          </div>
+          <span className="shrink-0 text-xs font-bold text-neutral-600">
+            {treasurerUnpaid > 0 ? `未払い ${treasurerUnpaid}件 ›` : "見る ›"}
+          </span>
+        </Link>
+      )}
+
+      {myUnpaidFees.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+            <span className="h-2 w-2 rounded-full bg-amber-500" />
+            お支払いがあります
+          </h2>
+          {myUnpaidFees.map(({ item, charge }) => (
+            <Link
+              key={item.id}
+              href="/my-fees"
+              className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 shadow-sm active:scale-[0.99]"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-bold text-neutral-900">{charge.title}</p>
+                <p className="text-[11px] text-neutral-500">
+                  {charge.dueDate
+                    ? `期限 ${Number(charge.dueDate.slice(5, 7))}/${Number(charge.dueDate.slice(8, 10))}`
+                    : "期限なし"}
+                </p>
+              </div>
+              <span className="shrink-0 text-base font-bold text-neutral-900">{yen(item.amount)}</span>
+            </Link>
           ))}
         </section>
       )}

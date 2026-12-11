@@ -75,7 +75,7 @@ export async function POST(
         .update(members)
         .set({
           isActive: !target.isActive,
-          ...(target.isActive ? { canViewPersonalInfo: false, canIssuePass: false } : {}),
+          ...(target.isActive ? { canViewPersonalInfo: false, canIssuePass: false, isTreasurer: false } : {}),
           updatedAt: new Date(),
         })
         .where(eq(members.id, memberId));
@@ -122,6 +122,27 @@ export async function POST(
         ? `${target.displayName}さんの入館証発行担当を外しました`
         : `${target.displayName}さんを入館証発行担当にしました（出欠CSVでメールアドレスが見られます）`,
     });
+  } else if (action === "toggleTreasurer") {
+    // 会計担当（会費の請求・入金チェックを使える人）の付け外しは、マスター管理者だけができる（この機能がオンの団体だけ）
+    if (!features.fees || !(await isMasterAdmin(admin))) {
+      return redirectWithMessage(request, "/admin/members", { error: "この操作はできません" });
+    }
+    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    if (!target || target.isGuest) {
+      return redirectWithMessage(request, "/admin/members", { error: "メンバーが見つかりません" });
+    }
+    if (!target.isTreasurer && !target.isActive) {
+      return redirectWithMessage(request, "/admin/members", { error: "利用停止中の人は会計担当にできません" });
+    }
+    await db
+      .update(members)
+      .set({ isTreasurer: !target.isTreasurer, updatedAt: new Date() })
+      .where(eq(members.id, memberId));
+    return redirectWithMessage(request, `/admin/members#m-${memberId}`, {
+      ok: target.isTreasurer
+        ? `${target.displayName}さんの会計担当を外しました`
+        : `${target.displayName}さんを会計担当にしました（ホームに「会費の管理」が出ます）`,
+    });
   } else if (action === "withdraw" || action === "purge") {
     // 退部処理・完全削除は、マスター管理者だけができる（画面にもマスター管理者にだけ表示する）
     if (!(await isMasterAdmin(admin))) {
@@ -158,6 +179,7 @@ export async function POST(
             role: "MEMBER",
             canViewPersonalInfo: false,
             canIssuePass: false,
+            isTreasurer: false,
             updatedAt: new Date(),
           })
           .where(eq(members.id, target.id));

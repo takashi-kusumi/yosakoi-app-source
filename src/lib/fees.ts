@@ -1,0 +1,274 @@
+import "server-only";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { db } from "@/db";
+import {
+  events,
+  feeCharges,
+  feeItems,
+  members,
+  responses,
+  surveyAnswerOptions,
+  surveyAnswers,
+  surveyResponses,
+  type FeeBreakdownLine,
+} from "@/db/schema";
+import { getCurrentMember } from "@/lib/auth";
+import { newId } from "@/lib/id";
+import { features } from "@/orgs";
+import { isMultiDay } from "@/lib/multiday";
+import { computePerson, feeKindHasEvent, sumLines, type FeePerson, type FeeRuleSet } from "@/lib/feeRules";
+
+// ==================== 会計担当かどうか ====================
+
+type MemberLike = { isActive: boolean; isGuest: boolean; isTreasurer: boolean };
+
+export function isTreasurer(member: MemberLike | null): boolean {
+  return !!member && features.fees && member.isActive && !member.isGuest && member.isTreasurer;
+}
+
+/** 会計担当のログイン中メンバー（そうでなければ null） */
+export async function getTreasurer() {
+  const member = await getCurrentMember();
+  return member && isTreasurer(member) ? member : null;
+}
+
+// ==================== 請求の対象と金額の計算 ====================
+
+type Charge = typeof feeCharges.$inferSelect;
+type MemberRow = typeof members.$inferSelect;
+type ResponseRow = typeof responses.$inferSelect;
+
+type Ctx = {
+  charge: Charge;
+  multiDay: boolean;
+  /** 予定への回答（参加の人だけ） */
+  attending: Map<string, ResponseRow>;
+  /** 宿泊する、と答えたメンバー */
+  lodging: Set<string>;
+};
+
+async function loadCtx(charge: Charge): Promise<Ctx> {
+  let multiDay = false;
+  const attending = new Map<string, ResponseRow>();
+  if (charge.eventId && feeKindHasEvent(charge.kind)) {
+    const [event] = await db.select().from(events).where(eq(events.id, charge.eventId)).limit(1);
+    if (event) multiDay = isMultiDay(event);
+    const rows = await db
+      .select()
+      .from(responses)
+      .where(and(eq(responses.eventId, charge.eventId), eq(responses.status, "ATTENDING")));
+    for (const r of rows) attending.set(r.memberId, r);
+  }
+  const lodging = new Set<string>();
+  if (charge.lodgingOptionId) {
+    const rows = await db
+      .select({ memberId: surveyResponses.memberId })
+      .from(surveyAnswerOptions)
+      .innerJoin(surveyAnswers, eq(surveyAnswers.id, surveyAnswerOptions.answerId))
+      .innerJoin(surveyResponses, eq(surveyResponses.id, surveyAnswers.responseId))
+      .where(eq(surveyAnswerOptions.optionId, charge.lodgingOptionId));
+    for (const r of rows) lodging.add(r.memberId);
+  }
+  return { charge, multiDay, attending, lodging };
+}
+
+export const ruleSetOf = (c: Charge): FeeRuleSet => ({
+  prices: c.prices,
+  partialAdjust: c.partialAdjust,
+  lodgingAmount: c.lodgingAmount,
+  hasLodgingQuestion: !!c.lodgingOptionId,
+});
+
+/** 対象にできる支払う人（自動で拾う人）。お子さんは親にまとめるので、親のメンバー行を返す */
+async function autoPayerIds(ctx: Ctx): Promise<string[]> {
+  const { charge } = ctx;
+  if (charge.kind === "ANNUAL") {
+    const rows = await db
+      .select({ id: members.id })
+      .from(members)
+      .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+      .orderBy(asc(members.displayName));
+    return rows.map((r) => r.id);
+  }
+  if (feeKindHasEvent(charge.kind)) {
+    const ids = [...ctx.attending.keys()];
+    if (ids.length === 0) return [];
+    const rows = await db.select().from(members).where(inArray(members.id, ids));
+    const payers = new Set<string>();
+    for (const m of rows) {
+      if (!m.isActive) continue;
+      if (m.parentId) payers.add(m.parentId);
+      else if (!m.isGuest) payers.add(m.id);
+    }
+    return [...payers];
+  }
+  return [];
+}
+
+/** 1人の支払う人（と、お子さん）の金額と内訳 */
+async function buildFor(ctx: Ctx, payerId: string): Promise<{ amount: number; breakdown: FeeBreakdownLine[] } | null> {
+  const { charge } = ctx;
+  const [payer] = await db.select().from(members).where(eq(members.id, payerId)).limit(1);
+  if (!payer || payer.isGuest) return null;
+  const children: MemberRow[] = features.children
+    ? await db
+        .select()
+        .from(members)
+        .where(and(eq(members.parentId, payerId), eq(members.isActive, true)))
+        .orderBy(asc(members.createdAt))
+    : [];
+  const rules = ruleSetOf(charge);
+  const byEvent = feeKindHasEvent(charge.kind);
+  const persons: FeePerson[] = [];
+  const mk = (m: MemberRow, withLodging: boolean): FeePerson => {
+    const r = ctx.attending.get(m.id);
+    return {
+      name: m.displayName,
+      category: m.memberCategory,
+      role: r?.role ?? null,
+      partial: ctx.multiDay && !!r?.attendDays,
+      // お子さんの宿泊は、親と同じ答えにする
+      lodging: withLodging,
+    };
+  };
+  const payerLodging = ctx.lodging.has(payer.id);
+  if (!byEvent || ctx.attending.has(payer.id) || ![...children].some((c) => ctx.attending.has(c.id))) {
+    persons.push(mk(payer, payerLodging));
+  }
+  for (const c of children) {
+    if (byEvent && !ctx.attending.has(c.id)) continue;
+    persons.push(mk(c, payerLodging));
+  }
+  const breakdown = persons.flatMap((p) => computePerson(rules, p));
+  return { amount: Math.max(0, sumLines(breakdown)), breakdown };
+}
+
+/** 請求を作った直後に、対象の人の一覧を作る */
+export async function createItemsForCharge(charge: Charge): Promise<number> {
+  const ctx = await loadCtx(charge);
+  const ids = await autoPayerIds(ctx);
+  let n = 0;
+  for (const id of ids) {
+    const b = await buildFor(ctx, id);
+    if (!b) continue;
+    await db
+      .insert(feeItems)
+      .values({ id: newId(), chargeId: charge.id, memberId: id, amount: b.amount, breakdown: b.breakdown })
+      .onConflictDoNothing();
+    n++;
+  }
+  return n;
+}
+
+/** 一覧にまだ入っていない人（請求のあとに登録・参加した人）。名前つき */
+export async function pendingCandidates(charge: Charge): Promise<{ id: string; name: string }[]> {
+  const ctx = await loadCtx(charge);
+  const ids = await autoPayerIds(ctx);
+  if (ids.length === 0) return [];
+  const have = await db.select({ memberId: feeItems.memberId }).from(feeItems).where(eq(feeItems.chargeId, charge.id));
+  const haveSet = new Set(have.map((h) => h.memberId));
+  const missing = ids.filter((i) => !haveSet.has(i));
+  if (missing.length === 0) return [];
+  const rows = await db.select({ id: members.id, name: members.displayName }).from(members).where(inArray(members.id, missing));
+  return rows.sort((a, b) => a.name.localeCompare(b.name, "ja"));
+}
+
+/** 人を一覧に追加する（自動で拾った人・手で選んだ人）。追加できた人数を返す */
+export async function addMembersToCharge(charge: Charge, memberIds: string[]): Promise<number> {
+  const ctx = await loadCtx(charge);
+  let n = 0;
+  for (const id of memberIds) {
+    // お子さんを選んだ場合は親にまとめる
+    const [m] = await db.select().from(members).where(eq(members.id, id)).limit(1);
+    if (!m) continue;
+    const payerId = m.parentId ?? m.id;
+    const b = await buildFor(ctx, payerId);
+    if (!b) continue;
+    const inserted = await db
+      .insert(feeItems)
+      .values({ id: newId(), chargeId: charge.id, memberId: payerId, amount: b.amount, breakdown: b.breakdown })
+      .onConflictDoNothing()
+      .returning({ id: feeItems.id });
+    n += inserted.length;
+  }
+  return n;
+}
+
+/** 未払い・金額を直していない人の金額を、今のきまりと出欠・アンケートで計算し直す。直した人数を返す */
+export async function recalcCharge(charge: Charge): Promise<number> {
+  const ctx = await loadCtx(charge);
+  const items = await db
+    .select()
+    .from(feeItems)
+    .where(and(eq(feeItems.chargeId, charge.id), eq(feeItems.status, "UNPAID"), eq(feeItems.manualAmount, false)));
+  let n = 0;
+  for (const it of items) {
+    const b = await buildFor(ctx, it.memberId);
+    if (!b) continue;
+    if (b.amount !== it.amount || JSON.stringify(b.breakdown) !== JSON.stringify(it.breakdown)) {
+      await db
+        .update(feeItems)
+        .set({ amount: b.amount, breakdown: b.breakdown, updatedAt: new Date() })
+        .where(eq(feeItems.id, it.id));
+      n++;
+    }
+  }
+  return n;
+}
+
+// ==================== 一覧の取り出し ====================
+
+export type ChargeSummary = {
+  charge: Charge;
+  total: number;
+  paid: number;
+  unpaid: number;
+  paidAmount: number;
+  unpaidAmount: number;
+};
+
+export async function listChargeSummaries(): Promise<ChargeSummary[]> {
+  const charges = await db.select().from(feeCharges).orderBy(asc(feeCharges.createdAt));
+  const items = charges.length
+    ? await db
+        .select({ chargeId: feeItems.chargeId, status: feeItems.status, amount: feeItems.amount })
+        .from(feeItems)
+        .where(
+          inArray(
+            feeItems.chargeId,
+            charges.map((c) => c.id)
+          )
+        )
+    : [];
+  return charges
+    .map((charge) => {
+      const mine = items.filter((i) => i.chargeId === charge.id && i.status !== "EXCLUDED" && i.status !== "WAIVED");
+      const paidItems = mine.filter((i) => i.status === "PAID");
+      const unpaidItems = mine.filter((i) => i.status === "UNPAID");
+      return {
+        charge,
+        total: mine.length,
+        paid: paidItems.length,
+        unpaid: unpaidItems.length,
+        paidAmount: paidItems.reduce((a, i) => a + i.amount, 0),
+        unpaidAmount: unpaidItems.reduce((a, i) => a + i.amount, 0),
+      };
+    })
+    .reverse();
+}
+
+/** 会計担当のホームのカード用：未払いの件数 */
+export async function unpaidCount(): Promise<number> {
+  const rows = await db.select({ id: feeItems.id }).from(feeItems).where(eq(feeItems.status, "UNPAID"));
+  return rows.length;
+}
+
+/** メンバー本人の請求（お子さんの分は親の分にまとまっている） */
+export async function myFeeItems(memberId: string) {
+  return db
+    .select({ item: feeItems, charge: feeCharges })
+    .from(feeItems)
+    .innerJoin(feeCharges, eq(feeCharges.id, feeItems.chargeId))
+    .where(and(eq(feeItems.memberId, memberId), inArray(feeItems.status, ["UNPAID", "PAID"])))
+    .orderBy(asc(feeCharges.createdAt));
+}

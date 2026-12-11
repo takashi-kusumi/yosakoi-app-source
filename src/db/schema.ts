@@ -5,6 +5,7 @@ import {
   boolean,
   integer,
   date,
+  jsonb,
   pgEnum,
   uniqueIndex,
   index,
@@ -62,6 +63,8 @@ export const members = pgTable(
     canViewPersonalInfo: boolean("can_view_personal_info").notNull().default(false),
     // 入館証発行担当（出欠CSVでメールアドレスを見られる管理者）かどうか。マスター管理者が付け外しする。管理者でなくなると外れる
     canIssuePass: boolean("can_issue_pass").notNull().default(false),
+    // 会計担当（会費の請求・入金チェックの画面を使える人）かどうか。マスター管理者が付け外しする。管理者でなくてもなれる
+    isTreasurer: boolean("is_treasurer").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -255,6 +258,70 @@ export const furiVideos = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("furi_videos_created_idx").on(table.createdAt)]
+);
+
+// ==================== 会費（会計担当が請求を作り、入金をチェックする） ====================
+// 金額のやりとり自体はアプリでは行わない。「誰がいくら払うか」と「払い済みか」を記録するだけ。
+
+/** 金額のきまり。役割ごと（役割がない請求は "_"）・区分ごとの金額 { "PERFORMER": { "SB": 8000 }, "_": { ... } } */
+export type FeePrices = Record<string, Record<string, number>>;
+/** 内訳の1行 */
+export type FeeBreakdownLine = { label: string; amount: number; warn?: string };
+
+export const feeCharges = pgTable(
+  "fee_charges",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    // ANNUAL（年会費）/ FESTIVAL（お祭り）/ PARTY（飲み会）/ COSTUME（衣装代）
+    kind: text("kind").notNull(),
+    // お祭り・飲み会の請求で、対象にする予定（参加の人が対象になる）
+    eventId: text("event_id").references(() => events.id, { onDelete: "set null" }),
+    dueDate: date("due_date", { mode: "string" }),
+    // 振込先やPayPayの案内（メンバーにそのまま見える）
+    paymentInfo: text("payment_info"),
+    prices: jsonb("prices").$type<FeePrices>().notNull(),
+    // 2日間以上のお祭りで、片日だけ参加の人に加える（引くときはマイナス）金額
+    partialAdjust: integer("partial_adjust").notNull().default(0),
+    // 宿泊ありの人に加える金額と、「宿泊する」にあたるアンケートの選択肢
+    lodgingAmount: integer("lodging_amount").notNull().default(0),
+    lodgingOptionId: text("lodging_option_id").references(() => surveyOptions.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => members.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("fee_charges_created_idx").on(table.createdAt)]
+);
+
+// 請求の1件（1人分。お子さんの分は親にまとめる）。退部した人の記録も残すため、メンバーを消すとこの記録も消える点に注意
+export const feeItems = pgTable(
+  "fee_items",
+  {
+    id: text("id").primaryKey(),
+    chargeId: text("charge_id")
+      .notNull()
+      .references(() => feeCharges.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    // UNPAID（未払い）/ PAID（支払い済み）/ WAIVED（免除）/ EXCLUDED（対象外）
+    status: text("status").notNull().default("UNPAID"),
+    // 請求する金額。金額のきまりから計算した値で、会計担当が直したら manualAmount が true になる
+    amount: integer("amount").notNull().default(0),
+    manualAmount: boolean("manual_amount").notNull().default(false),
+    breakdown: jsonb("breakdown").$type<FeeBreakdownLine[]>().notNull(),
+    // 会計担当だけが見るメモ
+    note: text("note"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    // BANK（銀行）/ PAYPAY / CASH（現金）
+    paidMethod: text("paid_method"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("fee_item_unique").on(table.chargeId, table.memberId),
+    index("fee_items_member_idx").on(table.memberId),
+  ]
 );
 
 // ==================== お知らせ（管理者から全員へ） ====================

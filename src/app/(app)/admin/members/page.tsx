@@ -129,6 +129,9 @@ export default async function AdminMembersPage({
                     {features.passIssuer && m.canIssuePass && (
                       <span className="rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">🎫 入館証担当</span>
                     )}
+                    {features.fees && m.isTreasurer && (
+                      <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">会計担当</span>
+                    )}
                     {!m.isActive && (
                       <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">利用停止中</span>
                     )}
@@ -188,6 +191,14 @@ export default async function AdminMembersPage({
                           <input type="hidden" name="action" value="togglePassIssuer" />
                           <button type="submit" className={btn}>
                             {m.canIssuePass ? "入館証担当を外す" : "入館証発行担当にする"}
+                          </button>
+                        </form>
+                      )}
+                      {features.fees && master && m.isActive && (
+                        <form action={`/api/admin/members/${m.id}`} method="POST">
+                          <input type="hidden" name="action" value="toggleTreasurer" />
+                          <button type="submit" className={btn}>
+                            {m.isTreasurer ? "会計担当を外す" : "会計担当にする"}
                           </button>
                         </form>
                       )}
