@@ -165,27 +165,6 @@ export default async function DashboardPage({
         )
       )}
 
-      {latestFuri && (
-        <Link
-          href="/furi"
-          className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm active:scale-[0.99]"
-        >
-          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl">
-            ▶
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold text-neutral-500">
-              フリ動画
-              {isRecentFuri(latestFuri.createdAt) && (
-                <span className="ml-1.5 rounded-md bg-orange-500 px-1.5 py-0.5 text-[10px] font-bold text-white">新着</span>
-              )}
-            </p>
-            <p className="truncate text-[15px] font-bold text-neutral-900">{latestFuri.title}</p>
-          </div>
-          <span className="shrink-0 text-xs font-bold text-orange-700">見る ›</span>
-        </Link>
-      )}
-
       {/* 次に参加する予定（一番上） */}
       {nextAttending && (
         <section className="space-y-2.5">
@@ -302,6 +281,27 @@ export default async function DashboardPage({
             />
           ))}
         </section>
+      )}
+
+      {latestFuri && (
+        <Link
+          href="/furi"
+          className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm active:scale-[0.99]"
+        >
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl">
+            ▶
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold text-neutral-500">
+              フリ動画
+              {isRecentFuri(latestFuri.createdAt) && (
+                <span className="ml-1.5 rounded-md bg-orange-500 px-1.5 py-0.5 text-[10px] font-bold text-white">新着</span>
+              )}
+            </p>
+            <p className="truncate text-[15px] font-bold text-neutral-900">{latestFuri.title}</p>
+          </div>
+          <span className="shrink-0 text-xs font-bold text-orange-700">見る ›</span>
+        </Link>
       )}
 
       {/* 1. 回答が必要な予定 */}
