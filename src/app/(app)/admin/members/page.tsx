@@ -164,6 +164,17 @@ export default async function AdminMembersPage({
                       {c.email ? ` ✉ ${c.email}` : ""}
                     </p>
                   ))}
+                  {/* 自分の行には、役割や利用停止のボタンは出さない（自分で自分を外してしまわないように）。会計担当だけは、マスター管理者が自分に付け外しできる */}
+                  {m.id === me?.id && features.fees && master && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <form action={`/api/admin/members/${m.id}`} method="POST">
+                        <input type="hidden" name="action" value="toggleTreasurer" />
+                        <button type="submit" className={btn}>
+                          {m.isTreasurer ? "会計担当を外す" : "会計担当にする"}
+                        </button>
+                      </form>
+                    </div>
+                  )}
                   {m.id !== me?.id && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       <form action={`/api/admin/members/${m.id}`} method="POST">
