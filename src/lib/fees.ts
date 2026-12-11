@@ -9,7 +9,10 @@ import {
   responses,
   surveyAnswerOptions,
   surveyAnswers,
+  surveyOptions,
+  surveyQuestions,
   surveyResponses,
+  surveys,
   type FeeBreakdownLine,
 } from "@/db/schema";
 import { getCurrentMember } from "@/lib/auth";
@@ -271,4 +274,25 @@ export async function myFeeItems(memberId: string) {
     .innerJoin(feeCharges, eq(feeCharges.id, feeItems.chargeId))
     .where(and(eq(feeItems.memberId, memberId), inArray(feeItems.status, ["UNPAID", "PAID"])))
     .orderBy(asc(feeCharges.createdAt));
+}
+
+/** 宿泊のアンケートに、答えたメンバー。宿泊の金額を使わない請求は null */
+export async function lodgingSurveyStatus(
+  charge: Charge
+): Promise<{ surveyId: string; surveyTitle: string; answered: Set<string> } | null> {
+  if (!charge.lodgingOptionId) return null;
+  const [q] = await db
+    .select({ questionId: surveyQuestions.id, surveyId: surveys.id, surveyTitle: surveys.title })
+    .from(surveyOptions)
+    .innerJoin(surveyQuestions, eq(surveyQuestions.id, surveyOptions.questionId))
+    .innerJoin(surveys, eq(surveys.id, surveyQuestions.surveyId))
+    .where(eq(surveyOptions.id, charge.lodgingOptionId))
+    .limit(1);
+  if (!q) return null;
+  const rows = await db
+    .select({ memberId: surveyResponses.memberId })
+    .from(surveyAnswers)
+    .innerJoin(surveyResponses, eq(surveyResponses.id, surveyAnswers.responseId))
+    .where(eq(surveyAnswers.questionId, q.questionId));
+  return { surveyId: q.surveyId, surveyTitle: q.surveyTitle, answered: new Set(rows.map((r) => r.memberId)) };
 }

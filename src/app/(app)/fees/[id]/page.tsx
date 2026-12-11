@@ -7,7 +7,7 @@ import { FlashMessage } from "@/components/FlashMessage";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { ShareTextCard } from "@/components/ShareTextCard";
 import { BackLink, EmptyState } from "@/components/ui";
-import { pendingCandidates } from "@/lib/fees";
+import { lodgingSurveyStatus, pendingCandidates } from "@/lib/fees";
 import { FEE_METHODS, FEE_STATUS_LABELS, feeKindLabel, feeMethodLabel, yen } from "@/lib/feeRules";
 import { namesLine } from "@/lib/shareText";
 import { getAppUrl } from "@/lib/serverAppUrl";
@@ -51,6 +51,10 @@ export default async function FeeDetailPage({
   const shown = mode === "excluded" ? excluded : mode === "all" ? live : live.filter((r) => r.item.status === "UNPAID");
 
   const pending = await pendingCandidates(charge);
+  // 宿泊のアンケートにまだ答えていない人（未払いの人だけ）
+  const lodging = await lodgingSurveyStatus(charge);
+  const lodgingUnanswered = lodging ? unpaid.filter((r) => !lodging.answered.has(r.item.memberId)) : [];
+  const lodgingUnansweredIds = new Set(lodgingUnanswered.map((r) => r.item.memberId));
   const inList = itemRows.map((r) => r.item.memberId);
   const addable = await db
     .select({ id: members.id, name: members.displayName })
@@ -142,11 +146,39 @@ export default async function FeeDetailPage({
         </section>
       )}
 
+      {lodging && lodgingUnanswered.length > 0 && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm font-bold text-amber-900">宿泊のアンケートに、まだ答えていない人が{lodgingUnanswered.length}人います</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-amber-800">
+            {namesLine(lodgingUnanswered.map((r) => r.name))}
+            <br />
+            答えていない人には、宿泊の金額を加えていません。答えてもらったあと、「金額を計算し直す」を押すと反映されます。
+          </p>
+        </section>
+      )}
+
       {unpaid.length > 0 && (
         <ShareTextCard
-          title="未払いの人へのLINE文"
-          description="まだの人の名前を入れた文章を作ります。"
-          templates={[{ key: "fee", label: "お願い", text: lineText }]}
+          title="LINEに貼る文章"
+          description="名前を入れた文章を作ります。"
+          templates={[
+            { key: "fee", label: "未払いのお願い", text: lineText },
+            ...(lodging && lodgingUnanswered.length > 0
+              ? [
+                  {
+                    key: "lodging",
+                    label: "宿泊のアンケート",
+                    text: [
+                      `【アンケートのお願い】${lodging.surveyTitle}`,
+                      "宿泊の有無で金額が変わるので、お答えください。",
+                      `\nまだの方：${namesLine(lodgingUnanswered.map((r) => r.name))}`,
+                      "",
+                      `${appUrl}/surveys/${lodging.surveyId}`,
+                    ].join("\n"),
+                  },
+                ]
+              : []),
+          ]}
         />
       )}
 
@@ -188,6 +220,9 @@ export default async function FeeDetailPage({
                 ))}
               </ul>
               {item.manualAmount && <p className="mt-1 text-[11px] font-semibold text-sky-700">金額を手で直しています</p>}
+              {lodgingUnansweredIds.has(item.memberId) && (
+                <p className="mt-1 text-[11px] font-semibold text-amber-700">宿泊 未回答（宿泊の金額は加えていません）</p>
+              )}
               {warn?.warn && <p className="mt-1 text-[11px] font-semibold text-amber-700">確認してください：{warn.warn}</p>}
               {item.note && <p className="mt-1 rounded-md bg-neutral-100 px-2 py-1 text-[11px] text-neutral-600">メモ：{item.note}</p>}
 
