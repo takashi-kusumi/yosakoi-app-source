@@ -165,6 +165,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       mapUrl: string | null;
     };
     const gatherChanges: string[] = [];
+    const badMapRows: string[] = [];
     let next: Next[] = [];
     ids.forEach((rowId, i) => {
       if (deleted.has(rowId)) return;
@@ -189,6 +190,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         if ((prev.place ?? null) !== place) parts.push(`場所 ${prev.place ?? "未定"} → ${place ?? "未定"}`);
         if (parts.length > 0) gatherChanges.push(`${item}：${parts.join("、")}`);
       }
+      const rawMap = clean(mapUrls[i]);
+      const mapUrl = sanitizeMapUrl(rawMap);
+      if (rawMap && !mapUrl) badMapRows.push(item);
       next.push({
         id: prev ? rowId : newId(),
         startText,
@@ -198,9 +202,15 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         note: clean(notes[i]) || null,
         changedFrom,
         placeChangedFrom,
-        mapUrl: sanitizeMapUrl(String(mapUrls[i] ?? "")),
+        mapUrl,
       });
     });
+
+    if (badMapRows.length > 0) {
+      return redirectWithMessage(request, back, {
+        error: `Googleマップのリンクが正しくありません（${badMapRows[0]}）。Googleマップの「共有」でコピーした、https:// で始まるリンクを入れてください。保存はしていません`,
+      });
+    }
 
     if (next.length > MAX_SCHEDULE_ROWS) {
       return redirectWithMessage(request, back, { error: `行が多すぎます（${MAX_SCHEDULE_ROWS}行まで）` });

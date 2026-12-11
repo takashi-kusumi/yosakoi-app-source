@@ -86,6 +86,7 @@ function splitSpaceLine(line: string): string[] {
     note = tokens[tokens.length - 1];
     place = tokens.slice(0, -1).join(" ");
   }
+  if (note === "地図") note = "";
   return [start, end, item, place, note];
 }
 
@@ -106,7 +107,8 @@ export function parseSchedule(text: string): ParsedSchedule {
     const cells = (useTab ? line.split("\t") : useComma ? line.split(/[,，]/) : splitSpaceLine(line)).map(clean);
     if (isHeaderLine(cells)) return;
     const [startText = "", endText = "", item = "", place = "", ...rest] = cells;
-    const note = rest.filter(Boolean).join(" ");
+    // 資料の「地図」はリンクの文字だけが貼り付けられるので、備考には入れない（地図のリンクは取り込んだあとに入れる）
+    const note = rest.filter((c) => Boolean(c) && c !== "地図").join(" ");
     if (!item) {
       problems.push(`${i + 1}行目: イベント項目（点呼・移動・待機・演舞など）が空なので、読み飛ばしました`);
       return;

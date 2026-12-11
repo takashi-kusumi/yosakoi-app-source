@@ -170,9 +170,9 @@ export default async function AdminSchedulePage({
                         </div>
                         <input name="item" defaultValue={r?.item ?? ""} placeholder={r ? "項目（点呼・移動・待機・演舞など）" : "新しい行の項目"} aria-label="項目" className={input} />
                         <input name="place" defaultValue={r?.place ?? ""} placeholder="場所" aria-label="場所" className={input} />
-                        <input name="mapUrl" defaultValue={r?.mapUrl ?? ""} placeholder="Googleマップのリンク（あれば。空なら場所の名前で検索）" aria-label="Googleマップのリンク" className={input} />
+                        <input name="mapUrl" defaultValue={r?.mapUrl ?? ""} placeholder="Googleマップのリンク（あれば）" aria-label="Googleマップのリンク" className={input} />
                         <div className="flex items-center gap-2">
-                          <input name="note" defaultValue={r?.note ?? ""} placeholder="備考（地図のURLも入れられます）" aria-label="備考" className={`${input} min-w-0 flex-1`} />
+                          <input name="note" defaultValue={r?.note ?? ""} placeholder="備考" aria-label="備考" className={`${input} min-w-0 flex-1`} />
                           {r && (
                             <label className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-red-600">
                               <input type="checkbox" name="del" value={r.id} />

@@ -37,6 +37,8 @@ export function ScheduleList({
       {rows.map((r) => {
         const isNow = r.id === currentId;
         const flow = r.isPerformance ? flowForRow(flows, r) : null;
+        // 地図のリンクを入れた行と、場所のある集合の行に「地図」を出す
+        const mapLink = r.mapUrl || (isGatheringItem(r.item) && r.place) ? mapHref(r) : null;
         return (
           <li
             key={r.id}
@@ -53,17 +55,17 @@ export function ScheduleList({
                 <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">いま</span>
               )}
             </div>
-            {(r.place || r.note || r.changedFrom || r.placeChangedFrom) && (
+            {(r.place || r.note || r.changedFrom || r.placeChangedFrom || mapLink) && (
               <div className="mt-0.5 pl-[6.25rem] text-[11px] leading-relaxed text-neutral-500">
-                {r.place && (
+                {(r.place || mapLink) && (
                   <p className={r.isPerformance ? "font-semibold text-neutral-700" : ""}>
                     {r.place}
-                    {isGatheringItem(r.item) && mapHref(r) && (
+                    {mapLink && (
                       <a
-                        href={mapHref(r)!}
+                        href={mapLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ml-2 font-bold text-orange-700 underline underline-offset-2"
+                        className={`${r.place ? "ml-2 " : ""}font-bold text-orange-700 underline underline-offset-2`}
                       >
                         🗺 地図
                       </a>
