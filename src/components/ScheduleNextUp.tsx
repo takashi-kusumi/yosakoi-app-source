@@ -53,9 +53,9 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
         {next ? (
           <>
             <p className="text-[11px] font-bold text-orange-800">次は</p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xl font-bold leading-tight text-neutral-900">
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-lg font-bold leading-tight text-neutral-900">
               {next.item}
-              {nextKind && <KindPill kind={nextKind} size="lg" />}
+              {nextKind && <KindPill kind={nextKind} size="sm" />}
             </p>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-extrabold tabular-nums text-neutral-900">{next.startText || "時間未定"}</span>
