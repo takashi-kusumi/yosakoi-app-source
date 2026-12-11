@@ -5,8 +5,16 @@ import { org } from "@/orgs";
 import { computeOwnFlows, type OwnFlow } from "@/lib/venueFlow";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { minutesOf } from "@/lib/scheduleParse";
+import { isChangeWindow } from "@/lib/scheduleChange";
 
 export type ScheduleRow = typeof eventScheduleRows.$inferSelect;
+
+/** 前日の18時より前に直した分は「変更あり」にしない（変更前の時間・場所を消して返す） */
+function withChangeWindow(row: ScheduleRow): ScheduleRow {
+  if (!row.changedFrom && !row.placeChangedFrom) return row;
+  if (isChangeWindow(row.dayKey, row.updatedAt)) return row;
+  return { ...row, changedFrom: null, placeChangedFrom: null };
+}
 
 /** 予定の当日スケジュールを、日（YYYY-MM-DD）ごとにまとめて返す。日の順に並ぶ */
 export async function getScheduleByDay(eventId: string): Promise<Map<string, ScheduleRow[]>> {
@@ -16,7 +24,7 @@ export async function getScheduleByDay(eventId: string): Promise<Map<string, Sch
     .where(eq(eventScheduleRows.eventId, eventId))
     .orderBy(asc(eventScheduleRows.dayKey), asc(eventScheduleRows.sortOrder));
   const map = new Map<string, ScheduleRow[]>();
-  for (const r of rows) {
+  for (const r of rows.map(withChangeWindow)) {
     const list = map.get(r.dayKey) ?? [];
     list.push(r);
     map.set(r.dayKey, list);
@@ -130,11 +138,13 @@ export async function getHomeSchedules(todayKey: string, now: Date = new Date())
   const showTomorrow = jstNowMinutes(now) >= GATHER_PREVIEW_FROM_MINUTES;
   const dayKeys = showTomorrow ? [todayKey, tomorrowKey] : [todayKey];
 
-  const rows = await db
-    .select()
-    .from(eventScheduleRows)
-    .where(inArray(eventScheduleRows.dayKey, dayKeys))
-    .orderBy(asc(eventScheduleRows.eventId), asc(eventScheduleRows.dayKey), asc(eventScheduleRows.sortOrder));
+  const rows = (
+    await db
+      .select()
+      .from(eventScheduleRows)
+      .where(inArray(eventScheduleRows.dayKey, dayKeys))
+      .orderBy(asc(eventScheduleRows.eventId), asc(eventScheduleRows.dayKey), asc(eventScheduleRows.sortOrder))
+  ).map(withChangeWindow);
   if (rows.length === 0) return [];
 
   const eventIds = [...new Set(rows.map((r) => r.eventId))];

@@ -111,7 +111,7 @@ export default async function AdminSchedulePage({
                 🛠 {formatDayKey(day)} の当日の変更{day === today ? "（これからの予定）" : ""}
               </h2>
               <p className="text-[11px] leading-relaxed text-neutral-500">
-                直したい行を開いて、時間・場所・Googleマップのリンクを直します。直した行は、メンバーの画面に「変更あり」と元の内容が出ます。
+                直したい行を開いて、時間・場所・Googleマップのリンクを直します。お祭りの前日の18時以降に直した行は、メンバーの画面に「変更あり」と元の内容が出ます（それより前の直しは、ふつうに書き換わるだけです）。
               </p>
               {quickRows.length === 0 ? (
                 <p className="text-sm text-neutral-500">これからの予定はありません。</p>
@@ -196,7 +196,7 @@ export default async function AdminSchedulePage({
                   {formatDayKey(day)} の表をまとめて直す（行を足す・消す・全部の項目を直す）
                 </summary>
                 <p className="text-[11px] leading-relaxed text-neutral-500">
-                  開始の時刻や場所を直すと、メンバーの画面に「変更あり」と元の内容が出ます。項目に「集合」と入れた行は、ホームの「次の集合」として出ます。項目が「演舞」の行は、備考に「パレード」か「ステージ」と書くと、大きなラベルで出ます。
+                  開始の時刻や場所を前日の18時以降に直すと、メンバーの画面に「変更あり」と元の内容が出ます。項目に「集合」と入れた行は、ホームの「次の集合」として出ます。項目が「演舞」の行は、備考に「パレード」か「ステージ」と書くと、大きなラベルで出ます。
                   行を足すときは、いちばん下の空の行に書いてください。
                 </p>
                 <form action={action} method="POST" className="space-y-3">

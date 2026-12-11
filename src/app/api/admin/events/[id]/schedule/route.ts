@@ -3,6 +3,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { events, eventScheduleRows, eventVenueSlots } from "@/db/schema";
 import { sanitizeMapUrl } from "@/lib/mapLink";
+import { isChangeWindow } from "@/lib/scheduleChange";
 import { features } from "@/orgs";
 import { requireAdmin } from "@/lib/auth";
 import { newId } from "@/lib/id";
@@ -143,6 +144,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const sortByTime = formData.get("sortByTime") === "1";
 
     const old = await db.select().from(eventScheduleRows).where(where);
+    // 「変更あり」にするのは、お祭りの前日の18時以降に直したときだけ
+    const inWindow = isChangeWindow(day);
     const oldById = new Map(old.map((r) => [r.id, r]));
     const now = new Date();
 
@@ -166,13 +169,13 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       const startText = clean(starts[i]) || null;
       const prev = oldById.get(rowId);
       let changedFrom = prev?.changedFrom ?? null;
-      if (prev && (prev.startText ?? null) !== startText) {
+      if (prev && inWindow && (prev.startText ?? null) !== startText) {
         const original = prev.changedFrom ?? prev.startText ?? null;
         changedFrom = original && original !== startText ? original : null;
       }
       const place = clean(places[i]) || null;
       let placeChangedFrom = prev?.placeChangedFrom ?? null;
-      if (prev && (prev.place ?? null) !== place) {
+      if (prev && inWindow && (prev.place ?? null) !== place) {
         const original = prev.placeChangedFrom ?? prev.place ?? null;
         placeChangedFrom = original && original !== place ? original : null;
       }
@@ -270,13 +273,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       });
     }
 
+    const inWindow = isChangeWindow(day);
     let changedFrom = prev.changedFrom;
-    if ((prev.startText ?? null) !== startText) {
+    if (inWindow && (prev.startText ?? null) !== startText) {
       const original = prev.changedFrom ?? prev.startText ?? null;
       changedFrom = original && original !== startText ? original : null;
     }
     let placeChangedFrom = prev.placeChangedFrom;
-    if ((prev.place ?? null) !== place) {
+    if (inWindow && (prev.place ?? null) !== place) {
       const original = prev.placeChangedFrom ?? prev.place ?? null;
       placeChangedFrom = original && original !== place ? original : null;
     }
