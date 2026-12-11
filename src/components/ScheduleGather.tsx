@@ -53,7 +53,7 @@ export function GatherCard({ rows, tomorrow }: { rows: ScheduleRow[]; tomorrow: 
   return (
     <div className="rounded-2xl border-2 border-orange-400 bg-orange-50 px-4 py-3.5">
       <p className="text-[11px] font-bold text-orange-800">
-        📍 {tomorrow ? "明日のはじめの集合" : "次の集合"}
+        {tomorrow ? "明日のはじめの集合" : "次の集合"}
         {perf && !tomorrow ? `　${perf.place || perf.item}${perf.startText ? `（${perf.startText}）` : ""}の前` : ""}
       </p>
       <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
@@ -94,7 +94,6 @@ export function TomorrowList({ rows }: { rows: ScheduleRow[] }) {
           <li key={r.id} className="flex items-baseline gap-2 py-1.5 text-sm">
             <span className="w-14 shrink-0 font-bold tabular-nums text-neutral-900">{r.startText || "—"}</span>
             <span className={`min-w-0 flex-1 ${r.isPerformance ? "font-semibold text-orange-800" : "text-neutral-800"}`}>
-              {isGatheringItem(r.item) ? "📍 " : ""}
               {r.item}
               {r.place && !r.isPerformance && <span className="ml-1 text-[11px] text-neutral-500">{r.place}</span>}
               {(r.changedFrom || r.placeChangedFrom) && <span className="ml-1 text-[11px] font-bold text-red-600">変更あり</span>}

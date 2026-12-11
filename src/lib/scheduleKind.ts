@@ -1,15 +1,20 @@
-import { isGatheringItem, isPerformanceItem } from "@/lib/scheduleParse";
+import { isGatheringItem } from "@/lib/scheduleParse";
 
-/** 項目の種類ごとの絵（一覧で見分けやすくするため） */
-export function rowIcon(item: string): string {
-  if (isGatheringItem(item)) return "📍";
-  if (isPerformanceItem(item)) return "💃";
-  if (item.includes("移動")) return "🚌";
-  if (item.includes("休憩") || item.includes("昼食") || item.includes("食事")) return "🍙";
-  if (item.includes("待機")) return "⏳";
-  if (item.includes("点呼")) return "📣";
-  if (item.includes("着替") || item.includes("準備")) return "👘";
-  if (item.includes("練")) return "🥁";
-  if (item.includes("締め") || item.includes("解散")) return "👏";
-  return "🕒";
+export type PerformanceKind = "パレード" | "ステージ";
+
+/** 演舞の行の備考から、パレードかステージかを見つける */
+export function performanceKind(note: string | null | undefined): PerformanceKind | null {
+  if (!note) return null;
+  if (note.includes("パレード")) return "パレード";
+  if (note.includes("ステージ")) return "ステージ";
+  return null;
 }
+
+/** パレード／ステージを取り除いた、残りの備考（なければ null）。「地図」だけの備考も出さない */
+export function noteWithoutKind(note: string | null | undefined): string | null {
+  if (!note) return null;
+  const rest = note.replace(/パレード|ステージ/g, "").replace(/\s+/g, " ").trim();
+  return rest && rest !== "地図" ? rest : null;
+}
+
+export { isGatheringItem };

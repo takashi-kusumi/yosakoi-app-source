@@ -6,7 +6,6 @@ import { mapHref } from "@/lib/mapLink";
 type Props = {
   action: string;
   day: string;
-  icon: string;
   row: {
     id: string;
     item: string;
@@ -31,7 +30,7 @@ function shift(text: string, delta: number): string | null {
 }
 
 /** 当日の「かんたん変更」の1件分。時刻を±5分ずらす、場所とGoogleマップのリンクを直す、LINE用の文章をコピーする */
-export function QuickEditCard({ action, day, icon, row, defaultOpen }: Props) {
+export function QuickEditCard({ action, day, row, defaultOpen }: Props) {
   const [start, setStart] = useState(row.startText ?? "");
   const [end, setEnd] = useState(row.endText ?? "");
   const [place, setPlace] = useState(row.place ?? "");
@@ -69,7 +68,6 @@ export function QuickEditCard({ action, day, icon, row, defaultOpen }: Props) {
     <details open={defaultOpen} className={`rounded-xl border bg-white ${changed ? "border-red-300" : "border-neutral-200"}`}>
       <summary className="flex cursor-pointer items-baseline gap-2 px-3 py-2.5 text-sm">
         <span className="w-12 shrink-0 font-bold tabular-nums text-neutral-900">{row.startText || "—"}</span>
-        <span aria-hidden>{icon}</span>
         <span className="min-w-0 flex-1 truncate font-semibold text-neutral-800">
           {row.item}
           {row.place && <span className="ml-1 text-[11px] font-normal text-neutral-500">{row.place}</span>}

@@ -3,7 +3,8 @@ import { flowForRow, type OwnFlow } from "@/lib/venueFlow";
 import { VenueFlowView } from "@/components/VenueFlowView";
 import { isGatheringItem, minutesOf } from "@/lib/scheduleParse";
 import { mapHref } from "@/lib/mapLink";
-import { rowIcon } from "@/lib/scheduleKind";
+import { noteWithoutKind, performanceKind } from "@/lib/scheduleKind";
+import { KindPill } from "@/components/KindPill";
 
 const NEXT_LIST_COUNT = 4;
 
@@ -29,6 +30,8 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
   const changed = next ? !!next.changedFrom || !!next.placeChangedFrom : false;
   const nextMap = next ? rowMap(next) : null;
   const nextFlow = next?.isPerformance ? flowForRow(flows, next) : null;
+  const nextKind = next?.isPerformance ? performanceKind(next.note) : null;
+  const nextNote = next ? (next.isPerformance ? noteWithoutKind(next.note) : next.note && next.note.trim() !== "地図" ? next.note : null) : null;
 
   return (
     <div className="space-y-2.5">
@@ -36,7 +39,7 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
         <div className="flex items-baseline gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5">
           <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">いま</span>
           <span className="text-sm font-bold text-neutral-900">
-            {rowIcon(current.item)} {current.item}
+            {current.item}
           </span>
           <span className="ml-auto shrink-0 text-xs tabular-nums text-neutral-500">{scheduleTimeLabel(current)}</span>
         </div>
@@ -50,8 +53,13 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
         {next ? (
           <>
             <p className="text-[11px] font-bold text-orange-800">
-              次は　{rowIcon(next.item)} {next.item}
+              次は　{next.item}
             </p>
+            {nextKind && (
+              <p className="mt-1">
+                <KindPill kind={nextKind} large />
+              </p>
+            )}
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-extrabold tabular-nums text-neutral-900">{next.startText || "時間未定"}</span>
               {next.changedFrom && (
@@ -79,7 +87,7 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
                 🗺 Googleマップで開く
               </a>
             )}
-            {next.note && next.note.trim() !== "地図" && <p className="mt-1.5 text-xs text-neutral-600">{next.note}</p>}
+            {nextNote && <p className="mt-1.5 text-xs text-neutral-600">{nextNote}</p>}
             {nextFlow && (
               <details className="mt-2">
                 <summary className="cursor-pointer text-xs font-bold text-orange-700">前後のチームを見る</summary>
@@ -108,11 +116,13 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
                 <li key={r.id} className={`py-2 text-sm ${r.isPerformance ? "rounded-lg bg-orange-50 px-2" : ""}`}>
                   <div className="flex items-baseline gap-2">
                     <span className="w-12 shrink-0 font-bold tabular-nums text-neutral-900">{r.startText || "—"}</span>
-                    <span aria-hidden className="w-5 shrink-0 text-center">
-                      {rowIcon(r.item)}
-                    </span>
                     <span className={`min-w-0 flex-1 ${r.isPerformance ? "font-bold text-orange-800" : "text-neutral-800"}`}>
                       {r.item}
+                      {r.isPerformance && performanceKind(r.note) && (
+                        <span className="ml-1.5 align-middle">
+                          <KindPill kind={performanceKind(r.note)!} />
+                        </span>
+                      )}
                       {r.place && <span className="ml-1 text-[11px] font-normal text-neutral-500">{r.place}</span>}
                     </span>
                     {rc && <span className="shrink-0 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">変更あり</span>}
@@ -144,9 +154,6 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
             {past.map((r) => (
               <li key={r.id} className="flex items-baseline gap-2 py-1.5 text-sm">
                 <span className="w-12 shrink-0 font-bold tabular-nums text-neutral-700">{r.startText || "—"}</span>
-                <span aria-hidden className="w-5 shrink-0 text-center">
-                  {rowIcon(r.item)}
-                </span>
                 <span className="min-w-0 flex-1 text-neutral-700">{r.item}</span>
               </li>
             ))}

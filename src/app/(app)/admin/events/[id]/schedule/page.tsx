@@ -7,7 +7,6 @@ import { events } from "@/db/schema";
 import { getCurrentMember } from "@/lib/auth";
 import { getOwnFlowsByDay, getScheduleByDay, jstNowMinutes, splitRowsByNow } from "@/lib/eventSchedule";
 import { QuickEditCard } from "@/components/QuickEditCard";
-import { rowIcon } from "@/lib/scheduleKind";
 import { isGatheringItem } from "@/lib/scheduleParse";
 import { eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { jstTodayKey } from "@/lib/calendar";
@@ -123,7 +122,6 @@ export default async function AdminSchedulePage({
                       key={`${r.id}-${r.updatedAt.getTime()}`}
                       action={action}
                       day={day}
-                      icon={rowIcon(r.item)}
                       defaultOpen={openIds.has(r.id)}
                       row={{
                         id: r.id,
@@ -198,7 +196,7 @@ export default async function AdminSchedulePage({
                   {formatDayKey(day)} の表をまとめて直す（行を足す・消す・全部の項目を直す）
                 </summary>
                 <p className="text-[11px] leading-relaxed text-neutral-500">
-                  開始の時刻や場所を直すと、メンバーの画面に「変更あり」と元の内容が出ます。項目に「集合」と入れた行には、集合の印（📍）が付きます。
+                  開始の時刻や場所を直すと、メンバーの画面に「変更あり」と元の内容が出ます。項目に「集合」と入れた行は、ホームの「次の集合」として出ます。項目が「演舞」の行は、備考に「パレード」か「ステージ」と書くと、大きなラベルで出ます。
                   行を足すときは、いちばん下の空の行に書いてください。
                 </p>
                 <form action={action} method="POST" className="space-y-3">

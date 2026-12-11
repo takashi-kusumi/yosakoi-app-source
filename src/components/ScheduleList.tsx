@@ -3,7 +3,8 @@ import { flowForRow, type OwnFlow } from "@/lib/venueFlow";
 import { VenueFlowView } from "@/components/VenueFlowView";
 import { isGatheringItem } from "@/lib/scheduleParse";
 import { mapHref } from "@/lib/mapLink";
-import { rowIcon } from "@/lib/scheduleKind";
+import { noteWithoutKind, performanceKind } from "@/lib/scheduleKind";
+import { KindPill } from "@/components/KindPill";
 import { ScrollToFocus } from "@/components/ScrollToFocus";
 
 /** 備考に書かれた http(s) のリンクだけをリンクにする */
@@ -45,7 +46,8 @@ function Rows({
         const flow = r.isPerformance ? flowForRow(flows, r) : null;
         // 地図のリンクを入れた行と、場所のある集合の行に「地図」を出す
         const mapLink = r.mapUrl || (isGatheringItem(r.item) && r.place) ? mapHref(r) : null;
-        const note = r.note && r.note.trim() !== "地図" ? r.note : null; // 「地図」だけの備考は、地図のリンクと重なるので出さない
+        const kind = r.isPerformance ? performanceKind(r.note) : null;
+        const note = r.isPerformance ? noteWithoutKind(r.note) : r.note && r.note.trim() !== "地図" ? r.note : null; // 「地図」だけの備考は、地図のリンクと重なるので出さない
         // 「17:48or17:54」のような決まっていない時刻は、2段に分けて見やすくする
         const [timeMain, timeAlt] = (r.startText || r.endText || "—").split("or");
         return (
@@ -65,16 +67,13 @@ function Rows({
             <div className="w-[4.25rem] shrink-0 text-right">
               <p className="text-base font-bold leading-tight tabular-nums text-neutral-900">{timeMain}</p>
               {timeAlt && <p className="text-[11px] leading-tight tabular-nums text-neutral-500">または{timeAlt}</p>}
-              {r.startText && r.endText && <p className="text-[11px] leading-tight tabular-nums text-neutral-400">〜{r.endText}</p>}
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                <span aria-hidden className="text-base">
-                  {rowIcon(r.item)}
-                </span>
                 <span className={`text-[15px] font-semibold leading-snug ${r.isPerformance ? "text-orange-800" : "text-neutral-900"}`}>
                   {r.item}
                 </span>
+                {kind && <KindPill kind={kind} large />}
                 {isNow && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">いま</span>}
                 {changed && <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">変更あり</span>}
               </div>
