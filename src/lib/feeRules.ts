@@ -45,6 +45,17 @@ export const MAX_FEE_AMOUNT = 1_000_000;
 
 export const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
 
+/** 会費の金額表の列（同じ金額として扱う区分は、1つの列にまとめる） */
+export function feeCategoryColumns(): { value: string; label: string }[] {
+  const alias = org.feeCategoryAlias ?? {};
+  return org.categories.list
+    .filter((c) => !(c.value in alias))
+    .map((c) => ({ value: c.value, label: org.feeCategoryColumnLabels?.[c.value] ?? c.label }));
+}
+
+/** 金額表で使う列の値（SB社の一般 → 一般） */
+export const feeCategoryKey = (c: string) => org.feeCategoryAlias?.[c] ?? c;
+
 /** 金額のきまりに出す役割の行（お祭りだけ。それ以外は「役割なし」の1行） */
 export function priceRoleRows(kind: string): { key: string; label: string }[] {
   if (feeKindUsesRole(kind) && org.features.roles) {
@@ -59,7 +70,7 @@ export function priceRoleRows(kind: string): { key: string; label: string }[] {
 /** 金額表のうち、数値として正しいものだけを取り出す（空欄は未入力＝0円） */
 export function cleanPrices(input: unknown, kind: string): FeePrices {
   const rows = priceRoleRows(kind).map((r) => r.key);
-  const cats = org.categories.list.map((c) => c.value);
+  const cats = feeCategoryColumns().map((c) => c.value);
   const out: FeePrices = {};
   if (!input || typeof input !== "object") return out;
   for (const role of rows) {
@@ -103,7 +114,9 @@ export function computePerson(rules: FeeRuleSet, p: FeePerson): FeeBreakdownLine
   if (!p.category) {
     lines.push({ label, amount: 0, warn: "区分が未設定です" });
   } else {
-    const price = rules.prices[roleKey]?.[p.category];
+    const row = rules.prices[roleKey];
+    // 同じ金額として扱う区分は、まとめた列の金額を使う。昔の請求で区分ごとに入れた金額があれば、それを優先する
+    const price = row?.[p.category] ?? row?.[feeCategoryKey(p.category)];
     if (price === undefined) {
       lines.push({ label, amount: 0, warn: "金額のきまりにありません" });
     } else {

@@ -23,6 +23,8 @@ export const yosakoi: OrgConfig = {
     FESTIVAL: "よさこい祭り",
     PARTY: "飲み会・イベント",
   },
+  feeCategoryAlias: { SB: "GENERAL" },
+  feeCategoryColumnLabels: { GENERAL: "一般" },
   defaultPaymentInfo: ["ソフトバンクヨサコイブ", "みずほ銀行", "本所支店", "(普通)2044753"].join("\n"),
   festivalRoles: [
     // PERFORMER は以前「演者（踊り子/中旗/道具演出）」だった（分ける前に回答した人は「演者（踊り子）」として表示される）

@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { org } from "@/orgs";
-import { FEE_KINDS, NO_ROLE_KEY, feeKindHasEvent, feeKindHasPriceTable, feeKindRoleFromFestival, priceRoleRows } from "@/lib/feeRules";
+import { FEE_KINDS, NO_ROLE_KEY, feeCategoryColumns, feeKindHasEvent, feeKindHasPriceTable, feeKindRoleFromFestival, priceRoleRows } from "@/lib/feeRules";
 
 export type FeeEventOption = { id: string; title: string; type: string; dateLabel: string };
 export type FeeMemberOption = { id: string; name: string };
@@ -202,7 +201,7 @@ export function FeeChargeForm({
             <thead>
               <tr>
                 <th className="py-1 pr-2 text-left font-semibold text-neutral-500"></th>
-                {org.categories.list.map((c) => (
+                {feeCategoryColumns().map((c) => (
                   <th key={c.value} className="px-1 py-1 text-center font-semibold text-neutral-500">
                     {c.label}
                   </th>
@@ -213,7 +212,7 @@ export function FeeChargeForm({
               {rows.map((r) => (
                 <tr key={r.key}>
                   <td className="whitespace-nowrap py-1 pr-2 align-middle font-semibold text-neutral-700">{r.label}</td>
-                  {org.categories.list.map((c) => (
+                  {feeCategoryColumns().map((c) => (
                     <td key={c.value} className="px-1 py-1">
                       <input
                         inputMode="numeric"

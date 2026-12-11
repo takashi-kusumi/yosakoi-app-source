@@ -63,6 +63,10 @@ export type OrgConfig = {
   introLogo: string;
   /** 予定の種類の表示名（内部の値 PRACTICE / FESTIVAL / PARTY は変えない） */
   eventTypeLabels: Record<EventTypeKey, string>;
+  /** 会費の金額表で、同じ金額として扱う区分（例: SB社の一般は「一般」と同じ）。キーの区分は、値の区分の列にまとめる */
+  feeCategoryAlias?: Record<string, string>;
+  /** 会費の金額表の列の名前を、区分の名前の代わりに使うとき */
+  feeCategoryColumnLabels?: Record<string, string>;
   /** 会費の請求を作るとき、「振込先・お支払い方法の案内」に最初から入れておく文章（空なら空欄） */
   defaultPaymentInfo: string;
   /** お祭りの役割（features.roles が true のとき使う） */
