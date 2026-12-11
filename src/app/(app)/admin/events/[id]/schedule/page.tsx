@@ -69,7 +69,7 @@ export default async function AdminSchedulePage({
           {event.title}（{formatEventDate(event.eventDate, event.endDate, event.hasStartTime, event.endDay)}）
         </p>
         <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
-          資料の表を貼り付けると、メンバーの画面に出ます。お祭りの当日は、全員のホームの一番上に「次の集合」と「いまと次の演舞」が出ます（前日の17時から、集合だけ先に出ます）。
+          部で作った「しおり」の表（スライドやスプレッドシートの、開始・終了・項目・場所・備考の表）をコピーして貼り付けると、メンバーの画面に出ます。お祭りの当日は、全員のホームの一番上に「次の集合」と「いまと次の演舞」が出ます（前日の17時から、集合だけ先に出ます）。
         </p>
       </section>
 

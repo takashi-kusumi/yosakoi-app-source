@@ -52,7 +52,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const { rows, problems } = parseSchedule(String(formData.get("text") ?? ""));
     if (rows.length === 0) {
       return redirectWithMessage(request, back, {
-        error: problems[0] ?? "貼り付けた表から、行を読み取れませんでした。資料の表をコピーして貼り付けてください",
+        error: problems[0] ?? "貼り付けた表から、行を読み取れませんでした。しおりの表をコピーして貼り付けてください",
       });
     }
     const now = new Date();
