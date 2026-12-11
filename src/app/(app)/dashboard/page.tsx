@@ -129,6 +129,90 @@ export default async function DashboardPage({
         )}
       </section>
 
+      {/* 自己紹介をまだ書いていない人への案内（書くまで出す。一番上） */}
+      {!myIntro && (
+        <Link
+          href="/me/intro"
+          className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 active:scale-[0.99]"
+        >
+          <span className="text-2xl" aria-hidden>
+            📝
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-sky-900">
+              自己紹介を書きませんか？
+            </span>
+            <span className="block text-[11px] text-sky-800/80">
+              写真とひとことで、メンバー紹介に載ります
+            </span>
+          </span>
+          <span className="text-lg text-sky-300">›</span>
+        </Link>
+      )}
+
+      {/* 未読のお知らせ（開いたお知らせは既読になって消える） */}
+      {unreadNotices.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+              <span className="h-2 w-2 rounded-full bg-red-500" />
+              未読のお知らせ
+              <span className="text-xs font-semibold text-red-600">
+                {unreadNoticeCount}件
+              </span>
+            </h2>
+            <Link
+              href="/notices"
+              className="text-xs font-semibold text-orange-600"
+            >
+              {unreadNoticeCount > unreadNotices.length
+                ? `ほか${unreadNoticeCount - unreadNotices.length}件・`
+                : ""}
+              すべて見る ›
+            </Link>
+          </div>
+          {unreadNotices.map(({ notice, eventTitle }) => (
+            <NoticeListItem
+              key={notice.id}
+              notice={notice}
+              eventTitle={eventTitle}
+              unread
+            />
+          ))}
+        </section>
+      )}
+
+      {/* 3. 回答待ちのアンケート */}
+      {pendingSurveys.length > 0 && (
+        <section className="space-y-2.5">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            アンケートに回答してください
+          </h2>
+          {pendingSurveys.map(({ survey }) => (
+            <ListLinkCard
+              key={survey.id}
+              href={`/surveys/${survey.id}`}
+              highlight
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[15px] font-bold text-neutral-900">
+                  📋 {survey.title}
+                </p>
+                <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">
+                  未回答
+                </span>
+              </div>
+              {deadlineLabel(survey.closesAt) && (
+                <p className="mt-1 text-[11px] font-semibold text-amber-700">
+                  ⏰ {deadlineLabel(survey.closesAt)}
+                </p>
+              )}
+            </ListLinkCard>
+          ))}
+        </section>
+      )}
+
       {/* お祭りの当日: いまと次の演舞（メンバー全員に表示） */}
       {todaySchedules.length > 0 && <AutoRefresh />}
       {todaySchedules.map(({ event, dayKey, isTomorrow, rows, flows }) =>
@@ -230,59 +314,6 @@ export default async function DashboardPage({
         </section>
       )}
 
-      {/* 自己紹介をまだ書いていない人への案内（書くまで出す。一番上） */}
-      {!myIntro && (
-        <Link
-          href="/me/intro"
-          className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 active:scale-[0.99]"
-        >
-          <span className="text-2xl" aria-hidden>
-            📝
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-sky-900">
-              自己紹介を書きませんか？
-            </span>
-            <span className="block text-[11px] text-sky-800/80">
-              写真とひとことで、メンバー紹介に載ります
-            </span>
-          </span>
-          <span className="text-lg text-sky-300">›</span>
-        </Link>
-      )}
-
-      {/* 未読のお知らせ（開いたお知らせは既読になって消える） */}
-      {unreadNotices.length > 0 && (
-        <section className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
-              <span className="h-2 w-2 rounded-full bg-red-500" />
-              未読のお知らせ
-              <span className="text-xs font-semibold text-red-600">
-                {unreadNoticeCount}件
-              </span>
-            </h2>
-            <Link
-              href="/notices"
-              className="text-xs font-semibold text-orange-600"
-            >
-              {unreadNoticeCount > unreadNotices.length
-                ? `ほか${unreadNoticeCount - unreadNotices.length}件・`
-                : ""}
-              すべて見る ›
-            </Link>
-          </div>
-          {unreadNotices.map(({ notice, eventTitle }) => (
-            <NoticeListItem
-              key={notice.id}
-              notice={notice}
-              eventTitle={eventTitle}
-              unread
-            />
-          ))}
-        </section>
-      )}
-
       {latestFuri && (
         <Link
           href="/furi"
@@ -341,37 +372,6 @@ export default async function DashboardPage({
           ))
         )}
       </section>
-
-      {/* 3. 回答待ちのアンケート */}
-      {pendingSurveys.length > 0 && (
-        <section className="space-y-2.5">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
-            <span className="h-2 w-2 rounded-full bg-amber-400" />
-            アンケートに回答してください
-          </h2>
-          {pendingSurveys.map(({ survey }) => (
-            <ListLinkCard
-              key={survey.id}
-              href={`/surveys/${survey.id}`}
-              highlight
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-[15px] font-bold text-neutral-900">
-                  📋 {survey.title}
-                </p>
-                <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">
-                  未回答
-                </span>
-              </div>
-              {deadlineLabel(survey.closesAt) && (
-                <p className="mt-1 text-[11px] font-semibold text-amber-700">
-                  ⏰ {deadlineLabel(survey.closesAt)}
-                </p>
-              )}
-            </ListLinkCard>
-          ))}
-        </section>
-      )}
 
       {/* 4. カレンダー（全体の予定は「予定」タブで） */}
       <section className="space-y-2.5">
