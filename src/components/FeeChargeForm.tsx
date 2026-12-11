@@ -55,13 +55,26 @@ export function FeeChargeForm({
     return out;
   });
   // 個別に請求する人（選んだ人 → 金額。空欄はきまりから自動）
+  const [mode, setMode] = useState<"table" | "individual">(
+    chargeId
+      ? Object.keys(initial.prices).length === 0
+        ? "individual"
+        : "table"
+      : initial.kind === "COSTUME"
+        ? "individual"
+        : "table"
+  );
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const hasEvent = feeKindHasEvent(f.kind);
-  const hasTable = feeKindHasPriceTable(f.kind);
-  const isOther = !hasTable;
+  // 請求のしかた: table=金額のきまり（表）で計算 / individual=選んだ人だけに、人ごとの金額で請求
+  const canChoose = f.kind === "ANNUAL" || f.kind === "COSTUME";
+  const noTableKind = !feeKindHasPriceTable(f.kind);
+  const individual = noTableKind || (canChoose && mode === "individual");
+  const hasTable = !individual;
+  const isOther = noTableKind;
   const roleFromFestival = feeKindRoleFromFestival(f.kind);
   const rows = useMemo(() => priceRoleRows(f.kind), [f.kind]);
   const eventChoices = events.filter((e) => e.type === KIND_EVENT_TYPE[f.kind]);
@@ -83,7 +96,8 @@ export function FeeChargeForm({
       eventId: f.eventId,
       dueDate: f.dueDate,
       paymentInfo: f.paymentInfo,
-      prices,
+      prices: individual ? {} : prices,
+      individualOnly: individual,
       partialAdjust: partial,
       lodgingAmount: hasEvent ? Number(lodging || 0) : 0,
       lodgingOptionId: f.lodgingOptionId,
@@ -116,7 +130,10 @@ export function FeeChargeForm({
             className={input}
             value={f.kind}
             disabled={editing}
-            onChange={(e) => setF({ ...f, kind: e.target.value, eventId: "", lodgingOptionId: "" })}
+            onChange={(e) => {
+              setF({ ...f, kind: e.target.value, eventId: "", lodgingOptionId: "" });
+              setMode(e.target.value === "COSTUME" ? "individual" : "table");
+            }}
           >
             {FEE_KINDS.map((k) => (
               <option key={k.value} value={k.value}>
@@ -147,11 +164,30 @@ export function FeeChargeForm({
             {eventChoices.length === 0 && <p className="mt-1 text-[11px] text-neutral-400">この種類の予定がまだありません。</p>}
           </div>
         )}
-        {roleFromFestival && rows.length > 1 && (
+        {canChoose && !editing && (
           <div>
-            <label className={label}>役割を見るお祭り（なくてもよい）</label>
+            <label className={label}>だれに、いくら請求しますか？</label>
+            <div className="space-y-1.5">
+              {([
+                ["table", "金額のきまり（表）で、まとめて請求する", f.kind === "ANNUAL" ? "全員に、区分ごとの金額で請求します。" : "選んだ人に、区分ごとの金額で請求します。"],
+                ["individual", "選んだ人だけに、人ごとの金額で請求する", "名前にチェックを入れて、1人ずつ金額を入れます。"],
+              ] as const).map(([v, t, d]) => (
+                <label key={v} className={`flex cursor-pointer items-start gap-2 rounded-xl border px-3 py-2.5 ${mode === v ? "border-orange-400 bg-orange-50" : "border-neutral-200 bg-white"}`}>
+                  <input type="radio" name="mode" className="mt-1 h-4 w-4" checked={mode === v} onChange={() => setMode(v)} />
+                  <span>
+                    <span className="block text-sm font-bold text-neutral-800">{t}</span>
+                    <span className="block text-[11px] text-neutral-500">{d}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+        {hasTable && roleFromFestival && rows.length > 1 && (
+          <div>
+            <label className={label}>金額を、お祭りでの役割で変える</label>
             <select className={input} value={f.eventId} disabled={editing} onChange={(e) => setF({ ...f, eventId: e.target.value })}>
-              <option value="">選ばない（全員「役割を選んでいない人」の金額）</option>
+              <option value="">役割では変えない（全員、同じ区分は同じ金額）</option>
               {eventChoices.map((ev) => (
                 <option key={ev.id} value={ev.id}>
                   {ev.dateLabel}　{ev.title}
@@ -159,7 +195,7 @@ export function FeeChargeForm({
               ))}
             </select>
             <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
-              選ぶと、そのお祭りで「参加」「調整中」にした人の役割で金額が決まります。対象の人は、これまでどおりです。
+              お祭りを選ぶと、そのお祭りで「参加」「調整中」にした人の役割（踊り子・サポートなど）で金額が決まります。役割で変えないなら、このままにしてください。
             </p>
           </div>
         )}
@@ -237,13 +273,13 @@ export function FeeChargeForm({
       </section>
       )}
 
-      {!editing && members.length > 0 && (
+      {!editing && members.length > 0 && (individual || f.kind !== "OTHER") && (
         <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-bold text-neutral-800">{isOther ? "請求する人と金額" : "個別に請求する人（なくてもよい）"}</h2>
+          <h2 className="text-sm font-bold text-neutral-800">{individual ? "請求する人と金額" : "金額を人ごとに変えたい人"}</h2>
           <p className="text-[11px] leading-relaxed text-neutral-400">
-            {isOther
-              ? "チェックを入れた人に、入れた金額で請求します。"
-              : "チェックを入れた人は、金額を入れるとその金額になります。金額が空欄なら、金額のきまりから自動で計算します。衣装代など、決まった人にだけ請求したいときにも使えます。"}
+            {individual
+              ? "請求したい人にチェックを入れて、金額を入れてください。チェックのない人には請求しません。"
+              : "表の金額と違う金額にしたい人だけ、チェックを入れて金額を入れてください。使わなくても作れます。"}
           </p>
           <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-neutral-200 p-2">
             {members.map((m) => {
@@ -270,7 +306,7 @@ export function FeeChargeForm({
                     <input
                       inputMode="numeric"
                       className="w-24 shrink-0 rounded-md border border-neutral-300 px-2 py-1.5 text-right text-sm outline-none focus:border-orange-400"
-                      placeholder={isOther ? "金額" : "自動"}
+                      placeholder={individual ? "金額" : "自動"}
                       aria-label={`${m.name}の金額`}
                       value={picked[m.id]}
                       onChange={(e) => setPicked((p) => ({ ...p, [m.id]: e.target.value.replace(/[^\d]/g, "") }))}

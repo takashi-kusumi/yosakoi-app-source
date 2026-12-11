@@ -108,6 +108,8 @@ export const ruleSetOf = (c: Charge): FeeRuleSet => ({
 /** 対象にできる支払う人（自動で拾う人）。お子さんは親にまとめるので、親のメンバー行を返す */
 async function autoPayerIds(ctx: Ctx): Promise<string[]> {
   const { charge } = ctx;
+  // 金額のきまり（表）が空の請求は、人を自動では拾わない（選んだ人だけに請求する請求）
+  if (!Object.values(charge.prices).some((row) => Object.values(row).some((n) => n > 0))) return [];
   if (charge.kind === "ANNUAL") {
     const rows = await db
       .select({ id: members.id })

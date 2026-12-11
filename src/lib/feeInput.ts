@@ -19,6 +19,9 @@ export type ChargeInput = {
 /** 請求を作るときに、個別に指定した人（金額が null なら、きまりから自動で計算） */
 export type PersonInput = { memberId: string; amount: number | null };
 
+const individual0 = (b: Record<string, unknown>, kind: string) =>
+  !feeKindHasPriceTable(kind) || (b.individualOnly === true && (kind === "ANNUAL" || kind === "COSTUME"));
+
 const asInt = (v: unknown, min: number, max: number): number | null => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : v === "" || v == null ? 0 : NaN;
   return Number.isInteger(n) && n >= min && n <= max ? n : null;
@@ -54,8 +57,10 @@ export async function parseChargeInput(body: unknown, creating = false): Promise
   const dueRaw = typeof b.dueDate === "string" ? b.dueDate.trim() : "";
   if (dueRaw && !/^\d{4}-\d{2}-\d{2}$/.test(dueRaw)) return { error: "期限の日付が正しくありません" };
 
-  const prices = cleanPrices(b.prices, kind);
-  if (feeKindHasPriceTable(kind) && !Object.values(prices).some((row) => Object.values(row).some((n) => n > 0))) {
+  const prices = cleanPrices(individual0(b, kind) ? {} : b.prices, kind);
+  // 「選んだ人だけに請求」のときは、金額のきまり（表）を使わない
+  const individual = individual0(b, kind);
+  if (!individual && !Object.values(prices).some((row) => Object.values(row).some((n) => n > 0))) {
     return { error: "金額のきまりに、1つ以上の金額を入れてください" };
   }
 
@@ -87,7 +92,7 @@ export async function parseChargeInput(body: unknown, creating = false): Promise
       people.push({ memberId, amount });
     }
   }
-  if (creating && !feeKindHasPriceTable(kind)) {
+  if (creating && individual) {
     if (people.length === 0) return { error: "請求する人を選んでください" };
     if (people.some((p) => p.amount === null)) return { error: "選んだ人の金額を入れてください" };
   }
