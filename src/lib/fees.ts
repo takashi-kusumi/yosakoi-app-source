@@ -200,21 +200,37 @@ export async function pendingCandidates(charge: Charge): Promise<{ id: string; n
 }
 
 /** 人を一覧に追加する（自動で拾った人・手で選んだ人）。追加できた人数を返す */
-export async function addMembersToCharge(charge: Charge, memberIds: string[]): Promise<number> {
+export async function addMembersToCharge(
+  charge: Charge,
+  entries: { id: string; amount?: number | null }[],
+  /** true: すでに一覧にいる人も、指定した金額に直す（請求を作るとき） */
+  overwrite = false
+): Promise<number> {
   const ctx = await loadCtx(charge);
   let n = 0;
-  for (const id of memberIds) {
+  for (const { id, amount } of entries) {
     // お子さんを選んだ場合は親にまとめる
     const [m] = await db.select().from(members).where(eq(members.id, id)).limit(1);
     if (!m) continue;
     const payerId = m.parentId ?? m.id;
     const b = await buildFor(ctx, payerId);
     if (!b) continue;
+    const manual = amount !== null && amount !== undefined;
+    // 金額を直接入れた人は、内訳を「指定の金額」1行にして、手で直した扱いにする
+    const payerName = m.parentId ? ((await db.select({ n: members.displayName }).from(members).where(eq(members.id, payerId)).limit(1))[0]?.n ?? "") : m.displayName;
+    const breakdown: FeeBreakdownLine[] = manual ? [{ label: payerName || "請求", amount }] : b.breakdown;
+    const values = { amount: manual ? amount : b.amount, manualAmount: manual, breakdown };
     const inserted = await db
       .insert(feeItems)
-      .values({ id: newId(), chargeId: charge.id, memberId: payerId, amount: b.amount, breakdown: b.breakdown })
+      .values({ id: newId(), chargeId: charge.id, memberId: payerId, ...values })
       .onConflictDoNothing()
       .returning({ id: feeItems.id });
+    if (inserted.length === 0 && overwrite && manual) {
+      await db
+        .update(feeItems)
+        .set({ ...values, updatedAt: new Date() })
+        .where(and(eq(feeItems.chargeId, charge.id), eq(feeItems.memberId, payerId), eq(feeItems.status, "UNPAID")));
+    }
     n += inserted.length;
   }
   return n;

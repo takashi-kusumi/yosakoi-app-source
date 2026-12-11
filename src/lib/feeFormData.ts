@@ -1,12 +1,12 @@
 import "server-only";
-import { asc, desc, inArray, isNotNull, or, eq } from "drizzle-orm";
+import { and, asc, desc, inArray, isNotNull, isNull, or, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { events, surveyOptions, surveyQuestions, surveys } from "@/db/schema";
+import { events, members, surveyOptions, surveyQuestions, surveys } from "@/db/schema";
 import { eventDateBlock } from "@/lib/labels";
-import type { FeeEventOption, FeeSurveyOption } from "@/components/FeeChargeForm";
+import type { FeeEventOption, FeeMemberOption, FeeSurveyOption } from "@/components/FeeChargeForm";
 
 /** 請求のフォームに出す、予定の一覧と、予定に紐づく選択式アンケートの質問 */
-export async function loadFeeFormData(): Promise<{ events: FeeEventOption[]; surveys: FeeSurveyOption[] }> {
+export async function loadFeeFormData(): Promise<{ events: FeeEventOption[]; surveys: FeeSurveyOption[]; members: FeeMemberOption[] }> {
   const evs = await db
     .select()
     .from(events)
@@ -57,5 +57,11 @@ export async function loadFeeFormData(): Promise<{ events: FeeEventOption[]; sur
       });
     }
   }
-  return { events: eventOptions, surveys: out };
+  // 個別に請求する人の候補（お子さんは親にまとめるので、親だけ）
+  const people = await db
+    .select({ id: members.id, name: members.displayName })
+    .from(members)
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false), isNull(members.parentId)))
+    .orderBy(asc(members.displayName));
+  return { events: eventOptions, surveys: out, members: people };
 }

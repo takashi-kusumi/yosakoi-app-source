@@ -18,6 +18,7 @@ export const sample: OrgConfig = {
     FESTIVAL: "大会",
     PARTY: "飲み会・イベント",
   },
+  defaultPaymentInfo: "",
   festivalRoles: [{ value: "OTHER", label: "その他", short: "その他" }],
   categories: {
     asOf: "2027年4月",

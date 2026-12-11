@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { events, surveyOptions } from "@/db/schema";
-import { cleanPrices, feeKindHasEvent, feeKindRoleFromFestival, isFeeKind, MAX_FEE_AMOUNT } from "@/lib/feeRules";
+import { cleanPrices, feeKindHasEvent, feeKindHasPriceTable, feeKindRoleFromFestival, isFeeKind, MAX_FEE_AMOUNT } from "@/lib/feeRules";
 
 export type ChargeInput = {
   title: string;
@@ -16,13 +16,16 @@ export type ChargeInput = {
   lodgingOptionId: string | null;
 };
 
+/** 請求を作るときに、個別に指定した人（金額が null なら、きまりから自動で計算） */
+export type PersonInput = { memberId: string; amount: number | null };
+
 const asInt = (v: unknown, min: number, max: number): number | null => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : v === "" || v == null ? 0 : NaN;
   return Number.isInteger(n) && n >= min && n <= max ? n : null;
 };
 
-/** 請求を作る・直すときの入力を確かめる。まちがいがあれば、画面に出す文章を返す */
-export async function parseChargeInput(body: unknown): Promise<{ input: ChargeInput } | { error: string }> {
+/** 請求を作る・直すときの入力を確かめる（creating: 新しく作るとき）。まちがいがあれば、画面に出す文章を返す */
+export async function parseChargeInput(body: unknown, creating = false): Promise<{ input: ChargeInput; people: PersonInput[] } | { error: string }> {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const title = typeof b.title === "string" ? b.title.trim().slice(0, 80) : "";
   if (!title) return { error: "名前を入れてください" };
@@ -52,7 +55,7 @@ export async function parseChargeInput(body: unknown): Promise<{ input: ChargeIn
   if (dueRaw && !/^\d{4}-\d{2}-\d{2}$/.test(dueRaw)) return { error: "期限の日付が正しくありません" };
 
   const prices = cleanPrices(b.prices, kind);
-  if (!Object.values(prices).some((row) => Object.values(row).some((n) => n > 0))) {
+  if (feeKindHasPriceTable(kind) && !Object.values(prices).some((row) => Object.values(row).some((n) => n > 0))) {
     return { error: "金額のきまりに、1つ以上の金額を入れてください" };
   }
 
@@ -69,6 +72,26 @@ export async function parseChargeInput(body: unknown): Promise<{ input: ChargeIn
     lodgingOptionId = id;
   }
 
+  const people: PersonInput[] = [];
+  if (Array.isArray(b.people)) {
+    const seen = new Set<string>();
+    for (const raw of b.people.slice(0, 300)) {
+      const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+      const memberId = typeof r.memberId === "string" ? r.memberId : "";
+      if (!memberId || seen.has(memberId)) continue;
+      seen.add(memberId);
+      const amount = r.amount === null || r.amount === "" || r.amount === undefined ? null : asInt(r.amount, 0, MAX_FEE_AMOUNT);
+      if (r.amount !== null && r.amount !== "" && r.amount !== undefined && amount === null) {
+        return { error: "個別の金額は、0以上の整数で入れてください" };
+      }
+      people.push({ memberId, amount });
+    }
+  }
+  if (creating && !feeKindHasPriceTable(kind)) {
+    if (people.length === 0) return { error: "請求する人を選んでください" };
+    if (people.some((p) => p.amount === null)) return { error: "選んだ人の金額を入れてください" };
+  }
+
   const info = typeof b.paymentInfo === "string" ? b.paymentInfo.trim().slice(0, 600) : "";
   return {
     input: {
@@ -82,5 +105,6 @@ export async function parseChargeInput(body: unknown): Promise<{ input: ChargeIn
       lodgingAmount,
       lodgingOptionId,
     },
+    people,
   };
 }

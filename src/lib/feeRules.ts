@@ -7,11 +7,14 @@ export const FEE_KINDS = [
   { value: "FESTIVAL", label: "お祭りの参加費", hasEvent: true },
   { value: "PARTY", label: "飲み会の会費", hasEvent: true },
   { value: "COSTUME", label: "衣装代", hasEvent: false },
+  { value: "OTHER", label: "その他（自由に書く）", hasEvent: false },
 ] as const;
 
 export type FeeKind = (typeof FEE_KINDS)[number]["value"];
 
-export const feeKindLabel = (v: string) => FEE_KINDS.find((k) => k.value === v)?.label ?? v;
+export const feeKindLabel = (v: string) => (v === "OTHER" ? "その他" : (FEE_KINDS.find((k) => k.value === v)?.label ?? v));
+/** 金額のきまり（表）を使う種類か。「その他」は、人ごとに金額を入れる */
+export const feeKindHasPriceTable = (v: string) => v !== "OTHER";
 export const isFeeKind = (v: unknown): v is FeeKind => FEE_KINDS.some((k) => k.value === v);
 export const feeKindHasEvent = (v: string) => FEE_KINDS.find((k) => k.value === v)?.hasEvent ?? false;
 

@@ -63,6 +63,8 @@ export type OrgConfig = {
   introLogo: string;
   /** 予定の種類の表示名（内部の値 PRACTICE / FESTIVAL / PARTY は変えない） */
   eventTypeLabels: Record<EventTypeKey, string>;
+  /** 会費の請求を作るとき、「振込先・お支払い方法の案内」に最初から入れておく文章（空なら空欄） */
+  defaultPaymentInfo: string;
   /** お祭りの役割（features.roles が true のとき使う） */
   festivalRoles: readonly RoleOption[];
   /** 区分（features.category が true のとき使う） */

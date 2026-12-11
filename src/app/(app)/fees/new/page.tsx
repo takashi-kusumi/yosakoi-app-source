@@ -1,9 +1,10 @@
 import { BackLink, PageTitle } from "@/components/ui";
 import { FeeChargeForm } from "@/components/FeeChargeForm";
+import { org } from "@/orgs";
 import { loadFeeFormData } from "@/lib/feeFormData";
 
 export default async function NewFeePage() {
-  const { events, surveys } = await loadFeeFormData();
+  const { events, surveys, members } = await loadFeeFormData();
   return (
     <div className="space-y-4">
       <BackLink href="/fees" label="会費の管理" />
@@ -11,12 +12,13 @@ export default async function NewFeePage() {
       <FeeChargeForm
         events={events}
         surveys={surveys}
+        members={members}
         initial={{
           title: "",
           kind: "ANNUAL",
           eventId: "",
           dueDate: "",
-          paymentInfo: "",
+          paymentInfo: org.defaultPaymentInfo,
           prices: {},
           partialAdjust: 0,
           lodgingAmount: 0,

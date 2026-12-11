@@ -351,22 +351,32 @@ export default async function FeeDetailPage({
       </div>
 
       <details className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-        <summary className="cursor-pointer select-none text-sm font-bold text-neutral-800">人を追加する</summary>
+        <summary className="cursor-pointer select-none rounded-xl bg-neutral-900 px-3 py-2.5 text-center text-sm font-bold text-white">＋ 人を追加する</summary>
         <form action={`/api/fees/${id}/action`} method="POST" className="mt-3 space-y-2">
           <input type="hidden" name="action" value="addMembers" />
           <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-neutral-200 p-2">
             {addableParents.length === 0 && <p className="p-2 text-xs text-neutral-400">追加できる人はいません。</p>}
             {addableParents.map((m) => (
-              <label key={m.id} className="flex items-center gap-2 px-1 py-1.5 text-sm">
-                <input type="checkbox" name="memberId" value={m.id} className="h-4 w-4" />
-                {m.name}
-              </label>
+              <div key={m.id} className="flex items-center gap-2 px-1 py-1">
+                <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                  <input type="checkbox" name="memberId" value={m.id} className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{m.name}</span>
+                </label>
+                <input
+                  name={`amount_${m.id}`}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  placeholder={charge.kind === "OTHER" ? "金額" : "自動"}
+                  aria-label={`${m.name}の金額`}
+                  className="w-24 shrink-0 rounded-md border border-neutral-300 px-2 py-1.5 text-right text-sm"
+                />
+              </div>
             ))}
           </div>
           <button type="submit" className="w-full rounded-xl bg-neutral-900 px-3 py-2.5 text-sm font-bold text-white">
             選んだ人を追加する
           </button>
-          <p className="text-[11px] text-neutral-400">お子さんは、親を選ぶとまとめて入ります。</p>
+          <p className="text-[11px] leading-relaxed text-neutral-400">{charge.kind === "OTHER" ? "選んだ人の金額を入れてください。" : "金額を入れた人はその金額になります。空欄なら、金額のきまりから自動で計算します。"}お子さんは、親を選ぶとまとめて入ります。</p>
         </form>
       </details>
 

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { feeCharges } from "@/db/schema";
 import { addMembersToCharge, getTreasurer, pendingCandidates, recalcCharge } from "@/lib/fees";
+import { MAX_FEE_AMOUNT } from "@/lib/feeRules";
 import { redirectWithMessage } from "@/lib/formRedirect";
 
 /** 請求まるごとの操作（会計担当だけ）: 計算し直す／新しい人を追加／人を選んで追加／請求を消す */
@@ -25,13 +26,21 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
   }
   if (action === "addPending") {
     const pending = await pendingCandidates(charge);
-    const n = await addMembersToCharge(charge, pending.map((p) => p.id));
+    const n = await addMembersToCharge(charge, pending.map((p) => ({ id: p.id })));
     return redirectWithMessage(request, back, { ok: `${n}人を対象に追加しました` });
   }
   if (action === "addMembers") {
     const ids = formData.getAll("memberId").map(String).filter(Boolean);
     if (ids.length === 0) return redirectWithMessage(request, back, { error: "追加する人を選んでください" });
-    const n = await addMembersToCharge(charge, ids);
+    const entries = ids.map((mid) => {
+      const raw = String(formData.get(`amount_${mid}`) ?? "").trim();
+      const num = Number(raw);
+      return { id: mid, amount: raw !== "" && Number.isInteger(num) && num >= 0 && num <= MAX_FEE_AMOUNT ? num : null };
+    });
+    if (charge.kind === "OTHER" && entries.some((e) => e.amount === null)) {
+      return redirectWithMessage(request, back, { error: "選んだ人の金額を入れてください" });
+    }
+    const n = await addMembersToCharge(charge, entries);
     return redirectWithMessage(request, back, {
       ok: n > 0 ? `${n}人を対象に追加しました` : "選んだ人はすでに対象に入っています",
     });

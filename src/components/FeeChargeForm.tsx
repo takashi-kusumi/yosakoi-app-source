@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { org } from "@/orgs";
-import { FEE_KINDS, NO_ROLE_KEY, feeKindHasEvent, feeKindRoleFromFestival, priceRoleRows } from "@/lib/feeRules";
+import { FEE_KINDS, NO_ROLE_KEY, feeKindHasEvent, feeKindHasPriceTable, feeKindRoleFromFestival, priceRoleRows } from "@/lib/feeRules";
 
 export type FeeEventOption = { id: string; title: string; type: string; dateLabel: string };
+export type FeeMemberOption = { id: string; name: string };
 export type FeeSurveyOption = { eventId: string; surveyTitle: string; question: string; options: { id: string; label: string }[] };
 
 export type FeeFormInitial = {
@@ -31,12 +32,15 @@ export function FeeChargeForm({
   initial,
   events,
   surveys,
+  members = [],
 }: {
   /** 直すときだけ。種類と対象の予定は変えられない */
   chargeId?: string;
   initial: FeeFormInitial;
   events: FeeEventOption[];
   surveys: FeeSurveyOption[];
+  /** 個別に請求する人の候補（新しく作るときだけ） */
+  members?: FeeMemberOption[];
 }) {
   const router = useRouter();
   const editing = !!chargeId;
@@ -51,10 +55,14 @@ export function FeeChargeForm({
     }
     return out;
   });
+  // 個別に請求する人（選んだ人 → 金額。空欄はきまりから自動）
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const hasEvent = feeKindHasEvent(f.kind);
+  const hasTable = feeKindHasPriceTable(f.kind);
+  const isOther = !hasTable;
   const roleFromFestival = feeKindRoleFromFestival(f.kind);
   const rows = useMemo(() => priceRoleRows(f.kind), [f.kind]);
   const eventChoices = events.filter((e) => e.type === KIND_EVENT_TYPE[f.kind]);
@@ -80,6 +88,7 @@ export function FeeChargeForm({
       partialAdjust: partial,
       lodgingAmount: hasEvent ? Number(lodging || 0) : 0,
       lodgingOptionId: f.lodgingOptionId,
+      people: Object.entries(picked).map(([memberId, a]) => ({ memberId, amount: a === "" ? null : Number(a) })),
     };
     try {
       const res = await fetch(editing ? `/api/fees/${chargeId}` : "/api/fees", {
@@ -156,12 +165,12 @@ export function FeeChargeForm({
           </div>
         )}
         <div>
-          <label className={label}>名前</label>
+          <label className={label}>{isOther ? "内容（自由に書けます）" : "名前"}</label>
           <input
             className={input}
             value={f.title}
             maxLength={80}
-            placeholder="例: 2027年度 年会費"
+            placeholder={isOther ? "例: 合宿の交通費" : "例: 2027年度 年会費"}
             onChange={(e) => setF({ ...f, title: e.target.value })}
           />
         </div>
@@ -182,6 +191,7 @@ export function FeeChargeForm({
         </div>
       </section>
 
+      {hasTable && (
       <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
         <h2 className="text-sm font-bold text-neutral-800">金額のきまり（円）</h2>
         <p className="text-[11px] leading-relaxed text-neutral-400">
@@ -226,6 +236,54 @@ export function FeeChargeForm({
           </p>
         )}
       </section>
+      )}
+
+      {!editing && members.length > 0 && (
+        <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+          <h2 className="text-sm font-bold text-neutral-800">{isOther ? "請求する人と金額" : "個別に請求する人（なくてもよい）"}</h2>
+          <p className="text-[11px] leading-relaxed text-neutral-400">
+            {isOther
+              ? "チェックを入れた人に、入れた金額で請求します。"
+              : "チェックを入れた人は、金額を入れるとその金額になります。金額が空欄なら、金額のきまりから自動で計算します。衣装代など、決まった人にだけ請求したいときにも使えます。"}
+          </p>
+          <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-neutral-200 p-2">
+            {members.map((m) => {
+              const on = m.id in picked;
+              return (
+                <div key={m.id} className="flex items-center gap-2 px-1 py-1">
+                  <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 shrink-0"
+                      checked={on}
+                      onChange={(e) =>
+                        setPicked((p) => {
+                          const n = { ...p };
+                          if (e.target.checked) n[m.id] = "";
+                          else delete n[m.id];
+                          return n;
+                        })
+                      }
+                    />
+                    <span className="truncate">{m.name}</span>
+                  </label>
+                  {on && (
+                    <input
+                      inputMode="numeric"
+                      className="w-24 shrink-0 rounded-md border border-neutral-300 px-2 py-1.5 text-right text-sm outline-none focus:border-orange-400"
+                      placeholder={isOther ? "金額" : "自動"}
+                      aria-label={`${m.name}の金額`}
+                      value={picked[m.id]}
+                      onChange={(e) => setPicked((p) => ({ ...p, [m.id]: e.target.value.replace(/[^\d]/g, "") }))}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {Object.keys(picked).length > 0 && <p className="text-[11px] text-neutral-500">{Object.keys(picked).length}人を選んでいます</p>}
+        </section>
+      )}
 
       {(f.kind === "FESTIVAL" || hasEvent) && (
         <section className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
