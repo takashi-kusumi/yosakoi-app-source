@@ -20,7 +20,7 @@ import { newId } from "@/lib/id";
 import { features } from "@/orgs";
 import { isMasterAdmin } from "@/lib/master";
 import { isMultiDay } from "@/lib/multiday";
-import { computePerson, feeKindHasEvent, sumLines, type FeePerson, type FeeRuleSet } from "@/lib/feeRules";
+import { computePerson, feeKindHasEvent, feeKindRoleFromFestival, sumLines, type FeePerson, type FeeRuleSet } from "@/lib/feeRules";
 
 // ==================== 会計担当かどうか ====================
 
@@ -56,6 +56,8 @@ type Ctx = {
   multiDay: boolean;
   /** 予定への回答（参加の人だけ） */
   attending: Map<string, ResponseRow>;
+  /** メンバーごとの、お祭りでの役割（参加・調整中の人。年会費・衣装代は選んだお祭りの回答から） */
+  roles: Map<string, string>;
   /** 宿泊する、と答えたメンバー */
   lodging: Set<string>;
 };
@@ -63,6 +65,7 @@ type Ctx = {
 async function loadCtx(charge: Charge): Promise<Ctx> {
   let multiDay = false;
   const attending = new Map<string, ResponseRow>();
+  const roles = new Map<string, string>();
   if (charge.eventId && feeKindHasEvent(charge.kind)) {
     const [event] = await db.select().from(events).where(eq(events.id, charge.eventId)).limit(1);
     if (event) multiDay = isMultiDay(event);
@@ -70,7 +73,17 @@ async function loadCtx(charge: Charge): Promise<Ctx> {
       .select()
       .from(responses)
       .where(and(eq(responses.eventId, charge.eventId), eq(responses.status, "ATTENDING")));
-    for (const r of rows) attending.set(r.memberId, r);
+    for (const r of rows) {
+      attending.set(r.memberId, r);
+      if (r.role) roles.set(r.memberId, r.role);
+    }
+  } else if (charge.eventId && feeKindRoleFromFestival(charge.kind)) {
+    // 年会費・衣装代：選んだお祭りで役割を決めた人（参加・調整中）の役割を使う
+    const rows = await db
+      .select()
+      .from(responses)
+      .where(and(eq(responses.eventId, charge.eventId), inArray(responses.status, ["ATTENDING", "UNDECIDED"])));
+    for (const r of rows) if (r.role) roles.set(r.memberId, r.role);
   }
   const lodging = new Set<string>();
   if (charge.lodgingOptionId) {
@@ -82,7 +95,7 @@ async function loadCtx(charge: Charge): Promise<Ctx> {
       .where(eq(surveyAnswerOptions.optionId, charge.lodgingOptionId));
     for (const r of rows) lodging.add(r.memberId);
   }
-  return { charge, multiDay, attending, lodging };
+  return { charge, multiDay, attending, roles, lodging };
 }
 
 export const ruleSetOf = (c: Charge): FeeRuleSet => ({
@@ -138,7 +151,7 @@ async function buildFor(ctx: Ctx, payerId: string): Promise<{ amount: number; br
     return {
       name: m.displayName,
       category: m.memberCategory,
-      role: r?.role ?? null,
+      role: ctx.roles.get(m.id) ?? null,
       partial: ctx.multiDay && !!r?.attendDays,
       // お子さんの宿泊は、親と同じ答えにする
       lodging: withLodging,

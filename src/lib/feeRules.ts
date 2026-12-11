@@ -15,6 +15,11 @@ export const feeKindLabel = (v: string) => FEE_KINDS.find((k) => k.value === v)?
 export const isFeeKind = (v: unknown): v is FeeKind => FEE_KINDS.some((k) => k.value === v);
 export const feeKindHasEvent = (v: string) => FEE_KINDS.find((k) => k.value === v)?.hasEvent ?? false;
 
+/** 役割で金額が変わる種類（お祭り・年会費・衣装代） */
+export const feeKindUsesRole = (v: string) => v === "FESTIVAL" || v === "ANNUAL" || v === "COSTUME";
+/** 年会費・衣装代は、選んだお祭りでの役割を見て金額を決める（お祭りを選ばなければ役割なし扱い） */
+export const feeKindRoleFromFestival = (v: string) => v === "ANNUAL" || v === "COSTUME";
+
 /** 役割が決まっていない（または役割を使わない請求の）行の名前 */
 export const NO_ROLE_KEY = "_";
 
@@ -39,7 +44,7 @@ export const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
 
 /** 金額のきまりに出す役割の行（お祭りだけ。それ以外は「役割なし」の1行） */
 export function priceRoleRows(kind: string): { key: string; label: string }[] {
-  if (kind === "FESTIVAL" && org.features.roles) {
+  if (feeKindUsesRole(kind) && org.features.roles) {
     return [
       ...org.festivalRoles.map((r) => ({ key: r.value, label: r.short })),
       { key: NO_ROLE_KEY, label: "役割を選んでいない人" },

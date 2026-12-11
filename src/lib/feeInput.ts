@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { events, surveyOptions } from "@/db/schema";
-import { cleanPrices, feeKindHasEvent, isFeeKind, MAX_FEE_AMOUNT } from "@/lib/feeRules";
+import { cleanPrices, feeKindHasEvent, feeKindRoleFromFestival, isFeeKind, MAX_FEE_AMOUNT } from "@/lib/feeRules";
 
 export type ChargeInput = {
   title: string;
@@ -36,6 +36,16 @@ export async function parseChargeInput(body: unknown): Promise<{ input: ChargeIn
     const [e] = await db.select({ id: events.id }).from(events).where(eq(events.id, id)).limit(1);
     if (!e) return { error: "選んだ予定が見つかりません" };
     eventId = id;
+  }
+
+  if (feeKindRoleFromFestival(kind)) {
+    // 年会費・衣装代：役割を見るお祭り（選ばなくてもよい）
+    const id = typeof b.eventId === "string" ? b.eventId : "";
+    if (id) {
+      const [e] = await db.select({ id: events.id, type: events.type }).from(events).where(eq(events.id, id)).limit(1);
+      if (!e || e.type !== "FESTIVAL") return { error: "選んだお祭りが見つかりません" };
+      eventId = id;
+    }
   }
 
   const dueRaw = typeof b.dueDate === "string" ? b.dueDate.trim() : "";

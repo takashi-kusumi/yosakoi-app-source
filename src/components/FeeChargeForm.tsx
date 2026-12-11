@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { org } from "@/orgs";
-import { FEE_KINDS, NO_ROLE_KEY, feeKindHasEvent, priceRoleRows } from "@/lib/feeRules";
+import { FEE_KINDS, NO_ROLE_KEY, feeKindHasEvent, feeKindRoleFromFestival, priceRoleRows } from "@/lib/feeRules";
 
 export type FeeEventOption = { id: string; title: string; type: string; dateLabel: string };
 export type FeeSurveyOption = { eventId: string; surveyTitle: string; question: string; options: { id: string; label: string }[] };
@@ -24,7 +24,7 @@ const inputBase = "rounded-lg border border-neutral-300 bg-white px-3 py-2.5 tex
 const input = `w-full ${inputBase}`;
 const label = "mb-1 block text-xs font-bold text-neutral-600";
 
-const KIND_EVENT_TYPE: Record<string, string> = { FESTIVAL: "FESTIVAL", PARTY: "PARTY" };
+const KIND_EVENT_TYPE: Record<string, string> = { FESTIVAL: "FESTIVAL", PARTY: "PARTY", ANNUAL: "FESTIVAL", COSTUME: "FESTIVAL" };
 
 export function FeeChargeForm({
   chargeId,
@@ -55,6 +55,7 @@ export function FeeChargeForm({
   const [error, setError] = useState("");
 
   const hasEvent = feeKindHasEvent(f.kind);
+  const roleFromFestival = feeKindRoleFromFestival(f.kind);
   const rows = useMemo(() => priceRoleRows(f.kind), [f.kind]);
   const eventChoices = events.filter((e) => e.type === KIND_EVENT_TYPE[f.kind]);
   const surveyChoices = surveys.filter((s) => s.eventId === f.eventId);
@@ -136,6 +137,22 @@ export function FeeChargeForm({
               ))}
             </select>
             {eventChoices.length === 0 && <p className="mt-1 text-[11px] text-neutral-400">この種類の予定がまだありません。</p>}
+          </div>
+        )}
+        {roleFromFestival && rows.length > 1 && (
+          <div>
+            <label className={label}>役割を見るお祭り（なくてもよい）</label>
+            <select className={input} value={f.eventId} disabled={editing} onChange={(e) => setF({ ...f, eventId: e.target.value })}>
+              <option value="">選ばない（全員「役割を選んでいない人」の金額）</option>
+              {eventChoices.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.dateLabel}　{ev.title}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
+              選ぶと、そのお祭りで「参加」「調整中」にした人の役割で金額が決まります。対象の人は、これまでどおりです。
+            </p>
           </div>
         )}
         <div>
