@@ -25,7 +25,6 @@ export const EVENT_TYPE_BAR_CLASS: Record<string, string> = {
 };
 
 export const MAX_RESPONSE_NOTE_LENGTH = 100;
-export const MAX_COMMENT_LENGTH = 500;
 
 export const STATUS_SHORT: Record<string, string> = { ATTENDING: "参加", NOT_ATTENDING: "不参加", UNDECIDED: "調整中" };
 
@@ -166,11 +165,6 @@ export const STATUS_BADGE_CLASS: Record<string, string> = {
 };
 export const UNANSWERED_BADGE_CLASS = "bg-amber-50 text-amber-700";
 
-export const STATUS_TEXT_CLASS: Record<string, string> = {
-  ATTENDING: "text-emerald-600",
-  NOT_ATTENDING: "text-neutral-400",
-  UNDECIDED: "text-sky-600",
-};
 
 export const STATUS_LABEL: Record<string, string> = {
   ATTENDING: "参加",
@@ -249,11 +243,6 @@ export function deadlineLabel(deadline: Date | string | null | undefined): strin
 
 // ==================== アンケート ====================
 
-export const SURVEY_QUESTION_TYPE_LABELS: Record<string, string> = {
-  TEXT: "自由記述",
-  SINGLE: "単一選択",
-  MULTI: "複数選択",
-};
 
 export const SURVEY_QUESTION_TYPE_OPTIONS = [
   { value: "TEXT", label: "自由記述" },

@@ -1,15 +1,9 @@
+import { csvCell } from "@/lib/csv";
 import { NextRequest, NextResponse } from "next/server";
 import { features } from "@/orgs";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { getPassList } from "@/lib/passList";
 import { getAttendanceExportAccess } from "@/lib/passIssuer";
-
-function csvEscape(value: string): string {
-  if (/[",\r\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
-}
 
 /**
  * 入館証用リスト。この予定に「参加」「調整中」の人だけを、名前（とメールアドレス）で出す。
@@ -47,11 +41,11 @@ export async function GET(
   for (const r of list.rows) {
     rows.push(
       [
-        csvEscape(r.name),
-        ...(showEmail ? [csvEscape(r.email ?? "")] : []),
-        csvEscape(r.kind),
-        csvEscape(r.statusLabel),
-        ...(multiDay ? [csvEscape(r.days ?? "")] : []),
+        csvCell(r.name),
+        ...(showEmail ? [csvCell(r.email ?? "")] : []),
+        csvCell(r.kind),
+        csvCell(r.statusLabel),
+        ...(multiDay ? [csvCell(r.days ?? "")] : []),
       ].join(",")
     );
   }

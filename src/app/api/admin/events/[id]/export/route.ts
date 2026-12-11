@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv";
 import { NextRequest, NextResponse } from "next/server";
 import { getEventSurveyAnswers, getEventWithResponses } from "@/lib/queries";
 import { getPrivateInfos, GENDER_LABEL } from "@/lib/personalInfo";
@@ -9,13 +10,6 @@ import { FESTIVAL_ROLES, hasRoles, roleLabel } from "@/lib/roles";
 import { getAttendanceExportAccess } from "@/lib/passIssuer";
 import { dedupeGuestAnswers } from "@/lib/dedupeGuests";
 import { features } from "@/orgs";
-
-function csvEscape(value: string): string {
-  if (/[",\r\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
-}
 
 export async function GET(
   request: NextRequest,
@@ -53,7 +47,7 @@ export async function GET(
   const privateInfos = await getPrivateInfos(allIds);
 
   const surveyHeaders = surveysForEvent.flatMap(({ survey, questions }) =>
-    questions.map((q) => csvEscape(`【${survey.title}】${q.questionText}`))
+    questions.map((q) => csvCell(`【${survey.title}】${q.questionText}`))
   );
   // よさこい祭りは、表の上に「参加」の人数のサマリーを日ごとに出す（演舞の構成づくり用）。
   // 例: 1日目（1/10(土)）：踊り子 男10名、女5名、専門職（大旗）2名（ほか調整中3名）
@@ -83,7 +77,7 @@ export async function GET(
       }
       const label = dayKey ? `${i + 1}日目（${formatDayKey(dayKey)}）` : "参加";
       const body = parts.length ? parts.join("、") : "参加0名";
-      summary.push(csvEscape(`${label}：${body}${undecided ? `（ほか調整中${undecided}名）` : ""}`));
+      summary.push(csvCell(`${label}：${body}${undecided ? `（ほか調整中${undecided}名）` : ""}`));
     }
     summary.push("");
   }
@@ -122,7 +116,7 @@ export async function GET(
     surveysForEvent.flatMap(({ questions, answers, respondedIds }) =>
       questions.map((q) => {
         const a = answers.get(m.id)?.get(q.id);
-        if (a !== undefined) return csvEscape(a);
+        if (a !== undefined) return csvCell(a);
         return isTarget && !m.isGuest && !respondedIds.has(m.id) ? "（未回答）" : "";
       })
     );
@@ -136,23 +130,23 @@ export async function GET(
     const going = response.status === "ATTENDING" || response.status === "UNDECIDED";
     rows.push(
       [
-        csvEscape(member.displayName),
-        ...(showEmail ? [csvEscape(member.googleEmail ?? member.guestEmail ?? "")] : []),
+        csvCell(member.displayName),
+        ...(showEmail ? [csvCell(member.googleEmail ?? member.guestEmail ?? "")] : []),
         member.isGuest
           ? member.parentId
-            ? csvEscape(`子ども（${detail.nameById.get(member.parentId) ?? ""}さんの家族）`)
+            ? csvCell(`子ども（${detail.nameById.get(member.parentId) ?? ""}さんの家族）`)
             : "体験参加"
           : "メンバー",
-        ...(features.category ? [csvEscape(categoryOf(member))] : []),
+        ...(features.category ? [csvCell(categoryOf(member))] : []),
         ...(features.birthDateGender ? [genderOf(member)] : []),
-        csvEscape(STATUS_LABEL[response.status] ?? response.status),
+        csvCell(STATUS_LABEL[response.status] ?? response.status),
         ...(multiDay
           ? [response.status === "ATTENDING" ? (attendDaysLabel(response.attendDays, dayKeys) ?? "全日") : ""]
           : []),
         // 役割は「参加」と「調整中」で選んである場合に出す
-        ...(showRoles ? [csvEscape(going ? roleLabel(response.role, response.roleOther) : "")] : []),
-        csvEscape(response.note ?? ""),
-        csvEscape(formatDateTime(response.respondedAt)),
+        ...(showRoles ? [csvCell(going ? roleLabel(response.role, response.roleOther) : "")] : []),
+        csvCell(response.note ?? ""),
+        csvCell(formatDateTime(response.respondedAt)),
         response.proxyBy ? "代理入力" : "",
         ...surveyCells(member, going),
       ].join(",")
@@ -161,10 +155,10 @@ export async function GET(
   for (const member of detail.unanswered) {
     rows.push(
       [
-        csvEscape(member.displayName),
-        ...(showEmail ? [csvEscape(member.googleEmail ?? "")] : []),
+        csvCell(member.displayName),
+        ...(showEmail ? [csvCell(member.googleEmail ?? "")] : []),
         "メンバー",
-        ...(features.category ? [csvEscape(categoryOf(member))] : []),
+        ...(features.category ? [csvCell(categoryOf(member))] : []),
         ...(features.birthDateGender ? [genderOf(member)] : []),
         "未回答",
         ...(multiDay ? [""] : []),

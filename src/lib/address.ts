@@ -68,8 +68,3 @@ export function optionalAddressesFromForm(formData: FormData): {
   };
 }
 
-/** 「東京都 港区」 */
-export function formatAddress(prefecture: string | null | undefined, city: string | null | undefined): string | null {
-  if (!prefecture || !city) return null;
-  return `${prefecture} ${city}`;
-}

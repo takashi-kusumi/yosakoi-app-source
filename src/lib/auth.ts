@@ -1,6 +1,7 @@
 import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { db } from "@/db";
 import { members } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -44,7 +45,8 @@ export async function destroySession() {
   cookieStore.delete(SESSION_COOKIE);
 }
 
-export async function getSession(): Promise<SessionPayload | null> {
+// 同じ1回の表示の中で何度呼ばれても、クッキーの確認とDBへの問い合わせは1回だけにする（画面の表示を速くする）
+export const getSession = cache(async function getSession(): Promise<SessionPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -60,9 +62,9 @@ export async function getSession(): Promise<SessionPayload | null> {
   } catch {
     return null;
   }
-}
+});
 
-export async function getCurrentMember() {
+export const getCurrentMember = cache(async function getCurrentMember() {
   const session = await getSession();
   if (!session) return null;
   const [member] = await db
@@ -72,7 +74,7 @@ export async function getCurrentMember() {
     .limit(1);
   if (!member || !member.isActive) return null;
   return member;
-}
+});
 
 export async function requireAdmin() {
   const member = await getCurrentMember();

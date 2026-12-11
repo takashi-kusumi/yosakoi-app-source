@@ -54,28 +54,6 @@ export function scheduleTimeLabel(row: Pick<ScheduleRow, "startText" | "endText"
   return "";
 }
 
-/**
- * 今の行と、次の演舞を求める。
- * 今の行は「開始 ≦ いま ＜ 終了」の行（終了が無い行は、次の行の開始まで）。次の演舞は、いまより後に始まる演舞の行のうち一番早いもの。
- */
-export function pickNowAndNext(rows: ScheduleRow[], nowMin: number) {
-  let current: ScheduleRow | null = null;
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    const start = minutesOf(row.startText);
-    if (start === null || start > nowMin) continue;
-    let end = minutesOf(row.endText);
-    if (end === null) {
-      end = rows.slice(i + 1).map((r) => minutesOf(r.startText)).find((m) => m !== null) ?? null;
-    }
-    if (end !== null && nowMin < end) current = row;
-  }
-  const next =
-    rows
-      .filter((r) => r.isPerformance && (minutesOf(r.startText) ?? -1) > nowMin)
-      .sort((a, b) => (minutesOf(a.startText) ?? 0) - (minutesOf(b.startText) ?? 0))[0] ?? null;
-  return { current, next };
-}
 
 /**
  * 行を「終わった」「いま」「これから」に分ける。

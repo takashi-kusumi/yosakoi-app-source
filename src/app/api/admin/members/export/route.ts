@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv";
 import { NextRequest, NextResponse } from "next/server";
 import { features } from "@/orgs";
 import { and, asc, eq } from "drizzle-orm";
@@ -14,12 +15,6 @@ import { childCategoryFromBirthDate, memberCategoryLabel } from "@/lib/memberCat
  * 保険の加入手続き用のメンバー名簿CSV（氏名・生年月日など）。メンバーのお子さんも、親のすぐ下に並べる。
  * ダウンロードできるのは、生年月日の閲覧権限を持つ管理者だけ。
  */
-
-function cell(value: string): string {
-  let v = /^[=+@\t\r]/.test(value) ? `'${value}` : value;
-  if (/[",\r\n]/.test(v)) v = `"${v.replace(/"/g, '""')}"`;
-  return v;
-}
 
 const ymd = (d: Date) =>
   new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -56,11 +51,11 @@ export async function GET(request: NextRequest) {
     const agreedAt = agreements.get(m.id);
     rows.push(
       [
-        cell(m.displayName),
+        csvCell(m.displayName),
         b ? b.replace(/-/g, "/") : "未登録",
         b ? String(ageOf(b)) : "",
         info?.gender ? GENDER_LABEL[info.gender] : "未登録",
-        cell(m.googleEmail ?? ""),
+        csvCell(m.googleEmail ?? ""),
         memberCategoryLabel(m.memberCategory) ?? "未登録",
         m.role === "ADMIN" ? "管理者" : "メンバー",
         agreedAt ? ymd(agreedAt) : "未同意",
@@ -71,14 +66,14 @@ export async function GET(request: NextRequest) {
       const cb = c.birthDate;
       rows.push(
         [
-          cell(c.displayName),
+          csvCell(c.displayName),
           cb ? cb.replace(/-/g, "/") : "未登録",
           cb ? String(ageOf(cb)) : "",
           c.gender ? GENDER_LABEL[c.gender] : "未登録",
-          cell(c.email ?? ""),
+          csvCell(c.email ?? ""),
           // お子さんの区分は生年月日から自動で判定する
-          cell(memberCategoryLabel(childCategoryFromBirthDate(cb)) ?? "要確認"),
-          cell(`子ども（保護者: ${m.displayName}）`),
+          csvCell(memberCategoryLabel(childCategoryFromBirthDate(cb)) ?? "要確認"),
+          csvCell(`子ども（保護者: ${m.displayName}）`),
           agreedAt ? `${ymd(agreedAt)}（保護者）` : "未同意",
         ].join(",")
       );

@@ -6,9 +6,6 @@ export const MAX_FURI_MEMO = 300;
 
 const EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 
-export function furiExtension(mimeType: string): string | null {
-  return EXT[mimeType] ?? null;
-}
 
 export function newFuriObjectKey(mimeType: string): string {
   return `furi/${crypto.randomUUID()}.${EXT[mimeType] ?? "mp4"}`;

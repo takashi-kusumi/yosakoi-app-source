@@ -15,11 +15,11 @@ import {
   surveyAnswerOptions,
   responseChanges,
 } from "@/db/schema";
-import { eq, and, asc, desc, inArray, gt, gte, isNull } from "drizzle-orm";
+import { eq, and, or, asc, desc, inArray, gt, gte, isNull } from "drizzle-orm";
 import { jstTodayKey } from "@/lib/calendar";
 import { isEventOpen, isSurveyOpen } from "@/lib/labels";
 import { lastMinuteSince } from "@/lib/responses";
-import { eventLastDayKey } from "@/lib/multiday";
+import { eventLastDayKey, MAX_EVENT_DAYS } from "@/lib/multiday";
 
 /** 今後（今日以降・日時未定を含む）の募集中イベントと、本人の回答。日付の近い順 */
 export async function getUpcomingOpenEventsForMember(memberId: string) {
@@ -27,6 +27,8 @@ export async function getUpcomingOpenEventsForMember(memberId: string) {
     .select({ event: events, response: responses })
     .from(events)
     .leftJoin(responses, and(eq(responses.eventId, events.id), eq(responses.memberId, memberId)))
+    // 何年分も溜まった過去の予定まで毎回読まないよう、複数日の予定の最長日数ぶんだけさかのぼる（細かい判定はこの下で行う）
+    .where(or(isNull(events.eventDate), gte(events.eventDate, new Date(Date.now() - (MAX_EVENT_DAYS + 1) * 86400000))))
     .orderBy(asc(events.eventDate));
   const todayKey = jstTodayKey();
   return rows.filter(

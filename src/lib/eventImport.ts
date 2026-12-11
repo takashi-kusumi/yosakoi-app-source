@@ -1,5 +1,5 @@
 // 予定をCSVで一括登録するための読み取りと検証。ブラウザ（確認画面）とサーバー（登録）の両方で同じ処理を使う。
-import { EVENT_TYPE_LABELS, VALID_EVENT_TYPES, type EventTypeValue } from "@/lib/labels";
+import { EVENT_TYPE_LABELS, type EventTypeValue } from "@/lib/labels";
 import { MAX_EVENT_DAYS } from "@/lib/multiday";
 import { addDaysKey } from "@/lib/recurrence";
 
@@ -217,10 +217,6 @@ export function importTypeLabel(type: EventTypeValue): string {
   return EVENT_TYPE_LABELS[type] ?? type;
 }
 
-export function isValidImportEvent(e: unknown): e is ImportEvent {
-  const x = e as ImportEvent;
-  return !!x && (VALID_EVENT_TYPES as readonly string[]).includes(x.type) && typeof x.title === "string" && !!x.title;
-}
 
 /** テンプレートCSVの中身（Excelで文字化けしないようBOM付き） */
 export function importTemplateCsv(): string {

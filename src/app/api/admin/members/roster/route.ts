@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv";
 import { NextRequest, NextResponse } from "next/server";
 import { features } from "@/orgs";
 import { and, asc, eq } from "drizzle-orm";
@@ -10,12 +11,6 @@ import { getAddresses } from "@/lib/personalInfo";
 import { memberCategoryLabel } from "@/lib/memberCategory";
 
 /** 練習場所（公共施設）の団体登録に使う名簿CSV（氏名・住民票の住所・勤務地）。管理者だけがダウンロードできる */
-
-function cell(value: string): string {
-  let v = /^[=+@\t\r]/.test(value) ? `'${value}` : value;
-  if (/[",\r\n]/.test(v)) v = `"${v.replace(/"/g, '""')}"`;
-  return v;
-}
 
 export async function GET(request: NextRequest) {
   if (!features.address) {
@@ -47,12 +42,12 @@ export async function GET(request: NextRequest) {
     const work = a?.work;
     rows.push(
       [
-        cell(m.displayName),
+        csvCell(m.displayName),
         memberCategoryLabel(m.memberCategory) ?? "未登録",
-        home ? cell(home.prefecture) : "未登録",
-        home ? cell(home.city) : "",
-        work ? cell(work.prefecture) : "未登録",
-        work ? cell(work.city) : "",
+        home ? csvCell(home.prefecture) : "未登録",
+        home ? csvCell(home.city) : "",
+        work ? csvCell(work.prefecture) : "未登録",
+        work ? csvCell(work.city) : "",
         m.role === "ADMIN" ? "管理者" : "メンバー",
       ].join(",")
     );

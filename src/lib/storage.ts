@@ -89,20 +89,6 @@ export async function headObject(
   }
 }
 
-/** オブジェクトの中身をまとめて取得する（サムネイル無しの小さめ画像を想定） */
-export async function getObjectBytes(
-  objectKey: string
-): Promise<{ buffer: Buffer; contentType: string } | null> {
-  try {
-    const res = await client().send(new GetObjectCommand({ Bucket: bucket(), Key: objectKey }));
-    if (!res.Body) return null;
-    const bytes = await res.Body.transformToByteArray();
-    return { buffer: Buffer.from(bytes), contentType: res.ContentType ?? "application/octet-stream" };
-  } catch {
-    return null;
-  }
-}
-
 export async function deleteObject(objectKey: string): Promise<void> {
   await client().send(new DeleteObjectCommand({ Bucket: bucket(), Key: objectKey }));
 }
