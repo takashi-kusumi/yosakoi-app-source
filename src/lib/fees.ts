@@ -18,21 +18,31 @@ import {
 import { getCurrentMember } from "@/lib/auth";
 import { newId } from "@/lib/id";
 import { features } from "@/orgs";
+import { isMasterAdmin } from "@/lib/master";
 import { isMultiDay } from "@/lib/multiday";
 import { computePerson, feeKindHasEvent, sumLines, type FeePerson, type FeeRuleSet } from "@/lib/feeRules";
 
 // ==================== 会計担当かどうか ====================
 
-type MemberLike = { isActive: boolean; isGuest: boolean; isTreasurer: boolean };
+type MemberLike = {
+  id: string;
+  role: string;
+  googleEmail: string | null;
+  isActive: boolean;
+  isGuest: boolean;
+  isTreasurer: boolean;
+};
 
-export function isTreasurer(member: MemberLike | null): boolean {
-  return !!member && features.fees && member.isActive && !member.isGuest && member.isTreasurer;
+/** 会計担当か。マスター管理者は、設定しなくても常に会計担当としてすべて使える */
+export async function isTreasurer(member: MemberLike | null): Promise<boolean> {
+  if (!member || !features.fees || !member.isActive || member.isGuest) return false;
+  return member.isTreasurer || (await isMasterAdmin(member));
 }
 
 /** 会計担当のログイン中メンバー（そうでなければ null） */
 export async function getTreasurer() {
   const member = await getCurrentMember();
-  return member && isTreasurer(member) ? member : null;
+  return member && (await isTreasurer(member)) ? member : null;
 }
 
 // ==================== 請求の対象と金額の計算 ====================

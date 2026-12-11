@@ -66,7 +66,7 @@ export default async function DashboardPage({
   const myUnpaidFees = features.fees
     ? (await myFeeItems(member.id)).filter((r) => r.item.status === "UNPAID")
     : [];
-  const treasurer = isTreasurer(member);
+  const treasurer = await isTreasurer(member);
   const treasurerUnpaid = treasurer ? await unpaidCount() : 0;
 
   // 回答が必要な予定（締切が近い順 → 日付順）
