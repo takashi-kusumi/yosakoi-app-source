@@ -129,6 +129,42 @@ export default async function DashboardPage({
         )}
       </section>
 
+      {/* お祭りの当日: いまと次の演舞（メンバー全員に表示） */}
+      {todaySchedules.length > 0 && <AutoRefresh />}
+      {todaySchedules.map(({ event, dayKey, isTomorrow, rows, flows }) =>
+        isTomorrow ? (
+          <section key={`${event.id}-${dayKey}`} className="space-y-2.5">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+              <span className="h-2 w-2 rounded-full bg-orange-500" />
+              明日はお祭り　{event.title}
+            </h2>
+            <GatherCard rows={rows} tomorrow />
+            <TomorrowList rows={rows} />
+            <Link
+              href={`/events/${event.id}/schedule`}
+              className="block rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-700 shadow-sm"
+            >
+              1日の流れをすべて見る
+            </Link>
+          </section>
+        ) : (
+        <section key={`${event.id}-${dayKey}`} className="space-y-2.5">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+            <span className="h-2 w-2 rounded-full bg-orange-500" />
+            お祭り当日　{event.title}
+            <UpdatedAt rows={rows} />
+          </h2>
+          <ScheduleNextUp rows={rows} flows={flows} />
+          <Link
+            href={`/events/${event.id}/schedule`}
+            className="block rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-700 shadow-sm"
+          >
+            1日の流れをすべて見る
+          </Link>
+        </section>
+        )
+      )}
+
       {/* 自己紹介をまだ書いていない人への案内（書くまで出す。一番上） */}
       {!myIntro && (
         <Link
@@ -211,42 +247,6 @@ export default async function DashboardPage({
             </ListLinkCard>
           ))}
         </section>
-      )}
-
-      {/* お祭りの当日: いまと次の演舞（メンバー全員に表示） */}
-      {todaySchedules.length > 0 && <AutoRefresh />}
-      {todaySchedules.map(({ event, dayKey, isTomorrow, rows, flows }) =>
-        isTomorrow ? (
-          <section key={`${event.id}-${dayKey}`} className="space-y-2.5">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
-              <span className="h-2 w-2 rounded-full bg-orange-500" />
-              明日はお祭り　{event.title}
-            </h2>
-            <GatherCard rows={rows} tomorrow />
-            <TomorrowList rows={rows} />
-            <Link
-              href={`/events/${event.id}/schedule`}
-              className="block rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-700 shadow-sm"
-            >
-              1日の流れをすべて見る
-            </Link>
-          </section>
-        ) : (
-        <section key={`${event.id}-${dayKey}`} className="space-y-2.5">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
-            <span className="h-2 w-2 rounded-full bg-orange-500" />
-            お祭り当日　{event.title}
-            <UpdatedAt rows={rows} />
-          </h2>
-          <ScheduleNextUp rows={rows} flows={flows} />
-          <Link
-            href={`/events/${event.id}/schedule`}
-            className="block rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-700 shadow-sm"
-          >
-            1日の流れをすべて見る
-          </Link>
-        </section>
-        )
       )}
 
       {/* 次に参加する予定（一番上） */}
