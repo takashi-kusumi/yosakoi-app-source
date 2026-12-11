@@ -52,14 +52,11 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
       >
         {next ? (
           <>
-            <p className="text-[11px] font-bold text-orange-800">
-              次は　{next.item}
+            <p className="text-[11px] font-bold text-orange-800">次は</p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xl font-bold leading-tight text-neutral-900">
+              {next.item}
+              {nextKind && <KindPill kind={nextKind} size="lg" />}
             </p>
-            {nextKind && (
-              <p className="mt-1">
-                <KindPill kind={nextKind} large />
-              </p>
-            )}
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-extrabold tabular-nums text-neutral-900">{next.startText || "時間未定"}</span>
               {next.changedFrom && (
@@ -120,10 +117,9 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
                       {r.item}
                       {r.isPerformance && performanceKind(r.note) && (
                         <span className="ml-1.5 align-middle">
-                          <KindPill kind={performanceKind(r.note)!} />
+                          <KindPill kind={performanceKind(r.note)!} size="sm" />
                         </span>
                       )}
-                      {r.place && <span className="ml-1 text-[11px] font-normal text-neutral-500">{r.place}</span>}
                     </span>
                     {rc && <span className="shrink-0 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">変更あり</span>}
                     {map && (
@@ -132,6 +128,7 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
                       </a>
                     )}
                   </div>
+                  {r.place && <p className="mt-0.5 pl-[3.5rem] text-xs text-neutral-500">{r.place}</p>}
                   {flow && (
                     <details className="mt-1">
                       <summary className="cursor-pointer pl-[4.25rem] text-[11px] font-bold text-orange-700">前後のチームを見る</summary>

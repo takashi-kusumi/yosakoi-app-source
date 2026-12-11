@@ -73,7 +73,7 @@ function Rows({
                 <span className={`text-[15px] font-semibold leading-snug ${r.isPerformance ? "text-orange-800" : "text-neutral-900"}`}>
                   {r.item}
                 </span>
-                {kind && <KindPill kind={kind} large />}
+                {kind && <KindPill kind={kind} size="md" />}
                 {isNow && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">いま</span>}
                 {changed && <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">変更あり</span>}
               </div>
