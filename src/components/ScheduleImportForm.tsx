@@ -38,7 +38,7 @@ export function ScheduleImportForm({
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={5}
-        placeholder={"しおりの表（開始・終了・イベント項目・場所・備考）をコピーして、ここに貼り付けます"}
+        placeholder={"ここに、しおりの表をコピーして貼り付けます（例）\n8:30 9:30 朝練 〇〇駐車場\n10:06 10:12 演舞 〇〇公園 パレード"}
         className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-orange-400"
       />
 

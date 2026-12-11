@@ -56,19 +56,54 @@ function isHeaderLine(cells: string[]): boolean {
 
 export const MAX_SCHEDULE_ROWS = 80;
 
+const TIME_TOKEN = /^\d{1,2}:\d{2}(?:or\d{1,2}:\d{2})?$/;
+const PLACE_LIKE = /^[（(]|(?:場|公園|駐車場|会場|ホテル|駅|通り|広場|ホール|館|センター|神社|ステージ前)$/;
+
+/**
+ * 空白で区切られた1行（表をそのまま文字として貼り付けたとき）を、5つの列に分ける。
+ * 先頭の時刻が1つだけのときは開始とみなす。ただし備考に同じ時刻（「8:30まで」など）があれば、終了とみなす。
+ * 項目のあとが1つだけのときは、場所らしければ場所、そうでなければ備考にする。2つ以上のときは、最後を備考、手前を場所にする。
+ */
+function splitSpaceLine(line: string): string[] {
+  const tokens = clean(line).split(" ").filter(Boolean);
+  const times: string[] = [];
+  while (times.length < 2 && tokens.length > 0 && TIME_TOKEN.test(tokens[0])) times.push(tokens.shift()!);
+  let start = "";
+  let end = "";
+  if (times.length === 2) [start, end] = times;
+  else if (times.length === 1) {
+    const t = times[0];
+    if (tokens.slice(1).some((x) => x.startsWith(t))) end = t;
+    else start = t;
+  }
+  const item = tokens.shift() ?? "";
+  let place = "";
+  let note = "";
+  if (tokens.length === 1) {
+    if (PLACE_LIKE.test(tokens[0]) || isPerformanceItem(item) || isGatheringItem(item)) place = tokens[0];
+    else note = tokens[0];
+  } else if (tokens.length >= 2) {
+    note = tokens[tokens.length - 1];
+    place = tokens.slice(0, -1).join(" ");
+  }
+  return [start, end, item, place, note];
+}
+
 /**
  * 貼り付けた文字を、行ごとに分ける。
- * 列の順番は「開始、終了、イベント項目、場所、備考」。タブ区切り（表のコピー）を基本にして、タブが無ければカンマ区切りとして読む。
+ * 列の順番は「開始、終了、イベント項目、場所、備考」。タブ区切り（表のコピー）を基本にして、タブが無ければカンマ区切り、カンマも無ければ空白区切り（表をそのまま文字として貼り付けたとき）として読む。
  */
 export function parseSchedule(text: string): ParsedSchedule {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const useTab = lines.some((l) => l.includes("\t"));
+  const useComma = !useTab && lines.some((l) => /[,，]/.test(l));
   const rows: ParsedScheduleRow[] = [];
   const problems: string[] = [];
 
   lines.forEach((line, i) => {
     if (!line.trim()) return;
-    const cells = (useTab ? line.split("\t") : line.split(/[,，]/)).map(clean);
+    if (!useTab && !useComma && isHeaderLine(clean(line).split(" "))) return;
+    const cells = (useTab ? line.split("\t") : useComma ? line.split(/[,，]/) : splitSpaceLine(line)).map(clean);
     if (isHeaderLine(cells)) return;
     const [startText = "", endText = "", item = "", place = "", ...rest] = cells;
     const note = rest.filter(Boolean).join(" ");

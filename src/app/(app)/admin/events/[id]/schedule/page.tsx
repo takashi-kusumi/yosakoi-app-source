@@ -95,10 +95,14 @@ export default async function AdminSchedulePage({
           </nav>
 
           <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-bold text-neutral-800">{formatDayKey(day)} の表を貼り付ける</h2>
-            <p className="text-[11px] leading-relaxed text-neutral-500">
-              列の順番は「開始、終了、イベント項目、場所、備考」です。見出しの行があっても大丈夫です。
-              「17:48or17:54」のように決まっていない時刻も、そのまま入ります。
+            <h2 className="text-sm font-bold text-neutral-800">{formatDayKey(day)} のしおりを取り込む</h2>
+            <ol className="list-decimal space-y-0.5 pl-4 text-[11px] leading-relaxed text-neutral-500">
+              <li>しおりのスライドで、{formatDayKey(day)}の表（開始・終了・イベント項目・場所・備考）を全部選んで、コピーします。</li>
+              <li>下の枠に貼り付けます。読み取った結果が、すぐ下に出ます。</li>
+              <li>合っていたら「この内容で取り込む」を押します。</li>
+            </ol>
+            <p className="text-[11px] leading-relaxed text-neutral-400">
+              見出しの行があっても大丈夫です。「17:48or17:54」のように決まっていない時刻も、そのまま入ります。取り込んだあとで、1行ずつ直せます。
             </p>
             <ScheduleImportForm eventId={id} day={day} hasRows={rows.length > 0} />
           </section>
