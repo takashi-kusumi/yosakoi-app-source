@@ -77,5 +77,6 @@ export const yosakoi: OrgConfig = {
     roles: true,
     partialDays: true,
     daySchedule: true,
+    furiVideo: true,
   },
 };

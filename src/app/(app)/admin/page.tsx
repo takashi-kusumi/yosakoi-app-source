@@ -9,6 +9,7 @@ import { ShareTextCard } from "@/components/ShareTextCard";
 import { scheduleShareTemplate } from "@/lib/shareText";
 import { getAppUrl } from "@/lib/serverAppUrl";
 import { eventLastDayKey } from "@/lib/multiday";
+import { features } from "@/orgs";
 
 const tile = "flex flex-col gap-1 rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm active:scale-[0.99]";
 
@@ -80,6 +81,12 @@ export default async function AdminPage({
           <span className="text-lg">📋</span>
           <span className="text-sm font-bold text-neutral-800">アンケート</span>
         </Link>
+        {features.furiVideo && (
+          <Link href="/admin/furi" className={`${tile} col-span-2`}>
+            <span className="text-sm font-bold text-neutral-800">🎬 フリ動画</span>
+            <span className="text-[11px] text-neutral-400">動画の追加・削除</span>
+          </Link>
+        )}
         <Link href="/admin/members" className={`${tile} col-span-2`}>
           <span className="text-sm font-bold text-neutral-800">👥 メンバー管理</span>
           <span className="text-[11px] text-neutral-400">管理者の設定・利用停止</span>

@@ -43,6 +43,8 @@ export type OrgFeatures = {
   partialDays: boolean;
   /** お祭り当日のしおり（当日スケジュール）。ホームの当日表示と、管理者の取り込み画面 */
   daySchedule: boolean;
+  /** フリ動画（管理者がアップロードし、ログインしたメンバーが見る。保存先のR2の設定が要る） */
+  furiVideo: boolean;
 };
 
 export type OrgConfig = {

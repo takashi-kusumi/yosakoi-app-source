@@ -238,6 +238,25 @@ export const eventPhotos = pgTable(
   (table) => [index("event_photos_event_idx").on(table.eventId)]
 );
 
+// ==================== フリ動画（管理者がアップロードし、メンバーが見る） ====================
+
+export const furiVideos = pgTable(
+  "furi_videos",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    memo: text("memo"),
+    uploadedBy: text("uploaded_by").references(() => members.id, { onDelete: "set null" }),
+    // オブジェクトストレージ（Cloudflare R2など）上のキー。動画の本体はDBに保存しない
+    objectKey: text("object_key").notNull().unique(),
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    fileSize: integer("file_size").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("furi_videos_created_idx").on(table.createdAt)]
+);
+
 // ==================== お知らせ（管理者から全員へ） ====================
 
 export const notices = pgTable(

@@ -21,6 +21,8 @@ import { getHomeSchedules, latestUpdate } from "@/lib/eventSchedule";
 import { GatherCard, TomorrowList } from "@/components/ScheduleGather";
 import { ScheduleNextUp } from "@/components/ScheduleNextUp";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { isRecentFuri } from "@/lib/furiVideo";
+import { getLatestFuriVideo } from "@/lib/furiVideoQueries";
 
 function daysUntilLabel(date: Date): string {
   const diff = Math.round(
@@ -77,6 +79,7 @@ export default async function DashboardPage({
   const todaySchedules = features.daySchedule
     ? await getHomeSchedules(todayKey)
     : [];
+  const latestFuri = features.furiVideo ? await getLatestFuriVideo().catch(() => null) : null;
   const nextAttending = allRows
     .filter(
       (r) =>
@@ -160,6 +163,27 @@ export default async function DashboardPage({
           </Link>
         </section>
         )
+      )}
+
+      {latestFuri && (
+        <Link
+          href="/furi"
+          className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm active:scale-[0.99]"
+        >
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-xl">
+            ▶
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold text-neutral-500">
+              フリ動画
+              {isRecentFuri(latestFuri.createdAt) && (
+                <span className="ml-1.5 rounded-md bg-orange-500 px-1.5 py-0.5 text-[10px] font-bold text-white">新着</span>
+              )}
+            </p>
+            <p className="truncate text-[15px] font-bold text-neutral-900">{latestFuri.title}</p>
+          </div>
+          <span className="shrink-0 text-xs font-bold text-orange-700">見る ›</span>
+        </Link>
       )}
 
       {/* 次に参加する予定（一番上） */}

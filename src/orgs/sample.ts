@@ -67,5 +67,6 @@ export const sample: OrgConfig = {
     roles: false,
     partialDays: false,
     daySchedule: true,
+    furiVideo: true,
   },
 };

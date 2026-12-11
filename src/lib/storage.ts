@@ -67,6 +67,12 @@ export async function createUploadUrl(
   return getSignedUrl(client(), command, { expiresIn: expiresInSeconds });
 }
 
+/** ブラウザで見る（再生する）ための署名付きURLを発行する。期限が切れると見られなくなる */
+export async function createDownloadUrl(objectKey: string, expiresInSeconds = 3 * 60 * 60): Promise<string> {
+  const command = new GetObjectCommand({ Bucket: bucket(), Key: objectKey });
+  return getSignedUrl(client(), command, { expiresIn: expiresInSeconds });
+}
+
 /** アップロードが実際に成功したかどうかを確認する */
 export async function headObject(
   objectKey: string
