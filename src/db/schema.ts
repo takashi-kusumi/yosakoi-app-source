@@ -315,6 +315,10 @@ export const feeItems = pgTable(
     paidAt: timestamp("paid_at", { withTimezone: true }),
     // BANK（銀行）/ PAYPAY / CASH（現金）
     paidMethod: text("paid_method"),
+    // メンバーが「払いました」を押した日時（会計担当が確認するか、差し戻すまで入っている）
+    reportedAt: timestamp("reported_at", { withTimezone: true }),
+    // 会計担当が「確認できませんでした」と差し戻した日時（メンバーがまた押すと消える）
+    returnedAt: timestamp("returned_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

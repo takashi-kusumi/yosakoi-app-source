@@ -30,14 +30,22 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
     const valid = FEE_METHODS.some((m) => m.value === method) ? method : null;
     await db
       .update(feeItems)
-      .set({ status: "PAID", paidAt: now, paidMethod: valid, updatedAt: now })
+      .set({ status: "PAID", paidAt: now, paidMethod: valid, reportedAt: null, returnedAt: null, updatedAt: now })
       .where(eq(feeItems.id, itemId));
     return redirectWithMessage(request, back, { ok: `${name}さんを支払い済みにしました` });
+  }
+  if (action === "return") {
+    // 振り込みが見つからないとき：「払いました」を取り消して、メンバーのホームにまた出す
+    await db
+      .update(feeItems)
+      .set({ reportedAt: null, returnedAt: now, updatedAt: now })
+      .where(and(eq(feeItems.id, itemId), eq(feeItems.status, "UNPAID")));
+    return redirectWithMessage(request, back, { ok: `${name}さんに差し戻しました（ホームにまた表示されます）` });
   }
   if (action === "unpay" || action === "restore") {
     await db
       .update(feeItems)
-      .set({ status: "UNPAID", paidAt: null, paidMethod: null, updatedAt: now })
+      .set({ status: "UNPAID", paidAt: null, paidMethod: null, reportedAt: null, returnedAt: null, updatedAt: now })
       .where(eq(feeItems.id, itemId));
     return redirectWithMessage(request, back, {
       ok: action === "unpay" ? `${name}さんを未払いに戻しました` : `${name}さんを対象に戻しました`,
@@ -46,14 +54,14 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
   if (action === "waive") {
     await db
       .update(feeItems)
-      .set({ status: "WAIVED", paidAt: null, paidMethod: null, updatedAt: now })
+      .set({ status: "WAIVED", paidAt: null, paidMethod: null, reportedAt: null, returnedAt: null, updatedAt: now })
       .where(eq(feeItems.id, itemId));
     return redirectWithMessage(request, back, { ok: `${name}さんを免除にしました` });
   }
   if (action === "exclude") {
     await db
       .update(feeItems)
-      .set({ status: "EXCLUDED", paidAt: null, paidMethod: null, updatedAt: now })
+      .set({ status: "EXCLUDED", paidAt: null, paidMethod: null, reportedAt: null, returnedAt: null, updatedAt: now })
       .where(eq(feeItems.id, itemId));
     return redirectWithMessage(request, `/fees/${id}`, { ok: `${name}さんを対象外にしました（一覧の下の「対象外の人」から戻せます）` });
   }

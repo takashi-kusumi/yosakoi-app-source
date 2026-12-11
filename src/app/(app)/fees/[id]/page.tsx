@@ -45,10 +45,13 @@ export default async function FeeDetailPage({
   const paid = counted.filter((r) => r.item.status === "PAID");
   const unpaid = counted.filter((r) => r.item.status === "UNPAID");
   const paidSum = paid.reduce((a, r) => a + r.item.amount, 0);
+  const waiting = unpaid.filter((r) => r.item.reportedAt);
   const unpaidSum = unpaid.reduce((a, r) => a + r.item.amount, 0);
 
-  const mode = view === "all" ? "all" : view === "excluded" ? "excluded" : "unpaid";
-  const shown = mode === "excluded" ? excluded : mode === "all" ? live : live.filter((r) => r.item.status === "UNPAID");
+  const mode = view === "all" ? "all" : view === "excluded" ? "excluded" : view === "waiting" ? "waiting" : "unpaid";
+  // 未払いの一覧では、「払いました」の連絡があった人を先に出す
+  const unpaidFirst = [...unpaid].sort((a, b) => Number(!!b.item.reportedAt) - Number(!!a.item.reportedAt));
+  const shown = mode === "excluded" ? excluded : mode === "all" ? live : mode === "waiting" ? waiting : unpaidFirst;
 
   const pending = await pendingCandidates(charge);
   // 宿泊のアンケートにまだ答えていない人（未払いの人だけ）
@@ -77,7 +80,7 @@ export default async function FeeDetailPage({
     due ? `期限：${due}` : "",
     "",
     "金額は人によって違うので、アプリのホームで確認してください。",
-    unpaid.length > 0 ? `\nまだの方：${namesLine(unpaid.map((r) => r.name))}` : "",
+    unpaid.length > waiting.length ? `\nまだの方：${namesLine(unpaid.filter((r) => !r.item.reportedAt).map((r) => r.name))}` : "",
     charge.paymentInfo ? `\n【お支払い】\n${charge.paymentInfo}` : "",
     "",
     appUrl + "/dashboard",
@@ -157,7 +160,7 @@ export default async function FeeDetailPage({
         </section>
       )}
 
-      {unpaid.length > 0 && (
+      {unpaid.length > waiting.length && (
         <ShareTextCard
           title="LINEに貼る文章"
           description="名前を入れた文章を作ります。"
@@ -184,6 +187,7 @@ export default async function FeeDetailPage({
 
       <div className="flex flex-wrap gap-2">
         {tab("unpaid", "未払い", unpaid.length)}
+        {waiting.length > 0 && tab("waiting", "確認待ち", waiting.length)}
         {tab("all", "すべて", live.length)}
         {excluded.length > 0 && tab("excluded", "対象外", excluded.length)}
       </div>
@@ -226,6 +230,21 @@ export default async function FeeDetailPage({
               {warn?.warn && <p className="mt-1 text-[11px] font-semibold text-amber-700">確認してください：{warn.warn}</p>}
               {item.note && <p className="mt-1 rounded-md bg-neutral-100 px-2 py-1 text-[11px] text-neutral-600">メモ：{item.note}</p>}
 
+              {item.status === "UNPAID" && item.reportedAt && (
+                <div className="mt-2.5 rounded-xl border border-amber-300 bg-amber-50 p-2.5">
+                  <p className="text-xs font-bold text-amber-900">「払いました」の連絡がありました（{dateShort(item.reportedAt)}）</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-amber-800">振り込みを確認できたら、下の支払い方法を押します。見つからなければ差し戻します。</p>
+                  <form action={`/api/fees/${id}/items/${item.id}`} method="POST" className="mt-2">
+                    <input type="hidden" name="action" value="return" />
+                    <button type="submit" className={btn}>
+                      見つからない（差し戻す）
+                    </button>
+                  </form>
+                </div>
+              )}
+              {item.status === "UNPAID" && item.returnedAt && !item.reportedAt && (
+                <p className="mt-1 text-[11px] font-semibold text-neutral-500">差し戻し済み（{dateShort(item.returnedAt)}）。本人の連絡を待っています</p>
+              )}
               {item.status === "UNPAID" && (
                 <div className="mt-2.5">
                   <p className="mb-1 text-[11px] font-semibold text-neutral-500">支払い済みにする（支払い方法を選ぶ）</p>

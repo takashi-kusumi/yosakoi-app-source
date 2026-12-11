@@ -21,7 +21,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       </PageTitle>
       {rows.length === 0 && <EmptyState>まだ請求はありません。「＋ 請求」から作れます。</EmptyState>}
       <div className="space-y-2.5">
-        {rows.map(({ charge, total, paid, unpaid, unpaidAmount }) => {
+        {rows.map(({ charge, total, paid, unpaid, waiting, unpaidAmount }) => {
           const pct = total > 0 ? Math.round((paid / total) * 100) : 0;
           return (
             <ListLinkCard key={charge.id} href={`/fees/${charge.id}`}>
@@ -33,6 +33,11 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100">
                 <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
               </div>
+              {waiting > 0 && (
+                <p className="mt-1.5 rounded-md bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-800">
+                  「払いました」の連絡が{waiting}件あります。確認してください
+                </p>
+              )}
               <div className="mt-1 flex items-center justify-between text-[11px] text-neutral-500">
                 <span>
                   支払い済み {paid} / {total}件

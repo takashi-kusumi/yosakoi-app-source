@@ -249,6 +249,8 @@ export type ChargeSummary = {
   total: number;
   paid: number;
   unpaid: number;
+  /** 未払いのうち、メンバーが「払いました」を押して確認待ちの件数 */
+  waiting: number;
   paidAmount: number;
   unpaidAmount: number;
 };
@@ -257,7 +259,7 @@ export async function listChargeSummaries(): Promise<ChargeSummary[]> {
   const charges = await db.select().from(feeCharges).orderBy(asc(feeCharges.createdAt));
   const items = charges.length
     ? await db
-        .select({ chargeId: feeItems.chargeId, status: feeItems.status, amount: feeItems.amount })
+        .select({ chargeId: feeItems.chargeId, status: feeItems.status, amount: feeItems.amount, reportedAt: feeItems.reportedAt })
         .from(feeItems)
         .where(
           inArray(
@@ -276,6 +278,7 @@ export async function listChargeSummaries(): Promise<ChargeSummary[]> {
         total: mine.length,
         paid: paidItems.length,
         unpaid: unpaidItems.length,
+        waiting: unpaidItems.filter((i) => i.reportedAt).length,
         paidAmount: paidItems.reduce((a, i) => a + i.amount, 0),
         unpaidAmount: unpaidItems.reduce((a, i) => a + i.amount, 0),
       };
@@ -283,10 +286,10 @@ export async function listChargeSummaries(): Promise<ChargeSummary[]> {
     .reverse();
 }
 
-/** 会計担当のホームのカード用：未払いの件数 */
-export async function unpaidCount(): Promise<number> {
-  const rows = await db.select({ id: feeItems.id }).from(feeItems).where(eq(feeItems.status, "UNPAID"));
-  return rows.length;
+/** 会計担当のホームのカード用：未払いの件数と、そのうち確認待ち（払いました、と連絡があった）の件数 */
+export async function treasurerCounts(): Promise<{ unpaid: number; waiting: number }> {
+  const rows = await db.select({ reportedAt: feeItems.reportedAt }).from(feeItems).where(eq(feeItems.status, "UNPAID"));
+  return { unpaid: rows.length, waiting: rows.filter((r) => r.reportedAt).length };
 }
 
 /** メンバー本人の請求（お子さんの分は親の分にまとまっている） */

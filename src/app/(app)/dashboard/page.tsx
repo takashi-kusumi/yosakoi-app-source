@@ -23,7 +23,7 @@ import { ScheduleNextUp } from "@/components/ScheduleNextUp";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { isRecentFuri } from "@/lib/furiVideo";
 import { getLatestFuriVideo } from "@/lib/furiVideoQueries";
-import { isTreasurer, myFeeItems, unpaidCount } from "@/lib/fees";
+import { isTreasurer, myFeeItems, treasurerCounts } from "@/lib/fees";
 import { yen } from "@/lib/feeRules";
 
 function daysUntilLabel(date: Date): string {
@@ -64,10 +64,10 @@ export default async function DashboardPage({
   const myIntro = await getIntro(member.id);
   // 会費: 自分の未払い（お子さんの分は親にまとまっている）と、会計担当向けの未払い件数
   const myUnpaidFees = features.fees
-    ? (await myFeeItems(member.id)).filter((r) => r.item.status === "UNPAID")
+    ? (await myFeeItems(member.id)).filter((r) => r.item.status === "UNPAID" && !r.item.reportedAt) // 「払いました」を押した分は、確認が済むまでホームに出さない
     : [];
   const treasurer = await isTreasurer(member);
-  const treasurerUnpaid = treasurer ? await unpaidCount() : 0;
+  const treasurerCount = treasurer ? await treasurerCounts() : { unpaid: 0, waiting: 0 };
 
   // 回答が必要な予定（締切が近い順 → 日付順）
   const unanswered = upcoming
@@ -440,7 +440,11 @@ export default async function DashboardPage({
             <p className="text-[15px] font-bold text-neutral-900">会費の管理</p>
           </div>
           <span className="shrink-0 text-xs font-bold text-neutral-600">
-            {treasurerUnpaid > 0 ? `未払い ${treasurerUnpaid}件 ›` : "見る ›"}
+            {treasurerCount.waiting > 0
+            ? `確認待ち ${treasurerCount.waiting}件 ›`
+            : treasurerCount.unpaid > 0
+              ? `未払い ${treasurerCount.unpaid}件 ›`
+              : "見る ›"}
           </span>
         </Link>
       )}
