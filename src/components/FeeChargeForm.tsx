@@ -20,7 +20,8 @@ export type FeeFormInitial = {
   lodgingOptionId: string;
 };
 
-const input = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-400";
+const inputBase = "rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-400";
+const input = `w-full ${inputBase}`;
 const label = "mb-1 block text-xs font-bold text-neutral-600";
 
 const KIND_EVENT_TYPE: Record<string, string> = { FESTIVAL: "FESTIVAL", PARTY: "PARTY" };
@@ -216,11 +217,11 @@ export function FeeChargeForm({
             <div>
               <label className={label}>2日間以上のお祭りで、片日だけ参加の人</label>
               <div className="flex gap-2">
-                <select className={`${input} w-28 shrink-0`} value={partialSign} onChange={(e) => setPartialSign(e.target.value as "minus" | "plus")}>
+                <select className={`${inputBase} w-28 shrink-0`} value={partialSign} onChange={(e) => setPartialSign(e.target.value as "minus" | "plus")}>
                   <option value="minus">引く</option>
                   <option value="plus">加える</option>
                 </select>
-                <input inputMode="numeric" className={`${input} min-w-0 flex-1`} placeholder="0" value={partialAbs} onChange={(e) => setPartialAbs(e.target.value.replace(/[^\d]/g, ""))} />
+                <input inputMode="numeric" className={`${inputBase} min-w-0 flex-1`} placeholder="0" value={partialAbs} onChange={(e) => setPartialAbs(e.target.value.replace(/[^\d]/g, ""))} />
               </div>
             </div>
           )}
