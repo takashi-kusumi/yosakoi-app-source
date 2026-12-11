@@ -185,7 +185,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         endText: clean(ends[i]) || null,
         item,
         place,
-        note: clean(notes[i]) || null,
+        note: (clean(notes[i]) !== "地図" && clean(notes[i])) || null,
         changedFrom,
         placeChangedFrom,
         mapUrl,

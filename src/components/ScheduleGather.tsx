@@ -74,7 +74,7 @@ export function GatherCard({ rows, tomorrow }: { rows: ScheduleRow[]; tomorrow: 
       <MapButton row={next} />
       {(next.note || changed) && (
         <p className="mt-1.5 text-xs text-neutral-600">
-          {next.note && <span>{next.note}　</span>}
+          {next.note && next.note.trim() !== "地図" && <span>{next.note}　</span>}
           {changed && <span className="text-neutral-400">{jstClock(next.updatedAt)} に変更</span>}
         </p>
       )}

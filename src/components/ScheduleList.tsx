@@ -1,4 +1,4 @@
-import { scheduleTimeLabel, splitRowsByNow, type ScheduleRow } from "@/lib/eventSchedule";
+import { splitRowsByNow, type ScheduleRow } from "@/lib/eventSchedule";
 import { flowForRow, type OwnFlow } from "@/lib/venueFlow";
 import { VenueFlowView } from "@/components/VenueFlowView";
 import { isGatheringItem } from "@/lib/scheduleParse";
@@ -45,11 +45,14 @@ function Rows({
         const flow = r.isPerformance ? flowForRow(flows, r) : null;
         // 地図のリンクを入れた行と、場所のある集合の行に「地図」を出す
         const mapLink = r.mapUrl || (isGatheringItem(r.item) && r.place) ? mapHref(r) : null;
+        const note = r.note && r.note.trim() !== "地図" ? r.note : null; // 「地図」だけの備考は、地図のリンクと重なるので出さない
+        // 「17:48or17:54」のような決まっていない時刻は、2段に分けて見やすくする
+        const [timeMain, timeAlt] = (r.startText || r.endText || "—").split("or");
         return (
           <li
             key={r.id}
             id={r.id === focusId ? "focus-row" : undefined}
-            className={`px-3.5 py-2.5 ${
+            className={`flex gap-3 px-3.5 py-3 ${
               isNow
                 ? "bg-emerald-50"
                 : changed
@@ -59,61 +62,57 @@ function Rows({
                     : ""
             } ${muted ? "opacity-60" : ""}`}
           >
-            <div className="flex items-baseline gap-2">
-              <span className="w-[5.5rem] shrink-0 text-xs font-semibold tabular-nums text-neutral-500">
-                {scheduleTimeLabel(r) || "—"}
-              </span>
-              <span aria-hidden className="w-5 shrink-0 text-center text-sm">
-                {rowIcon(r.item)}
-              </span>
-              <span className={`min-w-0 flex-1 text-sm ${r.isPerformance ? "font-bold text-orange-800" : "text-neutral-800"}`}>
-                {r.item}
-              </span>
-              {isNow && (
-                <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">いま</span>
+            <div className="w-[4.25rem] shrink-0 text-right">
+              <p className="text-base font-bold leading-tight tabular-nums text-neutral-900">{timeMain}</p>
+              {timeAlt && <p className="text-[11px] leading-tight tabular-nums text-neutral-500">または{timeAlt}</p>}
+              {r.startText && r.endText && <p className="text-[11px] leading-tight tabular-nums text-neutral-400">〜{r.endText}</p>}
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span aria-hidden className="text-base">
+                  {rowIcon(r.item)}
+                </span>
+                <span className={`text-[15px] font-semibold leading-snug ${r.isPerformance ? "text-orange-800" : "text-neutral-900"}`}>
+                  {r.item}
+                </span>
+                {isNow && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">いま</span>}
+                {changed && <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">変更あり</span>}
+              </div>
+              {(r.place || mapLink) && (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {r.place && <span className="text-sm text-neutral-700">{r.place}</span>}
+                  {mapLink && (
+                    <a
+                      href={mapLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-full border border-orange-300 bg-white px-2.5 py-0.5 text-xs font-bold text-orange-700"
+                    >
+                      🗺 地図
+                    </a>
+                  )}
+                </div>
               )}
-              {changed && (
-                <span className="shrink-0 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">変更あり</span>
+              {r.placeChangedFrom && <p className="text-xs font-bold text-red-600">場所の変更（元は {r.placeChangedFrom}）</p>}
+              {r.changedFrom && (
+                <p className="text-xs font-bold text-red-600">
+                  時間の変更（{r.changedFrom} → {r.startText || "未定"}）
+                </p>
+              )}
+              {note && (
+                <p className="text-xs leading-relaxed text-neutral-500">
+                  <NoteText text={note} />
+                </p>
+              )}
+              {flow && (
+                <details>
+                  <summary className="cursor-pointer text-xs font-bold text-orange-700">前後のチームを見る</summary>
+                  <div className="mt-1.5">
+                    <VenueFlowView flow={flow} />
+                  </div>
+                </details>
               )}
             </div>
-            {(r.place || r.note || r.changedFrom || r.placeChangedFrom || mapLink) && (
-              <div className="mt-0.5 pl-[8.25rem] text-[11px] leading-relaxed text-neutral-500">
-                {(r.place || mapLink) && (
-                  <p className={r.isPerformance ? "font-semibold text-neutral-700" : ""}>
-                    {r.place}
-                    {mapLink && (
-                      <a
-                        href={mapLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`${r.place ? "ml-2 " : ""}font-bold text-orange-700 underline underline-offset-2`}
-                      >
-                        🗺 地図
-                      </a>
-                    )}
-                  </p>
-                )}
-                {r.placeChangedFrom && <p className="font-bold text-red-600">場所の変更（元は {r.placeChangedFrom}）</p>}
-                {r.note && (
-                  <p>
-                    <NoteText text={r.note} />
-                  </p>
-                )}
-                {r.changedFrom && (
-                  <p className="font-bold text-red-600">
-                    時間の変更（{r.changedFrom} → {r.startText || "未定"}）
-                  </p>
-                )}
-              </div>
-            )}
-            {flow && (
-              <details className="mt-1.5">
-                <summary className="cursor-pointer pl-[8.25rem] text-[11px] font-bold text-orange-700">前後のチームを見る</summary>
-                <div className="mt-1.5">
-                  <VenueFlowView flow={flow} />
-                </div>
-              </details>
-            )}
           </li>
         );
       })}

@@ -79,7 +79,7 @@ export function ScheduleNextUp({ rows, flows = [] }: { rows: ScheduleRow[]; flow
                 🗺 Googleマップで開く
               </a>
             )}
-            {next.note && <p className="mt-1.5 text-xs text-neutral-600">{next.note}</p>}
+            {next.note && next.note.trim() !== "地図" && <p className="mt-1.5 text-xs text-neutral-600">{next.note}</p>}
             {nextFlow && (
               <details className="mt-2">
                 <summary className="cursor-pointer text-xs font-bold text-orange-700">前後のチームを見る</summary>
