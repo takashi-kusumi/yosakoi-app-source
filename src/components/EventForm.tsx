@@ -24,7 +24,6 @@ export function EventForm({
     responseDeadlineLocal?: string;
     location?: string;
     description?: string;
-    feeAmount?: number | null;
   };
   hiddenFields?: { name: string; value: string }[];
 }) {
@@ -129,20 +128,6 @@ export function EventForm({
         <p className="mt-1 text-[11px] text-neutral-400">
           設定すると、この日時を過ぎたら自動で回答を受け付けなくなります。ホームには「締切まであと○日」と表示されます。「リセット」を押して保存すると、締切なしに戻ります。
         </p>
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-semibold text-neutral-600">
-          参加費（任意・円）
-        </label>
-        <input
-          type="number"
-          name="feeAmount"
-          min={0}
-          defaultValue={defaultValues?.feeAmount ?? ""}
-          placeholder="空欄の場合は参加費なし"
-          className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-        />
       </div>
 
       <button

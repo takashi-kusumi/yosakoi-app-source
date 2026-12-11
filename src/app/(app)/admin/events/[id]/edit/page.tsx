@@ -38,7 +38,6 @@ export default async function EditEventPage({
           responseDeadlineLocal: toDatetimeLocalValue(event.responseDeadline),
           location: event.location ?? "",
           description: event.description ?? "",
-          feeAmount: event.feeAmount,
         }}
       />
     </div>

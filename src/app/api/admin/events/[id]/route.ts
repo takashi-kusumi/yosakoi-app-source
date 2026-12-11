@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
 import { db } from "@/db";
-import { events, responses, eventPhotos, members } from "@/db/schema";
+import { events, eventPhotos, members } from "@/db/schema";
 import { deleteObject } from "@/lib/storage";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { syncEventById } from "@/lib/eventSync";
 import { calendarErrorNote, removeEventFromCalendar } from "@/lib/googleCalendar";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
@@ -43,23 +43,11 @@ export async function POST(
     const title = String(formData.get("title") || "").trim();
       const location = String(formData.get("location") || "").trim();
     const description = String(formData.get("description") || "").trim();
-    const feeAmountRaw = String(formData.get("feeAmount") || "").trim();
 
     if (!VALID_TYPES.includes(type as (typeof VALID_TYPES)[number]) || !title) {
       return redirectWithMessage(request, `/admin/events/${eventId}/edit`, {
         error: "種類とタイトルは必須です",
       });
-    }
-
-    let feeAmount: number | null = null;
-    if (feeAmountRaw) {
-      const parsed = Number(feeAmountRaw);
-      if (!Number.isFinite(parsed) || parsed < 0) {
-        return redirectWithMessage(request, `/admin/events/${eventId}/edit`, {
-          error: "参加費が不正です",
-        });
-      }
-      feeAmount = parsed;
     }
 
     const { eventDate, hasStartTime } = parseEventStart(formData);
@@ -80,7 +68,6 @@ export async function POST(
         responseDeadline,
         location: location || null,
         description: description || null,
-        feeAmount,
         updatedAt: new Date(),
       })
       .where(eq(events.id, eventId));
@@ -88,23 +75,6 @@ export async function POST(
     const sync = await syncEventById(eventId, resolveAppUrl(request.nextUrl.origin));
     return redirectWithMessage(request, `/admin/events/${eventId}`, {
       ok: `更新しました${sync.status === "error" ? calendarErrorNote(sync.message) : ""}`,
-    });
-  } else if (action === "toggleFeePaid") {
-    const memberId = String(formData.get("memberId") || "");
-    const [existing] = await db
-      .select()
-      .from(responses)
-      .where(and(eq(responses.eventId, eventId), eq(responses.memberId, memberId)))
-      .limit(1);
-    if (existing) {
-      const nextPaid = !existing.feePaid;
-      await db
-        .update(responses)
-        .set({ feePaid: nextPaid, feePaidAt: nextPaid ? new Date() : null })
-        .where(eq(responses.id, existing.id));
-    }
-    return redirectWithMessage(request, `/admin/events/${eventId}`, {
-      ok: "参加費の状況を更新しました",
     });
   } else if (action === "proxyRespond") {
     // 管理者がメンバーの代わりに回答を入力する（締切後・受付終了後でも入力できる）

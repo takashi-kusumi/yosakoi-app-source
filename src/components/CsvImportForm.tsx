@@ -78,9 +78,8 @@ export function CsvImportForm() {
                         : "日時未定"}
                       {r.event.location && `　📍 ${r.event.location}`}
                     </p>
-                    {(r.event.feeAmount != null || r.event.deadline) && (
+                    {r.event.deadline && (
                       <p className="text-[11px] text-neutral-400">
-                        {r.event.feeAmount != null && `参加費 ${r.event.feeAmount.toLocaleString()}円　`}
                         {r.event.deadline &&
                           `締切 ${formatDayKey(r.event.deadline.slice(0, 10))} ${r.event.deadline.slice(11)}`}
                       </p>

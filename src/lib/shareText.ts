@@ -31,7 +31,6 @@ type EventForShare = {
   hasStartTime?: boolean;
   endDay?: string | null;
   location: string | null;
-  feeAmount: number | null;
   responseDeadline: Date | null;
 };
 
@@ -40,7 +39,6 @@ function eventDetailLines(e: EventForShare): string[] {
     `📅 ${formatEventDate(e.eventDate, e.endDate, e.hasStartTime !== false, e.endDay)}`,
     `🏷 ${e.title}（${EVENT_TYPE_LABELS[e.type] ?? "予定"}）`,
     e.location ? `📍 ${e.location}` : "",
-    e.feeAmount != null ? `💴 参加費 ${e.feeAmount.toLocaleString()}円` : "",
   ].filter(Boolean);
 }
 

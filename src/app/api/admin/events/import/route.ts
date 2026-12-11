@@ -77,7 +77,6 @@ export async function POST(request: NextRequest) {
       responseDeadline: item.responseDeadline,
       location: item.e.location,
       description: item.e.description,
-      feeAmount: item.e.feeAmount,
     });
     created++;
     const sync = await syncEventById(id, appUrl);

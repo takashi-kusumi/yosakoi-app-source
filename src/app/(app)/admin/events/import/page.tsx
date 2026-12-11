@@ -66,7 +66,6 @@ export default async function ImportEventsPage({
             <dt className="inline font-bold">場所・詳細:</dt> <dd className="inline">自由に入力（空でもOK）</dd>
           </div>
           <div>
-            <dt className="inline font-bold">参加費:</dt> <dd className="inline">数字だけ（4000 など）。空なら参加費なし</dd>
           </div>
           <div>
             <dt className="inline font-bold">回答締切:</dt> <dd className="inline">2027/1/8 21:00 のように。時刻を省くと23:59</dd>

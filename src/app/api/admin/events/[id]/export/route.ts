@@ -47,8 +47,6 @@ export async function GET(
   const dayKeys = eventDayKeys(detail.event);
   const multiDay = dayKeys.length > 1;
   const showRoles = hasRoles(detail.event);
-  // 参加費がある予定は、支払い済みかどうかも出す
-  const showFee = detail.event.feeAmount != null;
   const surveysForEvent = await getEventSurveyAnswers(eventId);
   const allIds = [...detail.answered.map((a) => a.member.id), ...detail.unanswered.map((m) => m.id)];
   // 生年月日はお子さんの区分の判定にだけ使う（CSVには出さない）
@@ -104,7 +102,6 @@ export async function GET(
       "メモ",
       "回答日時",
       "代理入力",
-      ...(showFee ? ["参加費の支払い"] : []),
       ...surveyHeaders,
     ].join(","),
   ];
@@ -157,7 +154,6 @@ export async function GET(
         csvEscape(response.note ?? ""),
         csvEscape(formatDateTime(response.respondedAt)),
         response.proxyBy ? "代理入力" : "",
-        ...(showFee ? [response.feePaid ? "支払い済み" : response.status === "ATTENDING" ? "未払い" : ""] : []),
         ...surveyCells(member, going),
       ].join(",")
     );
@@ -176,7 +172,6 @@ export async function GET(
         "",
         "",
         "",
-        ...(showFee ? [""] : []),
         ...surveyCells(member, false),
       ].join(",")
     );

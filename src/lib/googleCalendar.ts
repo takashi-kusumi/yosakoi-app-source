@@ -74,7 +74,6 @@ type SyncableEvent = {
   endDate: Date | null;
   location: string | null;
   description: string | null;
-  feeAmount: number | null;
   googleCalendarEventId: string | null;
 };
 
@@ -96,7 +95,6 @@ function buildBody(event: SyncableEvent, appUrl: string) {
   const end = event.endDate ?? new Date(start.getTime() + 60 * 60 * 1000);
   const lines = [
     event.description ?? "",
-    event.feeAmount != null ? `参加費: ${event.feeAmount.toLocaleString()}円` : "",
     `出欠の回答はこちら: ${appUrl}/events/${event.id}`,
   ].filter(Boolean);
   return {

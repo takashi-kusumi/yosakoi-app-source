@@ -21,19 +21,9 @@ export async function POST(request: NextRequest) {
   const title = String(formData.get("title") || "").trim();
   const location = String(formData.get("location") || "").trim();
   const description = String(formData.get("description") || "").trim();
-  const feeAmountRaw = String(formData.get("feeAmount") || "").trim();
 
   if (!VALID_TYPES.includes(type as (typeof VALID_TYPES)[number]) || !title) {
     return redirectWithMessage(request, "/admin/events/new", { error: "種類とタイトルは必須です" });
-  }
-
-  let feeAmount: number | null = null;
-  if (feeAmountRaw) {
-    const parsed = Number(feeAmountRaw);
-    if (!Number.isFinite(parsed) || parsed < 0) {
-      return redirectWithMessage(request, "/admin/events/new", { error: "参加費が不正です" });
-    }
-    feeAmount = parsed;
   }
 
   const { eventDate, hasStartTime } = parseEventStart(formData);
@@ -54,7 +44,6 @@ export async function POST(request: NextRequest) {
     responseDeadline,
     location: location || null,
     description: description || null,
-    feeAmount,
   });
 
   const sync = await syncEventById(id, resolveAppUrl(request.nextUrl.origin));

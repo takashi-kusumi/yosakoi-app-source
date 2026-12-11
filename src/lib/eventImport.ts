@@ -15,14 +15,13 @@ export const IMPORT_COLUMNS = [
   "終了時刻",
   "場所",
   "詳細",
-  "参加費",
   "回答締切",
 ] as const;
 
 export const IMPORT_TEMPLATE_ROWS = [
-  [EVENT_TYPE_LABELS.PRACTICE, "通常練習", "2027/1/9", "", "10:00", "13:00", "代々木体育館", "持ち物: 鳴子・タオル", "", "2027/1/8 21:00"],
-  [EVENT_TYPE_LABELS.FESTIVAL, "原宿表参道元氣祭", "2027/8/28", "2027/8/29", "", "", "原宿・表参道", "", "6000", "2027/7/31 23:59"],
-  [EVENT_TYPE_LABELS.PARTY, "新年会", "2027/1/23", "", "18:30", "21:00", "新宿", "", "4000", ""],
+  [EVENT_TYPE_LABELS.PRACTICE, "通常練習", "2027/1/9", "", "10:00", "13:00", "代々木体育館", "持ち物: 鳴子・タオル", "2027/1/8 21:00"],
+  [EVENT_TYPE_LABELS.FESTIVAL, "原宿表参道元氣祭", "2027/8/28", "2027/8/29", "", "", "原宿・表参道", "", "2027/7/31 23:59"],
+  [EVENT_TYPE_LABELS.PARTY, "新年会", "2027/1/23", "", "18:30", "21:00", "新宿", "", ""],
 ];
 
 /** 種類の書き方の揺れを吸収する */
@@ -54,7 +53,6 @@ export type ImportEvent = {
   endTime: string | null;
   location: string | null;
   description: string | null;
-  feeAmount: number | null;
   deadline: string | null; // "YYYY-MM-DDTHH:mm"（JST）
 };
 
@@ -153,14 +151,6 @@ export function parseDeadline(value: string): string | null | undefined {
   return `${day}T${time}`;
 }
 
-/** 参加費「4000」「4,000」「4,000円」→ 4000。空なら null、読めなければ undefined */
-export function parseFee(value: string): number | null | undefined {
-  const v = value.trim().replace(/[,，円¥￥\s]/g, "");
-  if (!v) return null;
-  if (!/^\d+$/.test(v)) return undefined;
-  return Number(v);
-}
-
 /** 見出し行と、2行目以降の各行を検証する */
 export function validateImport(rows: string[][]): { rows: ImportRow[]; error?: string } {
   if (rows.length === 0) return { rows: [], error: "CSVが空です" };
@@ -198,8 +188,6 @@ export function validateImport(rows: string[][]): { rows: ImportRow[]; error?: s
     if (endTime === undefined) errors.push(`終了時刻「${get("終了時刻")}」が読めません（例: 13:00）`);
     if (startTime && !day) errors.push("開始時刻を入れるときは開始日も必要です");
 
-    const feeAmount = parseFee(get("参加費"));
-    if (feeAmount === undefined) errors.push(`参加費「${get("参加費")}」が読めません（数字だけ）`);
     const deadline = parseDeadline(get("回答締切"));
     if (deadline === undefined) errors.push(`回答締切「${get("回答締切")}」が読めません（例: 2027/1/8 21:00）`);
 
@@ -217,7 +205,6 @@ export function validateImport(rows: string[][]): { rows: ImportRow[]; error?: s
         endTime: startTime ? (endTime ?? null) : null,
         location: get("場所").slice(0, 200) || null,
         description: get("詳細").slice(0, 2000) || null,
-        feeAmount: feeAmount ?? null,
         deadline: deadline ?? null,
       },
     };

@@ -2,12 +2,10 @@ import Link from "next/link";
 import { features } from "@/orgs";
 import { notFound } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
-import { getEventWithResponses, getEventPhotos } from "@/lib/queries";
+import { getEventWithResponses } from "@/lib/queries";
 import { formatEventDate, isEventOpen, deadlineLabel, formatDateTime } from "@/lib/labels";
 import { RespondForm } from "@/components/RespondForm";
 import { FlashMessage } from "@/components/FlashMessage";
-import { EventPhotoUpload } from "@/components/EventPhotoUpload";
-import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { TypeChip, StatusBadge } from "@/components/EventCard";
 import { AttendanceList } from "@/components/AttendanceList";
 import { attendDaysLabel, eventDayKeys, formatDayKey } from "@/lib/multiday";
@@ -30,7 +28,6 @@ export default async function EventDetailPage({
 
   const detail = await getEventWithResponses(id);
   if (!detail) notFound();
-  const photos = await getEventPhotos(id);
   // 自分のお子さん（登録している人だけ「一緒に参加するお子さん」を出す）
   const myChildren = await getChildren(member.id);
   const childAnswers = await getChildResponses(id, myChildren.map((c) => c.id));
@@ -114,23 +111,6 @@ export default async function EventDetailPage({
                   >
                     地図 ↗
                   </a>
-                )}
-              </dd>
-            </div>
-          )}
-          {event.feeAmount != null && (
-            <div className="flex gap-2">
-              <dt className="w-5 shrink-0 text-center" aria-label="参加費">💴</dt>
-              <dd className="text-neutral-700">
-                参加費 {event.feeAmount.toLocaleString()}円
-                {myAnswer?.response.status === "ATTENDING" && (
-                  <span
-                    className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      myAnswer.response.feePaid ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"
-                    }`}
-                  >
-                    {myAnswer.response.feePaid ? "支払済み" : "未払い"}
-                  </span>
                 )}
               </dd>
             </div>
@@ -303,51 +283,6 @@ export default async function EventDetailPage({
               追加する
             </button>
           </form>
-        </section>
-      )}
-
-      {(photos.length > 0 || isAdmin) && (
-        <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-3 text-sm font-bold text-neutral-800">
-            写真{photos.length > 0 ? `（${photos.length}枚）` : ""}
-          </h2>
-          {isAdmin && (
-            <div className="mb-3">
-              <EventPhotoUpload eventId={event.id} />
-            </div>
-          )}
-          {photos.length > 0 && (
-            <div className="grid grid-cols-3 gap-1.5">
-              {photos.map((photo) => (
-                <div key={photo.id} className="relative aspect-square overflow-hidden rounded-xl bg-neutral-100">
-                  <a href={`/api/events/${event.id}/photos/${photo.id}`} target="_blank" rel="noopener noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/api/events/${event.id}/photos/${photo.id}`}
-                      alt={photo.fileName ?? "写真"}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  </a>
-                  {isAdmin && (
-                    <form
-                      action={`/api/events/${event.id}/photos/${photo.id}`}
-                      method="POST"
-                      className="absolute right-1 top-1"
-                    >
-                      <input type="hidden" name="action" value="delete" />
-                      <ConfirmSubmitButton
-                        message="この写真を削除しますか？"
-                        className="flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-xs text-white"
-                      >
-                        ✕
-                      </ConfirmSubmitButton>
-                    </form>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
         </section>
       )}
     </div>

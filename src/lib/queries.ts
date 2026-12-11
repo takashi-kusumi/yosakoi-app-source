@@ -4,7 +4,6 @@ import {
   members,
   events,
   responses,
-  eventPhotos,
   notices,
   noticeAttachments,
   noticeReads,
@@ -145,24 +144,6 @@ export async function getAllMembers() {
     .from(members)
     .where(eq(members.isGuest, false))
     .orderBy(asc(members.createdAt));
-}
-
-export async function getEventPhotos(eventId: string) {
-  return db
-    .select({
-      id: eventPhotos.id,
-      objectKey: eventPhotos.objectKey,
-      fileName: eventPhotos.fileName,
-      mimeType: eventPhotos.mimeType,
-      fileSize: eventPhotos.fileSize,
-      uploadedBy: eventPhotos.uploadedBy,
-      uploaderName: members.displayName,
-      createdAt: eventPhotos.createdAt,
-    })
-    .from(eventPhotos)
-    .leftJoin(members, eq(eventPhotos.uploadedBy, members.id))
-    .where(eq(eventPhotos.eventId, eventId))
-    .orderBy(desc(eventPhotos.createdAt));
 }
 
 // ==================== お知らせ ====================

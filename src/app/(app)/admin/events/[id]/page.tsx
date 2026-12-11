@@ -50,11 +50,6 @@ export default async function AdminEventDetailPage({
   const dayKeys = eventDayKeys(event);
   const action = `/api/admin/events/${event.id}`;
 
-  const feeTargets = detail.answered.filter(
-    (a) => a.response.status === "ATTENDING" || a.response.feePaid
-  );
-  const paidCount = feeTargets.filter((a) => a.response.feePaid && a.response.status === "ATTENDING").length;
-  const attendingCount = detail.answered.filter((a) => a.response.status === "ATTENDING").length;
 
   const shareTemplates = eventShareTemplates(event, {
     appUrl: await getAppUrl(),
@@ -163,52 +158,6 @@ export default async function AdminEventDetailPage({
         description="「告知」「リマインド（未回答者の名前入り）」「参加者への案内」から選べます。"
         templates={shareTemplates}
       />
-
-      {event.feeAmount != null && (
-        <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-neutral-800">
-            参加費 {event.feeAmount.toLocaleString()}円
-            <span className="ml-2 text-xs font-semibold text-neutral-400">
-              支払済み {paidCount} / 参加 {attendingCount}
-            </span>
-          </h2>
-          <p className="mt-1 text-[11px] text-neutral-400">タップで支払済み／未払いを切り替えます。</p>
-          {feeTargets.length === 0 ? (
-            <p className="mt-3 text-sm text-neutral-400">まだ参加者がいません</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-neutral-100">
-              {feeTargets.map(({ member: m, response }) => (
-                <li key={m.id} className="flex items-center justify-between gap-2 py-2">
-                  <span className="min-w-0 truncate text-sm text-neutral-800">
-                    {m.displayName}
-                    {m.isGuest && <span className="ml-1 text-[11px] text-violet-600">（{m.parentId ? "子ども" : "体験"}）</span>}
-                  </span>
-                  <form action={action} method="POST">
-                    <input type="hidden" name="action" value="toggleFeePaid" />
-                    <input type="hidden" name="memberId" value={m.id} />
-                    <button
-                      type="submit"
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${
-                        response.status !== "ATTENDING"
-                          ? "bg-amber-50 text-amber-700"
-                          : response.feePaid
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-red-50 text-red-600"
-                      }`}
-                    >
-                      {response.status !== "ATTENDING"
-                        ? "支払済み・不参加（要確認）"
-                        : response.feePaid
-                          ? "支払済み"
-                          : "未払い"}
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
 
       <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
         <h2 className="mb-3 text-sm font-bold text-neutral-800">参加状況</h2>
