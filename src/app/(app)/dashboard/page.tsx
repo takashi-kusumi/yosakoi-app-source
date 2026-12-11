@@ -257,21 +257,6 @@ export default async function DashboardPage({
         </section>
       )}
 
-      {treasurer && (
-        <Link
-          href="/fees"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm active:scale-[0.99]"
-        >
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-neutral-500">会計担当</p>
-            <p className="text-[15px] font-bold text-neutral-900">会費の管理</p>
-          </div>
-          <span className="shrink-0 text-xs font-bold text-neutral-600">
-            {treasurerUnpaid > 0 ? `未払い ${treasurerUnpaid}件 ›` : "見る ›"}
-          </span>
-        </Link>
-      )}
-
       {myUnpaidFees.length > 0 && (
         <section className="space-y-2">
           <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
@@ -443,6 +428,22 @@ export default async function DashboardPage({
           }
         />
       </section>
+
+      {/* 会計担当だけに出す入口は、ほかの表示の邪魔にならないよう、ホームの一番下に置く */}
+      {treasurer && (
+        <Link
+          href="/fees"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm active:scale-[0.99]"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-neutral-500">会計担当</p>
+            <p className="text-[15px] font-bold text-neutral-900">会費の管理</p>
+          </div>
+          <span className="shrink-0 text-xs font-bold text-neutral-600">
+            {treasurerUnpaid > 0 ? `未払い ${treasurerUnpaid}件 ›` : "見る ›"}
+          </span>
+        </Link>
+      )}
     </div>
   );
 }
