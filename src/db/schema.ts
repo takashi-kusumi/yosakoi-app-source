@@ -415,6 +415,10 @@ export const eventScheduleRows = pgTable(
     isPerformance: boolean("is_performance").notNull().default(false),
     // 開始時刻を直したときの、直す前の開始（「変更あり」の表示に使う）
     changedFrom: text("changed_from"),
+    // 場所を直したときの、直す前の場所（集合場所の「変更あり」の表示に使う）
+    placeChangedFrom: text("place_changed_from"),
+    // Googleマップのリンク（空なら場所の名前でマップを検索する）
+    mapUrl: text("map_url"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("event_schedule_rows_event_idx").on(table.eventId, table.dayKey, table.sortOrder)]

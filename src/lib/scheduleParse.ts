@@ -31,6 +31,11 @@ export function isPerformanceItem(item: string): boolean {
   return clean(item).startsWith("演舞");
 }
 
+/** 項目に「集合」と入っていたら集合の行（「集合・点呼」「集合（海老名流し）」など） */
+export function isGatheringItem(item: string): boolean {
+  return clean(item).includes("集合");
+}
+
 /** 「9:30」「17:48or17:54」から、最初に見つかった時刻を「分」にする。見つからなければ null */
 export function minutesOf(text: string | null | undefined): number | null {
   if (!text) return null;

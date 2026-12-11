@@ -1,6 +1,8 @@
 import { scheduleTimeLabel, type ScheduleRow } from "@/lib/eventSchedule";
 import { flowForRow, type OwnFlow } from "@/lib/venueFlow";
 import { VenueFlowView } from "@/components/VenueFlowView";
+import { isGatheringItem } from "@/lib/scheduleParse";
+import { mapHref } from "@/lib/mapLink";
 
 /** 備考に書かれた http(s) のリンクだけをリンクにする（地図など） */
 function NoteText({ text }: { text: string }) {
@@ -51,9 +53,24 @@ export function ScheduleList({
                 <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">いま</span>
               )}
             </div>
-            {(r.place || r.note || r.changedFrom) && (
+            {(r.place || r.note || r.changedFrom || r.placeChangedFrom) && (
               <div className="mt-0.5 pl-[6.25rem] text-[11px] leading-relaxed text-neutral-500">
-                {r.place && <p className={r.isPerformance ? "font-semibold text-neutral-700" : ""}>{r.place}</p>}
+                {r.place && (
+                  <p className={r.isPerformance ? "font-semibold text-neutral-700" : ""}>
+                    {r.place}
+                    {isGatheringItem(r.item) && mapHref(r) && (
+                      <a
+                        href={mapHref(r)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ml-2 font-bold text-orange-700 underline underline-offset-2"
+                      >
+                        🗺 地図
+                      </a>
+                    )}
+                  </p>
+                )}
+                {r.placeChangedFrom && <p className="font-bold text-red-600">場所の変更あり（元は {r.placeChangedFrom}）</p>}
                 {r.note && (
                   <p>
                     <NoteText text={r.note} />

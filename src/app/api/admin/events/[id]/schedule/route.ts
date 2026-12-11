@@ -1,13 +1,19 @@
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { events, eventScheduleRows, eventVenueSlots } from "@/db/schema";
+import { events, eventScheduleRows, eventVenueSlots, notices } from "@/db/schema";
+import { sanitizeMapUrl } from "@/lib/mapLink";
 import { features } from "@/orgs";
 import { requireAdmin } from "@/lib/auth";
 import { newId } from "@/lib/id";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { eventDayKeys } from "@/lib/multiday";
-import { cleanText, isPerformanceItem, minutesOf, parseSchedule, MAX_SCHEDULE_ROWS } from "@/lib/scheduleParse";
+import { cleanText, isGatheringItem, isPerformanceItem, minutesOf, parseSchedule, MAX_SCHEDULE_ROWS } from "@/lib/scheduleParse";
+
+function formatDayKeyShort(key: string): string {
+  const [, m, d] = key.split("-");
+  return `${Number(m)}/${Number(d)}`;
+}
 
 const clean = (v: FormDataEntryValue | null) => cleanText(String(v ?? ""));
 
@@ -19,8 +25,9 @@ const clean = (v: FormDataEntryValue | null) => cleanText(String(v ?? ""));
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id: eventId } = await context.params;
+  let admin;
   try {
-    await requireAdmin();
+    admin = await requireAdmin();
   } catch {
     return redirectWithMessage(request, "/dashboard", { error: "管理者のみ操作できます" });
   }
@@ -137,6 +144,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const items = formData.getAll("item");
     const places = formData.getAll("place");
     const notes = formData.getAll("note");
+    const mapUrls = formData.getAll("mapUrl");
+    const notify = formData.get("notify") === "1";
     const deleted = new Set(formData.getAll("del").map(String));
     const sortByTime = formData.get("sortByTime") === "1";
 
@@ -152,7 +161,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       place: string | null;
       note: string | null;
       changedFrom: string | null;
+      placeChangedFrom: string | null;
+      mapUrl: string | null;
     };
+    const gatherChanges: string[] = [];
     let next: Next[] = [];
     ids.forEach((rowId, i) => {
       if (deleted.has(rowId)) return;
@@ -165,14 +177,28 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         const original = prev.changedFrom ?? prev.startText ?? null;
         changedFrom = original && original !== startText ? original : null;
       }
+      const place = clean(places[i]) || null;
+      let placeChangedFrom = prev?.placeChangedFrom ?? null;
+      if (prev && (prev.place ?? null) !== place) {
+        const original = prev.placeChangedFrom ?? prev.place ?? null;
+        placeChangedFrom = original && original !== place ? original : null;
+      }
+      if (prev && isGatheringItem(item)) {
+        const parts: string[] = [];
+        if ((prev.startText ?? null) !== startText) parts.push(`時間 ${prev.startText ?? "未定"} → ${startText ?? "未定"}`);
+        if ((prev.place ?? null) !== place) parts.push(`場所 ${prev.place ?? "未定"} → ${place ?? "未定"}`);
+        if (parts.length > 0) gatherChanges.push(`${item}：${parts.join("、")}`);
+      }
       next.push({
         id: prev ? rowId : newId(),
         startText,
         endText: clean(ends[i]) || null,
         item,
-        place: clean(places[i]) || null,
+        place,
         note: clean(notes[i]) || null,
         changedFrom,
+        placeChangedFrom,
+        mapUrl: sanitizeMapUrl(String(mapUrls[i] ?? "")),
       });
     });
 
@@ -208,6 +234,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
             note: r.note,
             isPerformance: isPerformanceItem(r.item),
             changedFrom: r.changedFrom,
+            placeChangedFrom: r.placeChangedFrom,
+            mapUrl: r.mapUrl,
             // 中身が変わった行だけ更新日時を新しくする（「更新 12:40」の表示に使う）
             updatedAt: (() => {
               const prev = oldById.get(r.id);
@@ -217,14 +245,26 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
                 prev.endText === r.endText &&
                 prev.item === r.item &&
                 prev.place === r.place &&
-                prev.note === r.note;
+                prev.note === r.note &&
+                prev.mapUrl === r.mapUrl;
               return same ? prev.updatedAt : now;
             })(),
           }))
         );
       }
     });
-    return redirectWithMessage(request, back, { ok: "保存しました" });
+    if (notify && gatherChanges.length > 0) {
+      await db.insert(notices).values({
+        id: newId(),
+        title: `集合が変わりました（${formatDayKeyShort(day)}）`,
+        body: `${event.title}\n${gatherChanges.join("\n")}\n\nホームの「集合」で、最新の時間と場所を確認してください。`,
+        eventId,
+        createdBy: admin.id,
+      });
+    }
+    return redirectWithMessage(request, back, {
+      ok: notify && gatherChanges.length > 0 ? "保存して、お知らせに出しました" : "保存しました",
+    });
   }
 
   return redirectWithMessage(request, back, { error: "操作が正しくありません" });

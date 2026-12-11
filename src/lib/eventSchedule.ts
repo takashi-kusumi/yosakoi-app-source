@@ -1,11 +1,10 @@
 import "server-only";
 import { db } from "@/db";
-import { eventScheduleRows, eventVenueSlots, events, responses } from "@/db/schema";
+import { eventScheduleRows, eventVenueSlots, events } from "@/db/schema";
 import { org } from "@/orgs";
 import { computeOwnFlows, type OwnFlow } from "@/lib/venueFlow";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { minutesOf } from "@/lib/scheduleParse";
-import { parseAttendDays } from "@/lib/multiday";
 
 export type ScheduleRow = typeof eventScheduleRows.$inferSelect;
 
@@ -70,45 +69,66 @@ export function pickNowAndNext(rows: ScheduleRow[], nowMin: number) {
   return { current, next };
 }
 
-/** 今日が当日のしおりがある予定と、その日の行。本人が「参加」「調整中」と答えた予定かも返す */
-export async function getTodaySchedulesForMember(memberId: string, todayKey: string) {
+/** 「YYYY-MM-DD」の次の日 */
+function nextDayKey(key: string): string {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+export type HomeSchedule = {
+  event: typeof events.$inferSelect;
+  dayKey: string;
+  /** 明日の分か（前日の17時から、集合を先に見せるため） */
+  isTomorrow: boolean;
+  rows: ScheduleRow[];
+  flows: OwnFlow[];
+};
+
+/** 集合を前日から見せる時刻（JSTの17時） */
+export const GATHER_PREVIEW_FROM_MINUTES = 17 * 60;
+
+/**
+ * ホームに出す当日スケジュール。今日が当日のしおりがある予定と、前日の17時以降は明日の分。
+ * 回答（参加・不参加など）に関わらず、メンバー全員に出す。
+ */
+export async function getHomeSchedules(todayKey: string, now: Date = new Date()): Promise<HomeSchedule[]> {
+  const tomorrowKey = nextDayKey(todayKey);
+  const showTomorrow = jstNowMinutes(now) >= GATHER_PREVIEW_FROM_MINUTES;
+  const dayKeys = showTomorrow ? [todayKey, tomorrowKey] : [todayKey];
+
   const rows = await db
     .select()
     .from(eventScheduleRows)
-    .where(eq(eventScheduleRows.dayKey, todayKey))
-    .orderBy(asc(eventScheduleRows.eventId), asc(eventScheduleRows.sortOrder));
+    .where(inArray(eventScheduleRows.dayKey, dayKeys))
+    .orderBy(asc(eventScheduleRows.eventId), asc(eventScheduleRows.dayKey), asc(eventScheduleRows.sortOrder));
   if (rows.length === 0) return [];
 
   const eventIds = [...new Set(rows.map((r) => r.eventId))];
-  const [evs, mine, todaySlots] = await Promise.all([
+  const [evs, slots] = await Promise.all([
     db.select().from(events).where(inArray(events.id, eventIds)),
     db
       .select()
-      .from(responses)
-      .where(and(eq(responses.memberId, memberId), inArray(responses.eventId, eventIds))),
-    db
-      .select()
       .from(eventVenueSlots)
-      .where(and(eq(eventVenueSlots.dayKey, todayKey), inArray(eventVenueSlots.eventId, eventIds))),
+      .where(and(inArray(eventVenueSlots.dayKey, dayKeys), inArray(eventVenueSlots.eventId, eventIds))),
   ]);
 
-  return eventIds.flatMap((eventId) => {
-    const event = evs.find((e) => e.id === eventId);
-    if (!event) return [];
-    const response = mine.find((r) => r.eventId === eventId);
-    const days = parseAttendDays(response?.attendDays);
-    // 片日参加の人は、参加する日だけ「参加」として扱う
-    const attendsToday = !days || days.includes(todayKey);
-    const participating =
-      !!response && (response.status === "ATTENDING" || response.status === "UNDECIDED") && attendsToday;
-    const flows = computeOwnFlows(
-      todaySlots
-        .filter((s) => s.eventId === eventId)
-        .map((s) => ({ venue: s.venue, timeText: s.timeText, team: s.teamName })),
-      org.ownTeamKeyword
-    );
-    return [{ event, rows: rows.filter((r) => r.eventId === eventId), participating, flows }];
-  });
+  const result: HomeSchedule[] = [];
+  for (const dayKey of dayKeys) {
+    for (const eventId of eventIds) {
+      const event = evs.find((e) => e.id === eventId);
+      const dayRows = rows.filter((r) => r.eventId === eventId && r.dayKey === dayKey);
+      if (!event || dayRows.length === 0) continue;
+      const flows = computeOwnFlows(
+        slots
+          .filter((s) => s.eventId === eventId && s.dayKey === dayKey)
+          .map((s) => ({ venue: s.venue, timeText: s.timeText, team: s.teamName })),
+        org.ownTeamKeyword
+      );
+      result.push({ event, dayKey, isTomorrow: dayKey !== todayKey, rows: dayRows, flows });
+    }
+  }
+  return result;
 }
 
 /** 公式の演舞順（取り込み済みのもの）から、自チームの演舞ごとの前後のチームを日ごとに求める */

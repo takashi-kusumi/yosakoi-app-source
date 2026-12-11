@@ -69,7 +69,7 @@ export default async function AdminSchedulePage({
           {event.title}（{formatEventDate(event.eventDate, event.endDate, event.hasStartTime, event.endDay)}）
         </p>
         <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
-          資料の表を貼り付けると、メンバーの画面に出ます。お祭りの当日は、参加・調整中の人のホームの一番上に「いまと次の演舞」が出ます。
+          資料の表を貼り付けると、メンバーの画面に出ます。お祭りの当日は、全員のホームの一番上に「次の集合」と「いまと次の演舞」が出ます（前日の17時から、集合だけ先に出ます）。
         </p>
       </section>
 
@@ -144,7 +144,7 @@ export default async function AdminSchedulePage({
               <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
                 <h2 className="text-sm font-bold text-neutral-800">{formatDayKey(day)} の表を直す</h2>
                 <p className="text-[11px] leading-relaxed text-neutral-500">
-                  開始の時刻を直すと、メンバーの画面に「変更あり（元の時刻 → 新しい時刻）」と出ます。
+                  開始の時刻や場所を直すと、メンバーの画面に「変更あり」と元の内容が出ます。項目に「集合」と入れた行が、ホームの集合カードになります。
                   行を足すときは、いちばん下の空の行に書いてください。
                 </p>
                 <form action={action} method="POST" className="space-y-3">
@@ -166,6 +166,7 @@ export default async function AdminSchedulePage({
                         </div>
                         <input name="item" defaultValue={r?.item ?? ""} placeholder={r ? "項目（点呼・移動・待機・演舞など）" : "新しい行の項目"} aria-label="項目" className={input} />
                         <input name="place" defaultValue={r?.place ?? ""} placeholder="場所" aria-label="場所" className={input} />
+                        <input name="mapUrl" defaultValue={r?.mapUrl ?? ""} placeholder="Googleマップのリンク（あれば。空なら場所の名前で検索）" aria-label="Googleマップのリンク" className={input} />
                         <div className="flex items-center gap-2">
                           <input name="note" defaultValue={r?.note ?? ""} placeholder="備考（地図のURLも入れられます）" aria-label="備考" className={`${input} min-w-0 flex-1`} />
                           {r && (
@@ -178,9 +179,19 @@ export default async function AdminSchedulePage({
                         {r?.changedFrom && (
                           <p className="text-[11px] font-bold text-red-600">変更あり（元は {r.changedFrom}）</p>
                         )}
+                        {r?.placeChangedFrom && (
+                          <p className="text-[11px] font-bold text-red-600">場所の変更あり（元は {r.placeChangedFrom}）</p>
+                        )}
                       </li>
                     ))}
                   </ul>
+                  <label className="flex items-start gap-2 text-xs text-neutral-600">
+                    <input type="checkbox" name="notify" value="1" className="mt-0.5" />
+                    <span>
+                      集合の時間・場所を直したときは、お知らせにも出す
+                      <span className="block text-[11px] text-neutral-400">「集合が変わりました」とメンバーに知らせます</span>
+                    </span>
+                  </label>
                   <label className="flex items-center gap-2 text-xs text-neutral-600">
                     <input type="checkbox" name="sortByTime" value="1" defaultChecked />
                     保存するとき、開始の早い順に並べ直す
