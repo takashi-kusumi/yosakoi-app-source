@@ -1,19 +1,14 @@
 import { NextRequest } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { events, eventScheduleRows, eventVenueSlots, notices } from "@/db/schema";
+import { events, eventScheduleRows, eventVenueSlots } from "@/db/schema";
 import { sanitizeMapUrl } from "@/lib/mapLink";
 import { features } from "@/orgs";
 import { requireAdmin } from "@/lib/auth";
 import { newId } from "@/lib/id";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { eventDayKeys } from "@/lib/multiday";
-import { cleanText, isGatheringItem, isPerformanceItem, minutesOf, parseSchedule, MAX_SCHEDULE_ROWS } from "@/lib/scheduleParse";
-
-function formatDayKeyShort(key: string): string {
-  const [, m, d] = key.split("-");
-  return `${Number(m)}/${Number(d)}`;
-}
+import { cleanText, isPerformanceItem, minutesOf, parseSchedule, MAX_SCHEDULE_ROWS } from "@/lib/scheduleParse";
 
 const clean = (v: FormDataEntryValue | null) => cleanText(String(v ?? ""));
 
@@ -25,9 +20,8 @@ const clean = (v: FormDataEntryValue | null) => cleanText(String(v ?? ""));
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id: eventId } = await context.params;
-  let admin;
   try {
-    admin = await requireAdmin();
+    await requireAdmin();
   } catch {
     return redirectWithMessage(request, "/dashboard", { error: "管理者のみ操作できます" });
   }
@@ -145,7 +139,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const places = formData.getAll("place");
     const notes = formData.getAll("note");
     const mapUrls = formData.getAll("mapUrl");
-    const notify = formData.get("notify") === "1";
     const deleted = new Set(formData.getAll("del").map(String));
     const sortByTime = formData.get("sortByTime") === "1";
 
@@ -164,7 +157,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       placeChangedFrom: string | null;
       mapUrl: string | null;
     };
-    const gatherChanges: string[] = [];
     const badMapRows: string[] = [];
     let next: Next[] = [];
     ids.forEach((rowId, i) => {
@@ -183,12 +175,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       if (prev && (prev.place ?? null) !== place) {
         const original = prev.placeChangedFrom ?? prev.place ?? null;
         placeChangedFrom = original && original !== place ? original : null;
-      }
-      if (prev && isGatheringItem(item)) {
-        const parts: string[] = [];
-        if ((prev.startText ?? null) !== startText) parts.push(`時間 ${prev.startText ?? "未定"} → ${startText ?? "未定"}`);
-        if ((prev.place ?? null) !== place) parts.push(`場所 ${prev.place ?? "未定"} → ${place ?? "未定"}`);
-        if (parts.length > 0) gatherChanges.push(`${item}：${parts.join("、")}`);
       }
       const rawMap = clean(mapUrls[i]);
       const mapUrl = sanitizeMapUrl(rawMap);
@@ -263,18 +249,66 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         );
       }
     });
-    if (notify && gatherChanges.length > 0) {
-      await db.insert(notices).values({
-        id: newId(),
-        title: `集合が変わりました（${formatDayKeyShort(day)}）`,
-        body: `${event.title}\n${gatherChanges.join("\n")}\n\nホームの「集合」で、最新の時間と場所を確認してください。`,
-        eventId,
-        createdBy: admin.id,
+    return redirectWithMessage(request, back, { ok: "保存しました" });
+  }
+
+  // かんたん変更: 1行だけ、時刻・場所・Googleマップのリンクを直す
+  if (action === "quick") {
+    const rowId = String(formData.get("rowId") ?? "");
+    const all = await db.select().from(eventScheduleRows).where(where).orderBy(asc(eventScheduleRows.sortOrder));
+    const prev = all.find((r) => r.id === rowId);
+    if (!prev) return redirectWithMessage(request, back, { error: "この行が見つかりません。画面を開き直してください" });
+
+    const startText = clean(formData.get("start")) || null;
+    const endText = clean(formData.get("end")) || null;
+    const place = clean(formData.get("place")) || null;
+    const rawMap = clean(formData.get("mapUrl"));
+    const mapUrl = sanitizeMapUrl(rawMap);
+    if (rawMap && !mapUrl) {
+      return redirectWithMessage(request, back, {
+        error: "Googleマップのリンクが正しくありません。Googleマップの「共有」でコピーした、https:// で始まるリンクを入れてください。保存はしていません",
       });
     }
-    return redirectWithMessage(request, back, {
-      ok: notify && gatherChanges.length > 0 ? "保存して、お知らせに出しました" : "保存しました",
+
+    let changedFrom = prev.changedFrom;
+    if ((prev.startText ?? null) !== startText) {
+      const original = prev.changedFrom ?? prev.startText ?? null;
+      changedFrom = original && original !== startText ? original : null;
+    }
+    let placeChangedFrom = prev.placeChangedFrom;
+    if ((prev.place ?? null) !== place) {
+      const original = prev.placeChangedFrom ?? prev.place ?? null;
+      placeChangedFrom = original && original !== place ? original : null;
+    }
+    const same =
+      prev.startText === startText && prev.endText === endText && prev.place === place && prev.mapUrl === mapUrl;
+    if (same) return redirectWithMessage(request, back, { ok: "変更はありませんでした" });
+
+    const updated = all.map((r) =>
+      r.id === rowId ? { ...r, startText, endText, place, mapUrl, changedFrom, placeChangedFrom } : r
+    );
+    // 時刻を直したら、開始の早い順に並べ直す（時刻が空の行は、直前の行と同じ位置）
+    let last = -1;
+    const keyed = updated.map((r, i) => {
+      const m = minutesOf(r.startText) ?? minutesOf(r.endText);
+      if (m !== null) last = m;
+      return { r, k: last, i };
     });
+    keyed.sort((a, b) => a.k - b.k || a.i - b.i);
+    const now = new Date();
+    await db.transaction(async (tx) => {
+      for (const [order, { r }] of keyed.entries()) {
+        if (r.id === rowId) {
+          await tx
+            .update(eventScheduleRows)
+            .set({ sortOrder: order, startText, endText, place, mapUrl, changedFrom, placeChangedFrom, updatedAt: now })
+            .where(eq(eventScheduleRows.id, r.id));
+        } else if (r.sortOrder !== order) {
+          await tx.update(eventScheduleRows).set({ sortOrder: order }).where(eq(eventScheduleRows.id, r.id));
+        }
+      }
+    });
+    return redirectWithMessage(request, back, { ok: `「${prev.item}」を直しました` });
   }
 
   return redirectWithMessage(request, back, { error: "操作が正しくありません" });

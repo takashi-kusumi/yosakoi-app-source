@@ -82,38 +82,6 @@ export function GatherCard({ rows, tomorrow }: { rows: ScheduleRow[]; tomorrow: 
   );
 }
 
-/** 次の集合のあとの集合（当日）。時刻と場所と地図 */
-export function GatherRest({ rows }: { rows: ScheduleRow[] }) {
-  const nowMin = jstNowMinutes();
-  const rest = upcomingGatherings(rows, false, nowMin).slice(1);
-  if (rest.length === 0) return null;
-  return (
-    <div className="rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm">
-      <p className="text-[11px] font-bold text-neutral-400">このあとの集合</p>
-      <ul className="mt-1 divide-y divide-neutral-100">
-        {rest.map((r) => {
-          const href = mapHref(r);
-          return (
-            <li key={r.id} className="flex items-baseline gap-2 py-1.5 text-sm">
-              <span className="w-14 shrink-0 font-bold tabular-nums text-neutral-900">{r.startText || "—"}</span>
-              <span className="min-w-0 flex-1 text-neutral-800">
-                📍 {r.item}
-                {r.place && <span className="ml-1 text-[11px] text-neutral-500">{r.place}</span>}
-                {(r.changedFrom || r.placeChangedFrom) && <span className="ml-1 text-[11px] font-bold text-red-600">変更あり</span>}
-              </span>
-              {href && (
-                <a href={href} target="_blank" rel="noopener noreferrer" className="shrink-0 text-[11px] font-bold text-orange-700 underline underline-offset-2">
-                  地図
-                </a>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 /** 明日の集合と演舞の一覧（前日の17時以降のホーム用） */
 export function TomorrowList({ rows }: { rows: ScheduleRow[] }) {
   const list = rows.filter((r) => isGatheringItem(r.item) || r.isPerformance);

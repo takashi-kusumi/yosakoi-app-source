@@ -69,6 +69,39 @@ export function pickNowAndNext(rows: ScheduleRow[], nowMin: number) {
   return { current, next };
 }
 
+/**
+ * 行を「終わった」「いま」「これから」に分ける。
+ * 終わりの時刻が無い行は、次の行の開始までとみなす。時刻がまったく無い行は「これから」に入れる。
+ */
+export function splitRowsByNow(rows: ScheduleRow[], nowMin: number) {
+  const past: ScheduleRow[] = [];
+  const upcoming: ScheduleRow[] = [];
+  let current: ScheduleRow | null = null;
+  rows.forEach((row, i) => {
+    const start = minutesOf(row.startText);
+    let end = minutesOf(row.endText);
+    if (end === null) end = rows.slice(i + 1).map((r) => minutesOf(r.startText)).find((m) => m !== null) ?? null;
+    if (start !== null && start > nowMin) {
+      upcoming.push(row);
+    } else if (end !== null && end <= nowMin) {
+      past.push(row);
+    } else if (start !== null && end !== null && start <= nowMin && nowMin < end) {
+      current = row;
+    } else if (start !== null && end === null) {
+      // 最後の行で終わりが分からないとき: 開始から30分たっていたら終わったことにする
+      (nowMin >= start + 30 ? past : upcoming).push(row);
+    } else {
+      upcoming.push(row);
+    }
+  });
+  return { past, current: current as ScheduleRow | null, upcoming };
+}
+
+/** ホームなどで出す「最終更新」の時刻（行のうち一番新しい更新） */
+export function latestUpdate(rows: ScheduleRow[]): Date | null {
+  return rows.reduce<Date | null>((a, r) => (!a || r.updatedAt > a ? r.updatedAt : a), null);
+}
+
 /** 「YYYY-MM-DD」の次の日 */
 function nextDayKey(key: string): string {
   const d = new Date(`${key}T00:00:00Z`);

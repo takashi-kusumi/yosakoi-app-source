@@ -17,9 +17,9 @@ import { deadlineLabel, formatEventDate, isSurveyOpen } from "@/lib/labels";
 import { eventLastDayKey } from "@/lib/multiday";
 import { getIntro } from "@/lib/intro";
 import { features } from "@/orgs";
-import { getHomeSchedules } from "@/lib/eventSchedule";
-import { GatherCard, GatherRest, TomorrowList } from "@/components/ScheduleGather";
-import { ScheduleNowNext } from "@/components/ScheduleNowNext";
+import { getHomeSchedules, latestUpdate } from "@/lib/eventSchedule";
+import { GatherCard, TomorrowList } from "@/components/ScheduleGather";
+import { ScheduleNextUp } from "@/components/ScheduleNextUp";
 import { AutoRefresh } from "@/components/AutoRefresh";
 
 function daysUntilLabel(date: Date): string {
@@ -31,6 +31,13 @@ function daysUntilLabel(date: Date): string {
   if (diff <= 0) return "今日";
   if (diff === 1) return "明日";
   return `あと${diff}日`;
+}
+
+function UpdatedAt({ rows }: { rows: { updatedAt: Date }[] }) {
+  const last = latestUpdate(rows as never);
+  if (!last) return null;
+  const t = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "numeric", minute: "2-digit", hour12: false }).format(last);
+  return <span className="ml-auto text-[11px] font-normal text-neutral-400">{t} 更新</span>;
 }
 
 export default async function DashboardPage({
@@ -142,40 +149,9 @@ export default async function DashboardPage({
           <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-800">
             <span className="h-2 w-2 rounded-full bg-orange-500" />
             お祭り当日　{event.title}
+            <UpdatedAt rows={rows} />
           </h2>
-          <GatherCard rows={rows} tomorrow={false} />
-          <ScheduleNowNext rows={rows} flows={flows} />
-          <GatherRest rows={rows} />
-          <div className="rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 shadow-sm">
-            <p className="text-[11px] font-bold text-neutral-400">今日の演舞</p>
-            <ul className="mt-1 divide-y divide-neutral-100">
-              {rows
-                .filter((r) => r.isPerformance)
-                .map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex items-baseline gap-2 py-1.5 text-sm"
-                  >
-                    <span className="w-14 shrink-0 font-bold tabular-nums text-neutral-900">
-                      {r.startText || "—"}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-neutral-700">
-                      {r.place || r.item}
-                    </span>
-                    {r.note && (
-                      <span className="shrink-0 text-[11px] text-neutral-400">
-                        {r.note}
-                      </span>
-                    )}
-                    {r.changedFrom && (
-                      <span className="shrink-0 text-[11px] font-bold text-red-600">
-                        変更あり
-                      </span>
-                    )}
-                  </li>
-                ))}
-            </ul>
-          </div>
+          <ScheduleNextUp rows={rows} flows={flows} />
           <Link
             href={`/events/${event.id}/schedule`}
             className="block rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-center text-sm font-bold text-neutral-700 shadow-sm"

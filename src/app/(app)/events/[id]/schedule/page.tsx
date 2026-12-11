@@ -5,13 +5,12 @@ import { features } from "@/orgs";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 import { getCurrentMember } from "@/lib/auth";
-import { getOwnFlowsByDay, getScheduleByDay, jstNowMinutes, pickNowAndNext } from "@/lib/eventSchedule";
+import { getOwnFlowsByDay, getScheduleByDay, jstNowMinutes, latestUpdate } from "@/lib/eventSchedule";
 import { VenueFlowView } from "@/components/VenueFlowView";
 import { formatDayKey } from "@/lib/multiday";
 import { jstTodayKey } from "@/lib/calendar";
 import { formatEventDate, formatDateTime } from "@/lib/labels";
 import { ScheduleList } from "@/components/ScheduleList";
-import { ScheduleNowNext } from "@/components/ScheduleNowNext";
 import { AutoRefresh } from "@/components/AutoRefresh";
 
 export default async function EventSchedulePage({
@@ -41,8 +40,7 @@ export default async function EventSchedulePage({
   const rows = byDay.get(day) ?? [];
   const flows = flowsByDay.get(day) ?? [];
   const isToday = day === today;
-  const current = isToday ? pickNowAndNext(rows, jstNowMinutes()).current : null;
-  const updatedAt = rows.reduce<Date | null>((a, r) => (!a || r.updatedAt > a ? r.updatedAt : a), null);
+  const updatedAt = latestUpdate(rows);
 
   return (
     <div className="space-y-4">
@@ -75,9 +73,8 @@ export default async function EventSchedulePage({
         </nav>
       )}
 
-      {isToday && rows.length > 0 && <ScheduleNowNext rows={rows} flows={flows} />}
       {rows.length > 0 ? (
-        <ScheduleList rows={rows} currentId={current?.id} flows={flows} />
+        <ScheduleList rows={rows} nowMin={isToday ? jstNowMinutes() : undefined} flows={flows} />
       ) : (
         <section className="space-y-2">
           <h2 className="text-sm font-bold text-neutral-800">自チームの演舞</h2>

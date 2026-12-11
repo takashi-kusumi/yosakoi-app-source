@@ -5,7 +5,10 @@ import { features, org } from "@/orgs";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 import { getCurrentMember } from "@/lib/auth";
-import { getOwnFlowsByDay, getScheduleByDay } from "@/lib/eventSchedule";
+import { getOwnFlowsByDay, getScheduleByDay, jstNowMinutes, splitRowsByNow } from "@/lib/eventSchedule";
+import { QuickEditCard } from "@/components/QuickEditCard";
+import { rowIcon } from "@/lib/scheduleKind";
+import { isGatheringItem } from "@/lib/scheduleParse";
 import { eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { jstTodayKey } from "@/lib/calendar";
 import { formatEventDate } from "@/lib/labels";
@@ -55,6 +58,15 @@ export default async function AdminSchedulePage({
   const slotCount = slotCounts.find((c) => c.day === day)?.n ?? 0;
   const dayFlows = flowsByDay.get(day) ?? [];
   const action = `/api/admin/events/${id}/schedule`;
+  // かんたん変更に出す行: 当日なら、いまとこれからの予定だけ。当日でなければ全部
+  const quickRows = (() => {
+    if (rows.length === 0) return [];
+    if (day !== today) return rows;
+    const split = splitRowsByNow(rows, jstNowMinutes());
+    const keep = new Set([...(split.current ? [split.current.id] : []), ...split.upcoming.map((r) => r.id)]);
+    return rows.filter((r) => keep.has(r.id));
+  })();
+  const openIds = new Set(quickRows.filter((r) => isGatheringItem(r.item) || r.isPerformance).slice(0, 2).map((r) => r.id));
 
   return (
     <div className="space-y-4">
@@ -69,7 +81,7 @@ export default async function AdminSchedulePage({
           {event.title}（{formatEventDate(event.eventDate, event.endDate, event.hasStartTime, event.endDay)}）
         </p>
         <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
-          部で作った「しおり」の表（スライドやスプレッドシートの、開始・終了・項目・場所・備考の表）をコピーして貼り付けると、メンバーの画面に出ます。お祭りの当日は、全員のホームの一番上に「次の集合」と「いまと次の演舞」が出ます（前日の17時から、集合だけ先に出ます）。
+          部で作った「しおり」の表（スライドやスプレッドシートの、開始・終了・項目・場所・備考の表）をコピーして貼り付けると、メンバーの画面に出ます。お祭りの当日は、全員のホームの一番上に、「次は何か」とそのあとの予定が出ます（前日の17時から、集合だけ先に出ます）。
         </p>
       </section>
 
@@ -93,6 +105,42 @@ export default async function AdminSchedulePage({
               </Link>
             ))}
           </nav>
+
+          {rows.length > 0 && (
+            <section className="space-y-2 rounded-2xl border-2 border-orange-300 bg-orange-50/50 p-4 shadow-sm">
+              <h2 className="text-sm font-bold text-neutral-900">
+                🛠 {formatDayKey(day)} の当日の変更{day === today ? "（これからの予定）" : ""}
+              </h2>
+              <p className="text-[11px] leading-relaxed text-neutral-500">
+                直したい行を開いて、時間・場所・Googleマップのリンクを直します。直した行は、メンバーの画面に「変更あり」と元の内容が出ます。
+              </p>
+              {quickRows.length === 0 ? (
+                <p className="text-sm text-neutral-500">これからの予定はありません。</p>
+              ) : (
+                <div className="space-y-2">
+                  {quickRows.map((r) => (
+                    <QuickEditCard
+                      key={`${r.id}-${r.updatedAt.getTime()}`}
+                      action={action}
+                      day={day}
+                      icon={rowIcon(r.item)}
+                      defaultOpen={openIds.has(r.id)}
+                      row={{
+                        id: r.id,
+                        item: r.item,
+                        startText: r.startText,
+                        endText: r.endText,
+                        place: r.place,
+                        mapUrl: r.mapUrl,
+                        changedFrom: r.changedFrom,
+                        placeChangedFrom: r.placeChangedFrom,
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
             <h2 className="text-sm font-bold text-neutral-800">{formatDayKey(day)} のしおりを取り込む</h2>
@@ -145,10 +193,12 @@ export default async function AdminSchedulePage({
 
           {rows.length > 0 && (
             <>
-              <section className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <h2 className="text-sm font-bold text-neutral-800">{formatDayKey(day)} の表を直す</h2>
+              <details className="space-y-2 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+                <summary className="cursor-pointer text-sm font-bold text-neutral-800">
+                  {formatDayKey(day)} の表をまとめて直す（行を足す・消す・全部の項目を直す）
+                </summary>
                 <p className="text-[11px] leading-relaxed text-neutral-500">
-                  開始の時刻や場所を直すと、メンバーの画面に「変更あり」と元の内容が出ます。項目に「集合」と入れた行が、ホームの集合カードになります。
+                  開始の時刻や場所を直すと、メンバーの画面に「変更あり」と元の内容が出ます。項目に「集合」と入れた行には、集合の印（📍）が付きます。
                   行を足すときは、いちばん下の空の行に書いてください。
                 </p>
                 <form action={action} method="POST" className="space-y-3">
@@ -189,13 +239,6 @@ export default async function AdminSchedulePage({
                       </li>
                     ))}
                   </ul>
-                  <label className="flex items-start gap-2 text-xs text-neutral-600">
-                    <input type="checkbox" name="notify" value="1" className="mt-0.5" />
-                    <span>
-                      集合の時間・場所を直したときは、お知らせにも出す
-                      <span className="block text-[11px] text-neutral-400">「集合が変わりました」とメンバーに知らせます</span>
-                    </span>
-                  </label>
                   <label className="flex items-center gap-2 text-xs text-neutral-600">
                     <input type="checkbox" name="sortByTime" value="1" defaultChecked />
                     保存するとき、開始の早い順に並べ直す
@@ -207,7 +250,7 @@ export default async function AdminSchedulePage({
                     保存する
                   </button>
                 </form>
-              </section>
+              </details>
 
               <section className="space-y-2">
                 <h2 className="text-sm font-bold text-neutral-800">メンバーに見える表示</h2>
