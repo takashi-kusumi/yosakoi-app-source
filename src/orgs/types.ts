@@ -117,5 +117,10 @@ export type OrgConfig = {
    * - email: 環境変数 MASTER_ADMIN_EMAIL のメールアドレスの人だけが、最初の管理者になる（他の人は一般メンバー）
    */
   firstAdmin: "firstLogin" | "email";
+  /**
+   * 画面写真・動画を撮るための「デモ用」の団体だけ true。
+   * タップした場所に輪を出し、ログイン画面に「デモ用ログイン」を出す。本番の団体には付けない。
+   */
+  demoMode?: boolean;
   features: OrgFeatures;
 };

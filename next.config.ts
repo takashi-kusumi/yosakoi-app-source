@@ -15,7 +15,14 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
 
+// Vercel の確認用ページ（ブランチ foundation）だけ、デモ用の団体（src/orgs/demo.ts）にする。
+// NEXT_PUBLIC_ORG_ID が入っているときは、そちらを優先する。本番（main）はこれまでどおり。
+const orgIdForBuild =
+  process.env.NEXT_PUBLIC_ORG_ID?.trim() ||
+  (process.env.VERCEL_GIT_COMMIT_REF === "foundation" ? "demo" : "");
+
 const nextConfig: NextConfig = {
+  env: orgIdForBuild ? { NEXT_PUBLIC_ORG_ID: orgIdForBuild } : {},
   // 規約のPDF（content/ フォルダ）を、PDFを返すAPIと一緒にデプロイする
   outputFileTracingIncludes: {
     "/api/terms/pdf": ["./content/**"],

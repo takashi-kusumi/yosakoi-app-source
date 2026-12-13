@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { APP_NAME, APP_SHORT_NAME } from "@/lib/brand";
 import { org } from "@/orgs";
+import { TapRipple } from "@/components/TapRipple";
 
 export const metadata: Metadata = {
   title: APP_NAME,
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-neutral-50 text-neutral-900">
         {children}
+        {org.demoMode && <TapRipple />}
       </body>
     </html>
   );

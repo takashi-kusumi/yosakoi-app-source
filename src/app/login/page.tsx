@@ -3,6 +3,15 @@ import { getCurrentMember } from "@/lib/auth";
 import { isGoogleLoginConfigured } from "@/lib/google";
 import { APP_NAME } from "@/lib/brand";
 import { AppLogo } from "@/components/AppLogo";
+import { org } from "@/orgs";
+
+// デモ用ログインで選べる人（デモ用のダミーデータの人。scripts/demo/ を参照）
+const DEMO_LOGINS = [
+  { id: "a1", label: "管理者（山本 あかり）" },
+  { id: "a2", label: "会計担当の管理者（高橋 けんじ）" },
+  { id: "m1", label: "メンバー（佐藤 ひなた）" },
+  { id: "m18", label: "メンバー（池田 しんじ）" },
+];
 
 function GoogleLogo() {
   return (
@@ -73,6 +82,22 @@ export default async function LoginPage({
           </p>
         </div>
 
+        {org.demoMode && process.env.VERCEL_ENV !== "production" && (
+          <div className="mt-4 rounded-2xl border border-dashed border-orange-300 bg-orange-50 p-4">
+            <p className="mb-2 text-xs font-semibold text-orange-800">デモ用ログイン（確認用・ダミーデータ）</p>
+            <div className="flex flex-col gap-2">
+              {DEMO_LOGINS.map((d) => (
+                <a
+                  key={d.id}
+                  href={`/api/demo-login?as=${d.id}`}
+                  className="rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm font-semibold text-neutral-800 active:bg-orange-100"
+                >
+                  {d.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );

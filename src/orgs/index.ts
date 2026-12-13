@@ -4,8 +4,9 @@
 import type { OrgConfig } from "./types";
 import { yosakoi } from "./yosakoi";
 import { sample } from "./sample";
+import { demo } from "./demo";
 
-const ORGS: Record<string, OrgConfig> = { yosakoi, sample };
+const ORGS: Record<string, OrgConfig> = { yosakoi, sample, demo };
 
 function pick(): OrgConfig {
   const id = process.env.NEXT_PUBLIC_ORG_ID?.trim() || "yosakoi";
