@@ -35,7 +35,7 @@ async function saveToServer(sub: PushSubscription) {
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "保存できませんでした");
 }
 
-/** 管理画面の「この端末で通知を受け取る」 */
+/** 管理画面のいちばん下の「この端末への通知」（受け取る・テスト・止める） */
 export function PushSettingsCard({ publicKey }: { publicKey: string }) {
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState(false);
@@ -105,7 +105,7 @@ export function PushSettingsCard({ publicKey }: { publicKey: string }) {
         await sub.unsubscribe();
       }
       setState("off");
-      setMessage({ ok: "この端末の通知をやめました" });
+      setMessage({ ok: "この端末の通知を止めました" });
     } finally {
       setBusy(false);
     }
@@ -121,7 +121,7 @@ export function PushSettingsCard({ publicKey }: { publicKey: string }) {
       setMessage(
         data?.sent > 0
           ? { ok: "テスト通知を送りました。数秒で届きます" }
-          : { error: "送れませんでした。もう一度「通知を受け取る」を押してください" }
+          : { error: "送れませんでした。もう一度「受け取る」を押してください" }
       );
     } catch (e) {
       setMessage({ error: e instanceof Error ? e.message : "送れませんでした" });
@@ -130,56 +130,43 @@ export function PushSettingsCard({ publicKey }: { publicKey: string }) {
     }
   }
 
-  const btn = "rounded-lg py-2 text-sm font-bold disabled:opacity-40";
+  // 一度設定したら触ることはほとんどないので、管理画面のいちばん下に、目立たない形で置く
+  const link = "font-semibold text-neutral-500 underline underline-offset-2 disabled:opacity-40";
+  const note = (text: string) => <p className="mt-1 leading-relaxed text-neutral-400">{text}</p>;
+
+  if (state === "checking") return null;
 
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-bold text-neutral-800">🔔 この端末で通知を受け取る</p>
+    <section className="px-1 text-[11px] text-neutral-400">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span>🔔 この端末への通知（承認待ちの人が来たとき）:</span>
         {state === "on" && (
-          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">受け取り中</span>
+          <>
+            <span className="font-semibold text-emerald-700">受け取り中</span>
+            <button type="button" onClick={sendTest} disabled={busy} className={link}>
+              テスト
+            </button>
+            <button type="button" onClick={turnOff} disabled={busy} className={link}>
+              止める
+            </button>
+          </>
         )}
+        {state === "off" && (
+          <>
+            <span>受け取っていません</span>
+            <button type="button" onClick={turnOn} disabled={busy} className={link}>
+              受け取る
+            </button>
+          </>
+        )}
+        {(state === "needsHomeScreen" || state === "unsupported" || state === "denied") && <span>受け取れません</span>}
       </div>
-      <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
-        新しく登録した人（承認待ち）がいるときに、スマホに通知が届きます。使う端末ごとに設定してください。
-      </p>
-
-      {state === "checking" && <p className="mt-2.5 text-xs text-neutral-400">確認しています…</p>}
-
-      {state === "needsHomeScreen" && (
-        <p className="mt-2.5 rounded-xl bg-sky-50 px-3 py-2.5 text-xs leading-relaxed text-sky-900">
-          iPhone では、ホーム画面に追加したアプリから開いたときだけ通知を受け取れます。Safari の共有ボタン（□に↑）→「ホーム画面に追加」を押し、ホーム画面のアイコンから開き直して、この画面でもう一度設定してください。
-        </p>
-      )}
-      {state === "unsupported" && (
-        <p className="mt-2.5 rounded-xl bg-neutral-100 px-3 py-2.5 text-xs leading-relaxed text-neutral-600">
-          このブラウザでは通知を受け取れません。スマホの Chrome や Safari（iPhone はホーム画面に追加したアプリ）で開いてください。
-        </p>
-      )}
-      {state === "denied" && (
-        <p className="mt-2.5 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
-          この端末では、通知が「許可しない」になっています。スマホの「設定」でこのアプリ（またはブラウザ）の通知をオンにしてから、開き直してください。
-        </p>
-      )}
-
-      {state === "off" && (
-        <button type="button" onClick={turnOn} disabled={busy} className={`${btn} mt-2.5 w-full bg-neutral-900 text-white`}>
-          通知を受け取る
-        </button>
-      )}
-      {state === "on" && (
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
-          <button type="button" onClick={sendTest} disabled={busy} className={`${btn} bg-neutral-900 text-white`}>
-            テスト通知を送る
-          </button>
-          <button type="button" onClick={turnOff} disabled={busy} className={`${btn} border border-neutral-300 bg-white text-neutral-700`}>
-            通知をやめる
-          </button>
-        </div>
-      )}
-
-      {message.ok && <p className="mt-2 text-xs font-semibold text-emerald-700">✓ {message.ok}</p>}
-      {message.error && <p className="mt-2 text-xs font-semibold text-red-600">! {message.error}</p>}
+      {state === "needsHomeScreen" &&
+        note("iPhone は、ホーム画面に追加したアプリから開くと設定できます（Safari の共有ボタン →「ホーム画面に追加」）。")}
+      {state === "unsupported" && note("このブラウザでは使えません。スマホの Chrome や、ホーム画面に追加したアプリで開いてください。")}
+      {state === "denied" && note("通知が「許可しない」になっています。スマホの「設定」で通知をオンにしてから開き直してください。")}
+      {message.ok && <p className="mt-1 font-semibold text-emerald-700">✓ {message.ok}</p>}
+      {message.error && <p className="mt-1 font-semibold text-red-600">! {message.error}</p>}
     </section>
   );
 }
