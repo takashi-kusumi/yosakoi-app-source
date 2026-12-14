@@ -27,6 +27,29 @@ export function isPushConfigured(): boolean {
   return !!getVapidPublicKey() && !!process.env.VAPID_PRIVATE_KEY?.trim();
 }
 
+/**
+ * 通知の送り先として受け付けるのは、ブラウザの会社の通知サーバーだけ。
+ * サーバーから任意のURLへ送らせない（社内のアドレスなどへ送らせる攻撃を防ぐ）。
+ * - Chrome・Edge（Android 含む）: fcm.googleapis.com
+ * - Safari（iPhone・Mac）: web.push.apple.com など *.push.apple.com
+ * - Firefox: *.push.services.mozilla.com
+ * - Windows の Edge の一部: *.notify.windows.com
+ */
+const PUSH_HOSTS = ["fcm.googleapis.com"];
+const PUSH_HOST_SUFFIXES = [".push.apple.com", ".push.services.mozilla.com", ".notify.windows.com"];
+
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  return PUSH_HOSTS.includes(host) || PUSH_HOST_SUFFIXES.some((s) => host.endsWith(s));
+}
+
 let configured = false;
 function configure() {
   if (configured) return;
@@ -71,9 +94,11 @@ export async function countSubscriptions(memberId: string): Promise<number> {
 export async function sendPushToMembers(memberIds: string[], payload: PushPayload): Promise<number> {
   if (!isPushConfigured() || memberIds.length === 0) return 0;
   configure();
-  const subs = await db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.memberId, memberIds));
+  // 念のため、送る直前にも送り先を確かめる（通知サーバー以外の登録は送らずに消す）
+  const all = await db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.memberId, memberIds));
+  const subs = all.filter((s) => isAllowedPushEndpoint(s.endpoint));
   const body = JSON.stringify(payload);
-  const gone: string[] = [];
+  const gone: string[] = all.filter((s) => !isAllowedPushEndpoint(s.endpoint)).map((s) => s.id);
   let sent = 0;
   await Promise.all(
     subs.map(async (s) => {
@@ -87,7 +112,8 @@ export async function sendPushToMembers(memberIds: string[], payload: PushPayloa
         const status = (err as { statusCode?: number }).statusCode;
         // 404・410 は「この端末はもう受け取らない」の意味なので、登録を消す
         if (status === 404 || status === 410) gone.push(s.id);
-        else console.error("プッシュ通知を送れませんでした", status ?? err);
+        // 送り先のURLは秘密の宛先なので、ログには状態の番号（またはエラーの種類）だけを残す
+        else console.error("プッシュ通知を送れませんでした", status ?? (err as Error)?.name ?? "unknown");
       }
     })
   );
