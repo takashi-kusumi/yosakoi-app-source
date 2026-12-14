@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   const list = await db
     .select()
     .from(members)
-    .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(asc(members.createdAt));
   const ids = list.map((m) => m.id);
   const [infos, agreements, childrenByParent] = await Promise.all([

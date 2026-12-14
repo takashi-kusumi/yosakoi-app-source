@@ -25,6 +25,7 @@ import { isRecentFuri } from "@/lib/furiVideo";
 import { getLatestFuriVideo } from "@/lib/furiVideoQueries";
 import { isTreasurer, myFeeItems, treasurerCounts } from "@/lib/fees";
 import { yen } from "@/lib/feeRules";
+import { countPendingMembers } from "@/lib/approval";
 
 function daysUntilLabel(date: Date): string {
   const diff = Math.round(
@@ -67,6 +68,8 @@ export default async function DashboardPage({
     ? (await myFeeItems(member.id)).filter((r) => r.item.status === "UNPAID" && !r.item.reportedAt) // 「払いました」を押した分は、確認が済むまでホームに出さない
     : [];
   const treasurer = await isTreasurer(member);
+  // 管理者には、承認待ちの人がいるときだけ、ホームの上のほうに知らせる
+  const pendingApprovals = member.role === "ADMIN" ? await countPendingMembers() : 0;
   const treasurerCount = treasurer ? await treasurerCounts() : { unpaid: 0, waiting: 0 };
 
   // 回答が必要な予定（締切が近い順 → 日付順）
@@ -136,6 +139,20 @@ export default async function DashboardPage({
           </p>
         )}
       </section>
+
+      {pendingApprovals > 0 && (
+        <Link
+          href="/admin/members#pending"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 shadow-sm active:scale-[0.99]"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-amber-800">管理者の方へ</p>
+            <p className="text-[15px] font-bold text-neutral-900">承認待ち {pendingApprovals}人</p>
+            <p className="text-[11px] text-neutral-500">新しくログインした人を確認して、承認してください</p>
+          </div>
+          <span className="shrink-0 text-xs font-bold text-amber-800">確認する ›</span>
+        </Link>
+      )}
 
       {/* お祭りの当日: いまと次の演舞（メンバー全員に表示） */}
       {todaySchedules.length > 0 && <AutoRefresh />}

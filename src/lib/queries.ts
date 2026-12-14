@@ -53,7 +53,7 @@ export async function getEventWithResponses(eventId: string) {
   const activeMembers = await db
     .select()
     .from(members)
-    .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(asc(members.createdAt));
 
   const eventResponses = await db.select().from(responses).where(eq(responses.eventId, eventId));
@@ -96,7 +96,7 @@ export async function getEventsWithCounts() {
     await db
       .select({ id: members.id })
       .from(members)
-      .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+      .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
   ).length;
   const allResponses = await db.select().from(responses);
   const guestIds = new Set(
@@ -250,7 +250,7 @@ async function getActiveMembers() {
   return db
     .select()
     .from(members)
-    .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(asc(members.createdAt));
 }
 
@@ -268,7 +268,8 @@ export async function getSurveyTargetIdsByEvent(eventIds: string[]): Promise<Map
         inArray(responses.eventId, ids),
         inArray(responses.status, ["ATTENDING", "UNDECIDED"]),
         eq(members.isGuest, false),
-        eq(members.isActive, true)
+        eq(members.isActive, true),
+        eq(members.isApproved, true)
       )
     );
   for (const r of rows) {

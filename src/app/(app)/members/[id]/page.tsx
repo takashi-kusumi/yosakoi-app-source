@@ -22,11 +22,18 @@ export default async function MemberIntroPage({
 
   const intro = await getIntro(id);
   if (!intro || (intro.isHidden && !isAdmin && !isMine)) notFound();
+  // 承認待ちの人の自己紹介は、承認されるまで管理者にだけ見せる
+  if (!intro.isApproved && !isAdmin) notFound();
 
   return (
     <div className="space-y-4">
       <FlashMessage ok={ok} error={error} />
       <BackLink href="/members" label="メンバー紹介" />
+      {!intro.isApproved && (
+        <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+          この人はまだ承認待ちです（承認されるまで、管理者にだけ見えます）。
+        </p>
+      )}
       {intro.isHidden && (
         <p className="rounded-xl bg-neutral-100 px-3 py-2 text-xs font-semibold text-neutral-600">
           この自己紹介は管理者が非表示にしています（本人と管理者にだけ見えます）。

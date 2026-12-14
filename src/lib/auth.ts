@@ -64,7 +64,12 @@ export const getSession = cache(async function getSession(): Promise<SessionPayl
   }
 });
 
-export const getCurrentMember = cache(async function getCurrentMember() {
+/**
+ * ログイン中の人（利用停止中の人は除く）。承認待ちの人も含む。
+ * 承認待ちの人が使えるのは「承認待ち」の画面と自己紹介の入力だけなので、
+ * それ以外の画面・APIでは、承認済みの人だけを返す getCurrentMember を使う。
+ */
+export const getLoggedInMember = cache(async function getLoggedInMember() {
   const session = await getSession();
   if (!session) return null;
   const [member] = await db
@@ -73,6 +78,13 @@ export const getCurrentMember = cache(async function getCurrentMember() {
     .where(eq(members.id, session.memberId))
     .limit(1);
   if (!member || !member.isActive) return null;
+  return member;
+});
+
+/** ログイン中で、管理者に承認されたメンバー。承認待ちの人は null（どの画面・APIも使えない） */
+export const getCurrentMember = cache(async function getCurrentMember() {
+  const member = await getLoggedInMember();
+  if (!member || !member.isApproved) return null;
   return member;
 });
 

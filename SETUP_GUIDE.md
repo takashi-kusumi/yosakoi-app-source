@@ -102,6 +102,19 @@
 
 ---
 
+## 手順6.5: 管理者へのプッシュ通知を用意する（任意）
+
+新しくログインした人（承認待ち）がいるときに、管理者のスマホへ通知を送りたい場合だけ必要です。
+
+1. アプリのフォルダで、ターミナルに次を入力します。鍵の組（Public Key と Private Key）が表示されます。
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+2. 表示された2つを控えます（Private Key は人に渡さないでください）。一度決めたら変えないでください（変えると、登録済みの端末に届かなくなり、端末ごとに設定し直しになります）。
+3. 手順7で環境変数に入れて再デプロイしたら、管理者は自分のスマホでアプリを開き、「管理」→「🔔 この端末で通知を受け取る」→「通知を受け取る」を押します。iPhone は、Safari の共有ボタン →「ホーム画面に追加」で追加したアイコンから開いたときだけ設定できます（iOS 16.4 以上）。
+
+---
+
 ## 手順7: Vercelに環境変数を設定して公開する
 
 1. Vercelのプロジェクトの「Settings」→「Environments」→「**Production**」を開き、「Environment Variables」に次を追加します（左上のチーム全体の環境変数ではなく、プロジェクトのProductionに追加します）。
@@ -115,6 +128,7 @@
    | `R2_ENDPOINT` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` | 手順5の値（写真を使う場合） |
    | `GOOGLE_CALENDAR_ID` | 手順6のカレンダーID（連携する場合） |
    | `GOOGLE_SERVICE_ACCOUNT_JSON` | 手順6の鍵ファイルの中身すべて（`{` から `}` まで。連携する場合） |
+   | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | 手順6.5の Public Key / Private Key（通知を使う場合） |
 
    鍵ファイルの中身は、ターミナルで `cat <鍵ファイル> | pbcopy` を実行するとコピーできます（Mac）。
 

@@ -28,6 +28,25 @@ export async function POST(
   const formData = await request.formData();
   const action = formData.get("action");
 
+  if (action === "approve" || action === "decline") {
+    // 承認待ちの人を承認する／お断りする（管理者ならだれでもできる）。お断りは「利用停止」と同じ扱いで、
+    // メンバー管理の「利用再開」を押すと、承認待ちに戻る
+    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    if (!target || target.isGuest || target.isApproved || !target.isActive) {
+      return redirectWithMessage(request, "/admin/members", { error: "承認待ちの人が見つかりません（ほかの管理者が対応済みかもしれません）" });
+    }
+    if (action === "approve") {
+      await db.update(members).set({ isApproved: true, updatedAt: new Date() }).where(eq(members.id, memberId));
+      return redirectWithMessage(request, "/admin/members", {
+        ok: `${target.displayName}さんを承認しました（次に開いたときから使えます）`,
+      });
+    }
+    await db.update(members).set({ isActive: false, updatedAt: new Date() }).where(eq(members.id, memberId));
+    return redirectWithMessage(request, "/admin/members", {
+      ok: `${target.displayName}さんをお断りしました（利用停止にしました）`,
+    });
+  }
+
   if (action === "setCategory") {
     // メンバー区分を管理者が設定する（区分を選ぶ前に登録した人の分を入れるため。自分の分も設定できる）
     const category = memberCategoryFromForm(formData);

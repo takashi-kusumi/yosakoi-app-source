@@ -8,6 +8,7 @@ import { isMasterAdmin } from "@/lib/master";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { getChildrenByParents } from "@/lib/children";
 import { countIncompleteMembers } from "@/lib/registrationStatus";
+import { listPendingMembers } from "@/lib/approval";
 import {
   canViewPersonalInfo,
   formatBirthDate,
@@ -27,7 +28,9 @@ export default async function AdminMembersPage({
   searchParams: Promise<{ ok?: string; error?: string; open?: string }>;
 }) {
   const { ok, error, open } = await searchParams;
-  const [memberList, me] = await Promise.all([getAllMembers(), getCurrentMember()]);
+  const [allMembers, me, pending] = await Promise.all([getAllMembers(), getCurrentMember(), listPendingMembers()]);
+  // 承認待ちの人は、上の「承認待ち」にだけ出す（お断りした人は、利用停止中として下の一覧に出る）
+  const memberList = allMembers.filter((m) => m.isApproved || !m.isActive);
   const ids = memberList.map((m) => m.id);
   // 生年月日は、閲覧権限を持つ管理者のときだけ読み込む
   const viewer = await canViewPersonalInfo(me);
@@ -56,9 +59,69 @@ export default async function AdminMembersPage({
       <div>
         <h1 className="text-xl font-bold tracking-tight text-neutral-900">メンバー管理</h1>
         <p className="mt-1 text-xs text-neutral-400">
-          Googleでログインした人が自動で追加されます（{memberList.length}人）。利用停止にした人はログインできなくなります。
+          Googleでログインした人は、承認するとここに追加されます（{memberList.length}人）。利用停止にした人はログインできなくなります。
         </p>
       </div>
+
+      {pending.length > 0 && (
+        <section id="pending" className="space-y-2.5 rounded-2xl border border-amber-300 bg-amber-50/70 px-4 py-3.5">
+          <div>
+            <p className="text-sm font-bold text-amber-900">⏳ 承認待ち（{pending.length}人）</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-amber-800/80">
+              はじめてログインした人です。部員だと確認できたら「承認する」を押してください。承認するまで、予定・名簿・自己紹介などは見られません。部員でない人は「お断り」を押してください（利用停止になります）。
+            </p>
+          </div>
+          <ul className="space-y-2">
+            {pending.map((p) => (
+              <li key={p.id} className="rounded-xl border border-amber-200 bg-white px-3 py-3">
+                <div className="flex items-start gap-3">
+                  {p.introPhotoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.introPhotoUrl} alt="" className="h-16 w-12 shrink-0 rounded-lg object-cover" />
+                  ) : (
+                    <Avatar name={p.displayName} pictureUrl={p.pictureUrl} size={40} />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-neutral-800">{p.displayName}</p>
+                    {p.googleEmail && <p className="break-all text-[11px] text-neutral-500">✉ {p.googleEmail}</p>}
+                    <p className="mt-0.5 text-[11px] text-neutral-500">
+                      自己紹介:{" "}
+                      {p.nickname ? (
+                        <Link href={`/members/${p.id}`} className="font-semibold text-sky-700 underline underline-offset-2">
+                          {p.nickname}
+                        </Link>
+                      ) : (
+                        <span className="text-neutral-400">まだ書いていません</span>
+                      )}
+                    </p>
+                    <p className="text-[11px] text-neutral-400">ログインした日: {shortDate(p.createdAt)}</p>
+                  </div>
+                </div>
+                <div className="mt-2.5 grid grid-cols-[1fr_auto] gap-2">
+                  <form action={`/api/admin/members/${p.id}`} method="POST">
+                    <input type="hidden" name="action" value="approve" />
+                    <ConfirmSubmitButton
+                      message={`${p.displayName}さんを承認しますか？\n承認すると、予定・名簿・自己紹介などが見られるようになります。`}
+                      className="w-full rounded-lg bg-orange-600 py-2 text-sm font-bold text-white"
+                    >
+                      承認する
+                    </ConfirmSubmitButton>
+                  </form>
+                  <form action={`/api/admin/members/${p.id}`} method="POST">
+                    <input type="hidden" name="action" value="decline" />
+                    <ConfirmSubmitButton
+                      message={`${p.displayName}さんをお断りしますか？\n利用停止になり、アプリを使えなくなります（まちがえたときは、下の一覧の「承認待ちに戻す」で戻せます）。`}
+                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-600"
+                    >
+                      お断り
+                    </ConfirmSubmitButton>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Link
         href="/admin/members/status"
@@ -133,7 +196,9 @@ export default async function AdminMembersPage({
                       <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">会計担当</span>
                     )}
                     {!m.isActive && (
-                      <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">利用停止中</span>
+                      <span className="rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">
+                        {m.isApproved ? "利用停止中" : "お断り済み"}
+                      </span>
                     )}
                   </p>
                   <span className="shrink-0 text-xs text-neutral-300 transition-transform group-open:rotate-180">▾</span>
@@ -175,7 +240,7 @@ export default async function AdminMembersPage({
                       <form action={`/api/admin/members/${m.id}`} method="POST">
                         <input type="hidden" name="action" value="toggleActive" />
                         <button type="submit" className={btn}>
-                          {m.isActive ? "利用停止" : "利用再開"}
+                          {m.isActive ? "利用停止" : m.isApproved ? "利用再開" : "承認待ちに戻す"}
                         </button>
                       </form>
                       {viewer && m.role === "ADMIN" && m.isActive && (

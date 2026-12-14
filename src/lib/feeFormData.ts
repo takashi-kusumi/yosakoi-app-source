@@ -61,7 +61,7 @@ export async function loadFeeFormData(): Promise<{ events: FeeEventOption[]; sur
   const people = await db
     .select({ id: members.id, name: members.displayName })
     .from(members)
-    .where(and(eq(members.isActive, true), eq(members.isGuest, false), isNull(members.parentId)))
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true), isNull(members.parentId)))
     .orderBy(asc(members.displayName));
   return { events: eventOptions, surveys: out, members: people };
 }

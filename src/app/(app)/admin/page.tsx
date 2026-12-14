@@ -10,6 +10,9 @@ import { scheduleShareTemplate } from "@/lib/shareText";
 import { getAppUrl } from "@/lib/serverAppUrl";
 import { eventLastDayKey } from "@/lib/multiday";
 import { features } from "@/orgs";
+import { countPendingMembers } from "@/lib/approval";
+import { getVapidPublicKey, isPushConfigured } from "@/lib/push";
+import { PushSettingsCard } from "@/components/PushSettingsCard";
 
 const tile = "flex flex-col gap-1 rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm active:scale-[0.99]";
 
@@ -23,6 +26,8 @@ export default async function AdminPage({
   const todayKey = jstTodayKey();
   const showPast = past === "1";
   const calendarOn = isCalendarSyncConfigured();
+  const pendingApprovals = await countPendingMembers();
+  const pushKey = isPushConfigured() ? getVapidPublicKey() : null;
 
   const upcoming = rows
     .filter((r) => !r.event.eventDate || eventLastDayKey(r.event)! >= todayKey)
@@ -87,11 +92,30 @@ export default async function AdminPage({
             <span className="text-[11px] text-neutral-400">動画の追加・削除</span>
           </Link>
         )}
-        <Link href="/admin/members" className={`${tile} col-span-2`}>
-          <span className="text-sm font-bold text-neutral-800">👥 メンバー管理</span>
-          <span className="text-[11px] text-neutral-400">管理者の設定・利用停止</span>
+        <Link
+          href={pendingApprovals > 0 ? "/admin/members#pending" : "/admin/members"}
+          className={`${tile} col-span-2 ${pendingApprovals > 0 ? "border-amber-300 bg-amber-50" : ""}`}
+        >
+          <span className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+            👥 メンバー管理
+            {pendingApprovals > 0 && (
+              <span className="rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">承認待ち {pendingApprovals}人</span>
+            )}
+          </span>
+          <span className="text-[11px] text-neutral-400">新しく登録した人の承認・管理者の設定・利用停止</span>
         </Link>
       </div>
+
+      {pushKey ? (
+        <PushSettingsCard publicKey={pushKey} />
+      ) : (
+        <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
+          <p className="text-sm font-bold text-neutral-800">🔔 通知</p>
+          <p className="text-[11px] text-neutral-400">
+            未設定（VAPID_PUBLIC_KEY と VAPID_PRIVATE_KEY を設定すると、新しく登録した人がいるときにスマホへ通知できます）
+          </p>
+        </section>
+      )}
 
       <section className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
         <div className="min-w-0">

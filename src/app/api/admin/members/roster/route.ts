@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   const list = await db
     .select()
     .from(members)
-    .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(asc(members.createdAt));
   const addresses = await getAddresses(list.map((m) => m.id));
 
