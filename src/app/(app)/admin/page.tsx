@@ -14,6 +14,9 @@ import { countPendingMembers } from "@/lib/approval";
 import { getVapidPublicKey, isPushConfigured } from "@/lib/push";
 import { PushSettingsCard } from "@/components/PushSettingsCard";
 
+// 管理画面の「これからの予定」は、近い順にこの件数だけ出して、残りはたたむ
+const UPCOMING_SHOWN = 5;
+
 const tile = "flex flex-col gap-1 rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm active:scale-[0.99]";
 
 export default async function AdminPage({
@@ -106,17 +109,6 @@ export default async function AdminPage({
         </Link>
       </div>
 
-      {pushKey ? (
-        <PushSettingsCard publicKey={pushKey} />
-      ) : (
-        <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
-          <p className="text-sm font-bold text-neutral-800">🔔 通知</p>
-          <p className="text-[11px] text-neutral-400">
-            未設定（VAPID_PUBLIC_KEY と VAPID_PRIVATE_KEY を設定すると、新しく登録した人がいるときにスマホへ通知できます）
-          </p>
-        </section>
-      )}
-
       <section className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
         <div className="min-w-0">
           <p className="text-sm font-bold text-neutral-800">Googleカレンダー連携</p>
@@ -164,7 +156,16 @@ export default async function AdminPage({
             これからの予定はありません
           </p>
         )}
-        {upcoming.map((r) => renderRow(r))}
+        {upcoming.slice(0, UPCOMING_SHOWN).map((r) => renderRow(r))}
+        {upcoming.length > UPCOMING_SHOWN && (
+          <details className="group space-y-2.5 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="block w-full cursor-pointer list-none rounded-xl border border-dashed border-neutral-300 py-2.5 text-center text-xs font-semibold text-neutral-500">
+              <span className="group-open:hidden">残りの予定を表示 ▾（{upcoming.length - UPCOMING_SHOWN}件）</span>
+              <span className="hidden group-open:inline">残りの予定を隠す ▲</span>
+            </summary>
+            {upcoming.slice(UPCOMING_SHOWN).map((r) => renderRow(r))}
+          </details>
+        )}
       </section>
 
       <Link
@@ -174,6 +175,15 @@ export default async function AdminPage({
         {showPast ? "過去の予定を隠す ▲" : `過去の予定を表示 ▾（${pastRows.length}件）`}
       </Link>
       {showPast && <div className="space-y-2.5">{pastRows.map((r) => renderRow(r, true))}</div>}
+
+      {/* この端末への通知。一度設定すれば触らないので、いちばん下に目立たない形で置く */}
+      {pushKey ? (
+        <PushSettingsCard publicKey={pushKey} />
+      ) : (
+        <p className="px-1 text-[11px] text-neutral-400">
+          🔔 通知は未設定です（VAPID_PUBLIC_KEY と VAPID_PRIVATE_KEY を設定すると、承認待ちの人が来たときにスマホへ通知できます）
+        </p>
+      )}
     </div>
   );
 }
