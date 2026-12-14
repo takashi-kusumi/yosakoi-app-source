@@ -23,8 +23,14 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const path = (event.notification.data && event.notification.data.url) || "/dashboard";
-  // アプリの中のページだけを開く
-  const url = new URL(path.startsWith("/") && !path.startsWith("//") ? path : "/dashboard", self.location.origin).href;
+  // アプリの中のページだけを開く（組み立てたあとのURLが、このアプリと同じサイトかを確かめる）
+  let url = new URL("/dashboard", self.location.origin).href;
+  try {
+    const u = new URL(path, self.location.origin);
+    if (u.origin === self.location.origin) url = u.href;
+  } catch {
+    // 読めないときは、ホームを開く
+  }
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const client of list) {

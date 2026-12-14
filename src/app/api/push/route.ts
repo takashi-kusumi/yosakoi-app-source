@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentMember } from "@/lib/auth";
-import { deleteSubscription, isPushConfigured, saveSubscription } from "@/lib/push";
+import { deleteSubscription, isAllowedPushEndpoint, isPushConfigured, saveSubscription } from "@/lib/push";
 
 // 通知を受け取れるのは、今は管理者だけ（新しく登録した人の承認のお知らせ）
 async function getAdmin() {
@@ -19,7 +19,8 @@ export async function POST(request: NextRequest) {
   const endpoint = str(body?.endpoint, 2000);
   const p256dh = str(body?.keys?.p256dh, 200);
   const auth = str(body?.keys?.auth, 100);
-  if (!endpoint || !endpoint.startsWith("https://") || !p256dh || !auth) {
+  // 送り先は、ブラウザの会社の通知サーバーのURLだけを受け付ける
+  if (!endpoint || !isAllowedPushEndpoint(endpoint) || !p256dh || !auth) {
     return NextResponse.json({ error: "登録の情報が正しくありません" }, { status: 400 });
   }
   const ua = request.headers.get("user-agent")?.slice(0, 300) ?? null;
