@@ -80,7 +80,7 @@ export default async function RosterSummaryPage() {
   const list = await db
     .select()
     .from(members)
-    .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(asc(members.createdAt));
   const addresses = await getAddresses(list.map((m) => m.id));
   const home = summarize(list.map((m) => addresses.get(m.id)?.home ?? null));

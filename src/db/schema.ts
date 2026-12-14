@@ -65,6 +65,10 @@ export const members = pgTable(
     canIssuePass: boolean("can_issue_pass").notNull().default(false),
     // 会計担当（会費の請求・入金チェックの画面を使える人）かどうか。マスター管理者が付け外しする。管理者でなくてもなれる
     isTreasurer: boolean("is_treasurer").notNull().default(false),
+    // 管理者が承認したメンバーかどうか。はじめてGoogleでログインした人は false（承認待ち）で入り、
+    // 管理者が承認するまでは「承認待ち」の画面と自己紹介の入力しか使えない。
+    // この列を足す前からいた人・お子さん・体験者は true（初期値）。最初の管理者も true で入る
+    isApproved: boolean("is_approved").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -534,4 +538,24 @@ export const eventVenueSlots = pgTable(
     teamName: text("team_name").notNull(),
   },
   (table) => [index("event_venue_slots_event_idx").on(table.eventId, table.dayKey, table.venueOrder, table.timeOrder)]
+);
+
+// プッシュ通知を受け取る端末（ブラウザ）ごとの登録。管理者が「この端末で通知を受け取る」を押すと1行できる。
+// 端末を替えたり通知をオフにしたりして届かなくなったものは、送るときに自動で消す。
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    // 通知の送り先（ブラウザの会社が用意するURL）と、暗号化の鍵
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    // どの端末か（一覧に「iPhone」などと出すため）
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("push_subscriptions_member_idx").on(table.memberId)]
 );

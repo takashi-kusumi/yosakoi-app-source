@@ -9,8 +9,8 @@ import { INTRO_LIMITS, joinedYearOptions, MAIN_ROLE_SUGGESTIONS, type IntroView 
 const input =
   "w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-base placeholder:text-neutral-300 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100";
 
-/** 自己紹介の入力（下にカードのプレビューを出す） */
-export function IntroForm({ initial }: { initial: IntroView }) {
+/** 自己紹介の入力（下にカードのプレビューを出す）。hasBottomNav=false は画面下のタブが無い画面（承認待ち）用 */
+export function IntroForm({ initial, hasBottomNav = true }: { initial: IntroView; hasBottomNav?: boolean }) {
   const [v, setV] = useState(initial);
   const [photoData, setPhotoData] = useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
@@ -94,7 +94,9 @@ export function IntroForm({ initial }: { initial: IntroView }) {
         <IntroCard intro={{ ...preview, nickname: preview.nickname || "ニックネーム" }} />
       </section>
 
-      <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-10">
+      <div
+        className={`sticky z-10 ${hasBottomNav ? "bottom-[calc(64px+env(safe-area-inset-bottom))]" : "bottom-[calc(12px+env(safe-area-inset-bottom))]"}`}
+      >
         <button type="submit" disabled={!v.nickname.trim()} className="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white shadow-md disabled:opacity-40">
           保存する
         </button>

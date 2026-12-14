@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { getCurrentMember } from "@/lib/auth";
+import { getCurrentMember, getLoggedInMember } from "@/lib/auth";
+import { countPendingMembers } from "@/lib/approval";
 import { getMissingRegistration } from "@/lib/personalInfo";
 import {
   getPendingEventCountForMember,
@@ -13,7 +14,8 @@ import { BottomNav } from "@/components/BottomNav";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const member = await getCurrentMember();
   if (!member) {
-    redirect("/login");
+    // 承認待ちの人は、承認待ちの画面へ
+    redirect((await getLoggedInMember()) ? "/pending" : "/login");
   }
   // 初回ログインの人は、フルネームの入力と使い方の説明（Welcome）へ
   if (!member.onboardedAt) {
@@ -25,10 +27,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     redirect("/welcome/required");
   }
 
-  const [pendingEvents, unreadNotices, pendingSurveys] = await Promise.all([
+  const isAdmin = member.role === "ADMIN";
+  const [pendingEvents, unreadNotices, pendingSurveys, pendingApprovals] = await Promise.all([
     getPendingEventCountForMember(member.id),
     getUnreadNoticeCount(member.id, member.lastSeenNoticesAt),
     getPendingSurveyCountForMember(member.id),
+    // 管理者には、「管理」タブに承認待ちの人数を出す
+    isAdmin ? countPendingMembers() : Promise.resolve(0),
   ]);
 
   return (
@@ -37,7 +42,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-8 pt-4">{children}</main>
       <BottomNav
         isAdmin={member.role === "ADMIN"}
-        badges={{ events: pendingEvents, notices: unreadNotices, surveys: pendingSurveys }}
+        badges={{ events: pendingEvents, notices: unreadNotices, surveys: pendingSurveys, admin: pendingApprovals }}
       />
     </div>
   );

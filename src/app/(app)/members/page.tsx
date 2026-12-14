@@ -21,7 +21,7 @@ export default async function MembersPage({
 
   const [all, activeMembers] = await Promise.all([
     listIntros(),
-    db.select({ id: members.id }).from(members).where(and(eq(members.isActive, true), eq(members.isGuest, false))),
+    db.select({ id: members.id }).from(members).where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true))),
   ]);
   // 管理者が非表示にしたものは、本人と管理者にだけ出す
   const visible = all.filter((i) => !i.isHidden || isAdmin || i.memberId === member.id);

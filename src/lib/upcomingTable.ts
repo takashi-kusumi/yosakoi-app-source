@@ -54,7 +54,7 @@ export async function getUpcomingTable(typeParam: string): Promise<{ rows: strin
   const activeMembers = await db
     .select()
     .from(members)
-    .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(asc(members.createdAt));
 
   // 体験参加者は、どれかの予定に追加されている人だけを最後に並べる

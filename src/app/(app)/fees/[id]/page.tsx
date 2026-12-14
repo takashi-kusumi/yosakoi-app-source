@@ -66,6 +66,7 @@ export default async function FeeDetailPage({
       and(
         eq(members.isActive, true),
         eq(members.isGuest, false),
+        eq(members.isApproved, true),
         isNull(members.parentId),
         ...(inList.length ? [notInArray(members.id, inList)] : [])
       )

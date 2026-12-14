@@ -22,18 +22,20 @@ const cols = {
   hasPhoto: sql<boolean>`${memberIntros.photoBase64} is not null`,
   isHidden: memberIntros.isHidden,
   updatedAt: memberIntros.updatedAt,
+  // 承認待ちの人の自己紹介は、承認されるまで本人と管理者にだけ見せる
+  isApproved: members.isApproved,
 };
 
-type Row = { hasPhoto: boolean; isHidden: boolean; updatedAt: Date } & Omit<IntroView, "photoUrl">;
+type Row = { hasPhoto: boolean; isHidden: boolean; updatedAt: Date; isApproved: boolean } & Omit<IntroView, "photoUrl">;
 const toView = (r: Row) => ({ ...r, photoUrl: photoUrl(r.memberId, r.updatedAt, r.hasPhoto) });
 
-/** メンバー紹介の一覧（利用中のメンバーだけ。入部年の新しい順）。写真そのものは読み込まない */
+/** メンバー紹介の一覧（利用中で承認済みのメンバーだけ。入部年の新しい順）。写真そのものは読み込まない */
 export async function listIntros() {
   const rows = await db
     .select(cols)
     .from(memberIntros)
     .innerJoin(members, eq(members.id, memberIntros.memberId))
-    .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+    .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(sql`${memberIntros.joinedYear} desc nulls last`, desc(memberIntros.createdAt));
   return rows.map(toView);
 }

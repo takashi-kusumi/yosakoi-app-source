@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { db } from "@/db";
 import { members } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -7,6 +7,7 @@ import { resolveAppUrl } from "@/lib/appUrl";
 import { createSession } from "@/lib/auth";
 import { newId } from "@/lib/id";
 import { org, features } from "@/orgs";
+import { sendPushToAdmins } from "@/lib/push";
 
 export async function GET(request: NextRequest) {
   const appUrl = resolveAppUrl(request.nextUrl.origin);
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
       // 最初の管理者の決め方は、団体の設定（src/orgs/）で決まる。
       // - firstLogin: まだ管理者が一人もいない場合、最初にログインした人が自動的に管理者になる
       // - email: 環境変数 MASTER_ADMIN_EMAIL のメールアドレスの人だけが、最初の管理者になる
-      // それ以外の人は、ログインするだけでそのままメンバーとして使える（部員登録は不要）。
+      // それ以外の人は「承認待ち」で入り、管理者が承認するまで、承認待ちの画面と自己紹介の入力しか使えない。
       let becomesAdmin: boolean;
       if (org.firstAdmin === "email") {
         const configured = process.env.MASTER_ADMIN_EMAIL?.trim().toLowerCase();
@@ -77,11 +78,23 @@ export async function GET(request: NextRequest) {
           displayName,
           pictureUrl: profile.picture,
           role: becomesAdmin ? "ADMIN" : "MEMBER",
+          // 最初の管理者だけは承認なしで入れる
+          isApproved: becomesAdmin,
           // 最初の管理者は、生年月日などの個人情報も見られる（生年月日を集める団体だけ）
           canViewPersonalInfo: becomesAdmin && features.birthDateGender,
         })
         .returning();
       member = created;
+      // 承認待ちの人が来たことを、管理者のスマホに通知する（ログインの表示は待たせない）
+      if (!created.isApproved) {
+        after(() =>
+          sendPushToAdmins({
+            title: "承認待ちの人がいます",
+            body: `${created.displayName}さんがはじめてログインしました。部員か確認して、承認してください。`,
+            url: "/admin/members#pending",
+          }).catch((err) => console.error("承認待ちの通知を送れませんでした", err))
+        );
+      }
     } else if (
       (profile.picture && member.pictureUrl !== profile.picture) ||
       (profile.email ?? null) !== member.googleEmail
@@ -103,7 +116,7 @@ export async function GET(request: NextRequest) {
     }
 
     await createSession({ memberId: member.id, role: member.role });
-    const response = NextResponse.redirect(new URL("/dashboard", appUrl));
+    const response = NextResponse.redirect(new URL(member.isApproved ? "/dashboard" : "/pending", appUrl));
     response.cookies.delete("google_oauth_state");
     return response;
   } catch (err) {

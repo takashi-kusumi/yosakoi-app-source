@@ -114,7 +114,7 @@ async function autoPayerIds(ctx: Ctx): Promise<string[]> {
     const rows = await db
       .select({ id: members.id })
       .from(members)
-      .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+      .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
       .orderBy(asc(members.displayName));
     return rows.map((r) => r.id);
   }
