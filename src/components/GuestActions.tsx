@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { features } from "@/orgs";
+import { splitFullName } from "@/lib/profile";
 
 /** 体験者の名前・参加状況・メモの訂正と削除（追加した本人と管理者にだけ表示する） */
 export function GuestActions({
@@ -23,6 +24,7 @@ export function GuestActions({
 }) {
   const [editing, setEditing] = useState(false);
   const action = `/api/events/${eventId}/guests`;
+  const name = splitFullName(displayName);
 
   if (!editing) {
     return (
@@ -42,13 +44,26 @@ export function GuestActions({
         <input type="hidden" name="action" value="update" />
         <input type="hidden" name="memberId" value={memberId} />
         <input type="hidden" name="redirectTo" value={redirectTo} />
-        <input
-          name="displayName"
-          defaultValue={displayName}
-          required
-          maxLength={50}
-          className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
-        />
+        <div className="flex gap-2">
+          <input
+            name="lastName"
+            defaultValue={name.last}
+            required
+            maxLength={25}
+            placeholder="姓"
+            aria-label="姓"
+            className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+          />
+          <input
+            name="firstName"
+            defaultValue={name.first}
+            required
+            maxLength={25}
+            placeholder="名"
+            aria-label="名"
+            className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+          />
+        </div>
         {features.passIssuer && (
           <input
             type="email"

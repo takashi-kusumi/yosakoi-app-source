@@ -3,10 +3,14 @@ import { getEventWithResponses } from "@/lib/queries";
 import { dedupeGuestAnswers } from "@/lib/dedupeGuests";
 import { STATUS_LABEL } from "@/lib/labels";
 import { attendDaysLabel, eventDayKeys } from "@/lib/multiday";
+import { splitFullName } from "@/lib/profile";
 
 export type PassListRow = {
   memberId: string;
   name: string;
+  /** 姓と名（スペースの無い名前は、全体を姓に入れて名は空） */
+  lastName: string;
+  firstName: string;
   /** メールアドレス（見せてよい人にだけ渡す。見せない場合は null） */
   email: string | null;
   /** 「メンバー」「子ども（○○さんの家族）」「体験参加」 */
@@ -46,6 +50,8 @@ export async function getPassList(eventId: string, showEmail: boolean): Promise<
   const rows: PassListRow[] = going.map(({ member, response }) => ({
     memberId: member.id,
     name: member.displayName,
+    lastName: splitFullName(member.displayName).last,
+    firstName: splitFullName(member.displayName).first,
     email: showEmail ? (member.googleEmail ?? member.guestEmail ?? "") : null,
     kind: member.isGuest
       ? member.parentId

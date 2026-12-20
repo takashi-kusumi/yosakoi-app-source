@@ -22,9 +22,10 @@ export default async function PassListPage({ params }: { params: Promise<{ id: s
 
   // CSVと同じ列（メールアドレスは見せてよい人だけ・参加日は複数日の予定だけ）
   const showEmail = access.showEmail;
-  const headers = ["メンバー名", ...(showEmail ? ["メールアドレス"] : []), "種別", "回答", ...(multiDay ? ["参加日"] : [])];
+  const headers = ["姓", "名", ...(showEmail ? ["メールアドレス"] : []), "種別", "回答", ...(multiDay ? ["参加日"] : [])];
   const cells = (r: (typeof rows)[number]) => [
-    r.name,
+    r.lastName,
+    r.firstName,
     ...(showEmail ? [r.email ?? ""] : []),
     r.kind,
     r.statusLabel,
@@ -87,6 +88,9 @@ export default async function PassListPage({ params }: { params: Promise<{ id: s
                     {cells(r).map((c, i) => (
                       <td key={i} className="whitespace-nowrap px-3 py-2 text-neutral-800">
                         {c}
+                        {i === 1 && !c && (
+                          <span className="select-none rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold text-amber-800">分けられません</span>
+                        )}
                       </td>
                     ))}
                   </tr>

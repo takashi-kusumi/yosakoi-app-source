@@ -4,7 +4,7 @@ import { members } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getCurrentMember } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
-import { normalizeFullName } from "@/lib/profile";
+import { normalizeFullName, fullNameFromParts } from "@/lib/profile";
 import {
   birthDateFromForm,
   genderFromForm,
@@ -109,9 +109,12 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "updateName") {
-    const fullName = normalizeFullName(formData.get("fullName"));
+    // 姓と名の2つの欄から作る（古い画面から1つの欄で送られたときは、そのまま受け付ける）
+    const fullName = formData.has("lastName")
+      ? fullNameFromParts(formData.get("lastName"), formData.get("firstName"))
+      : normalizeFullName(formData.get("fullName"));
     if (!fullName) {
-      return redirectWithMessage(request, "/me", { error: "フルネームを2〜30文字で入力してください" });
+      return redirectWithMessage(request, "/me", { error: "姓と名を、それぞれ入力してください" });
     }
     await db
       .update(members)

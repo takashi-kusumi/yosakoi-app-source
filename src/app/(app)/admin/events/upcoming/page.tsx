@@ -16,12 +16,17 @@ export default async function UpcomingTablePage({ searchParams }: { searchParams
   // コピー用はタブ区切り（貼り付けると表になる）
   const clean = (v: string) => v.replace(/[\t\r\n]+/g, " ");
   const copyText = rows.map((r) => r.map(clean).join("\t")).join("\n");
+  // 名前だけ（姓・名の2列）。見出しの1行目と、メンバーの行だけ
+  const nameCopyText = [rows[0], ...body].map((r) => r.slice(0, 2).map(clean).join("\t")).join("\n");
+  // 名が空（お子さん・体験者は「（体験）」などだけ）なら、姓と名に分けられなかった名前
+  const unsplit = (r: string[]) => !r[1] || r[1].startsWith("（");
+  const unsplitCount = body.filter(unsplit).length;
   const csvHref = `/api/admin/events/export${typeFilter ? `?type=${typeFilter}` : ""}`;
   const chip = (active: boolean) =>
     `shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${
       active ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200 bg-white text-neutral-500"
     }`;
-  // 左の2列（名前・メール）より右は予定の列。名前の列だけ左に固定する
+  // 左の列（姓・名・メール）より右は予定の列。姓の列だけ左に固定する
   const cols = head[0]?.length ?? 0;
 
   return (
@@ -50,7 +55,18 @@ export default async function UpcomingTablePage({ searchParams }: { searchParams
             CSVをダウンロード
           </a>
           <CopyTextButton text={copyText} />
+          <div className="col-span-2 grid">
+            <CopyTextButton text={nameCopyText} label="名前だけコピー（姓・名の2列）" />
+          </div>
         </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
+          名前は「姓」と「名」の列に分かれています。ExcelやGoogleスプレッドシートに貼り付けると、別々の列に入ります。
+        </p>
+        {unsplitCount > 0 && (
+          <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-800">
+            {unsplitCount}人は、登録された名前に区切りが無いため、姓と名に分けられませんでした（名前全体を姓の列に入れています）。本人がプロフィールで姓と名を入れ直すと分かれます。
+          </p>
+        )}
       </section>
 
       <section className="rounded-2xl border border-neutral-200 bg-white shadow-sm">
@@ -86,6 +102,9 @@ export default async function UpcomingTablePage({ searchParams }: { searchParams
                         }`}
                       >
                         {c}
+                        {ci === 1 && unsplit(r) && (
+                          <span className="ml-1 select-none rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold text-amber-800">分けられません</span>
+                        )}
                       </td>
                     ))}
                   </tr>

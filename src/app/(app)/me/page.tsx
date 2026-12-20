@@ -12,6 +12,10 @@ import { MemberCategorySelect } from "@/components/MemberCategorySelect";
 import { MEMBER_CATEGORY_AS_OF, memberCategoryLabel } from "@/lib/memberCategory";
 import { getChildren } from "@/lib/children";
 import { features, org } from "@/orgs";
+import { splitFullName } from "@/lib/profile";
+
+const nameInput =
+  "min-w-0 flex-1 rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100";
 
 export default async function ProfilePage({
   searchParams,
@@ -27,6 +31,8 @@ export default async function ProfilePage({
     getChildren(member.id),
   ]);
   const birthDate = info?.birthDate ?? null;
+  // 名前は姓と名の欄に分けて出す（スペースの無い古い名前は、全体を姓の欄に入れる）
+  const nameParts = splitFullName(member.displayName);
 
   return (
     <div className="space-y-4">
@@ -45,23 +51,37 @@ export default async function ProfilePage({
 
         <form action="/api/me" method="POST" className="mt-5 space-y-2">
           <input type="hidden" name="action" value="updateName" />
-          <label htmlFor="fullName" className="block text-xs font-semibold text-neutral-600">
-            フルネーム（本名）
-          </label>
+          <p className="text-xs font-semibold text-neutral-600">フルネーム（本名）</p>
           <p className="text-[11px] leading-relaxed text-neutral-400">
             {features.birthDateGender
               ? "部の保険の手続きに使うため、本名の姓と名を入力してください（例: 山田 太郎）。"
               : "出欠の一覧などに表示されます。姓と名を入力してください（例: 山田 太郎）。"}
           </p>
-          <input
-            id="fullName"
-            name="fullName"
-            required
-            minLength={2}
-            maxLength={30}
-            defaultValue={member.displayName}
-            className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-          />
+          <div className="flex gap-2">
+            <input
+              name="lastName"
+              required
+              maxLength={15}
+              autoComplete="family-name"
+              defaultValue={nameParts.last}
+              placeholder="姓（例: 山田）"
+              aria-label="姓"
+              className={nameInput}
+            />
+            <input
+              name="firstName"
+              required
+              maxLength={15}
+              autoComplete="given-name"
+              defaultValue={nameParts.first}
+              placeholder="名（例: 太郎）"
+              aria-label="名"
+              className={nameInput}
+            />
+          </div>
+          {!nameParts.first && (
+            <p className="text-[11px] font-semibold text-amber-700">姓と名を分けて入力し直して、「名前を変更する」を押してください。</p>
+          )}
           <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
             名前を変更する
           </button>

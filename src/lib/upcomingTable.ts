@@ -7,10 +7,11 @@ import { VALID_EVENT_TYPES, formatTime } from "@/lib/labels";
 import { eventLastDayKey, attendDaysLabel, eventDayKeys, formatDayKey } from "@/lib/multiday";
 import { hasRoles, roleShortLabel } from "@/lib/roles";
 import { getEventSurveyAnswers } from "@/lib/queries";
+import { splitFullName } from "@/lib/profile";
 
 /**
  * これからの予定をまとめた出欠一覧の表（CSVと画面で共通）。管理者だけが使う。
- * 形式: 1行目に予定名、2〜5行目に日付・時間・場所・参加人数、6行目からメンバーごとの回答。
+ * 形式: 名前は「姓」「名」の2列に分ける（スペースの無い名前は、全体を姓に入れて名は空）。1行目に予定名、2〜5行目に日付・時間・場所・参加人数、6行目からメンバーごとの回答。
  * 回答の記号: 参加=〇 / 不参加=× / 調整中=△ / 未回答=-
  * よさこい祭りは、参加と調整中を役割つきの言葉で出す（例: 参加(踊り子) / 調整中(サポート)。役割が未選択なら 参加 / 調整中）
  * 予定に紐づくアンケートがあれば、その予定の列のすぐ右に、質問ごとの列を足す（対象なのに未回答なら「（未回答）」）
@@ -89,9 +90,9 @@ export async function getUpcomingTable(typeParam: string): Promise<{ rows: strin
     }
   }
 
-  const blank = features.csvEmail ? ["", "", "", ""] : ["", "", ""];
+  const blank = features.csvEmail ? ["", "", "", "", ""] : ["", "", "", ""];
   const rows: string[][] = [
-    ["Name", ...(features.csvEmail ? ["Email"] : []), "最終更新日", "〇計", ...cols.map((c) => cell(c.kind === "event" ? c.e.title : c.title))],
+    ["姓", "名", ...(features.csvEmail ? ["Email"] : []), "最終更新日", "〇計", ...cols.map((c) => cell(c.kind === "event" ? c.e.title : c.title))],
     [
       ...blank,
       ...cols.map((c) => {
@@ -174,8 +175,11 @@ export async function getUpcomingTable(typeParam: string): Promise<{ rows: strin
         marks.push(day ? `〇${day}` : (MARK[r.status] ?? ""));
       }
     }
+    // お子さん・体験者は、名のあとに（子ども）（体験）を付ける
+    const { last, first } = splitFullName(m.displayName);
     rows.push([
-      cell(m.isGuest ? `${m.displayName}（${m.parentId ? "子ども" : "体験"}）` : m.displayName),
+      cell(last),
+      cell(m.isGuest ? `${first}（${m.parentId ? "子ども" : "体験"}）` : first),
       ...(features.csvEmail ? [cell(m.googleEmail ?? m.guestEmail ?? "")] : []),
       lastUpdated ? updatedDay(lastUpdated) : "",
       String(total),
