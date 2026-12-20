@@ -10,9 +10,16 @@ import { jstTodayKey } from "@/lib/calendar";
 import { ageOf, canViewPersonalInfo, GENDER_LABEL, getCurrentTermsAgreements, getPrivateInfos } from "@/lib/personalInfo";
 import { getChildrenByParents } from "@/lib/children";
 import { childCategoryFromBirthDate, memberCategoryLabel } from "@/lib/memberCategory";
+import { splitFullName } from "@/lib/profile";
+
+/** 名前を「姓」「名」の2つのセルにする（スペースの無い名前は、全体を姓に入れて名は空） */
+const nameCells = (name: string) => {
+  const { last, first } = splitFullName(name);
+  return [csvCell(last), csvCell(first)];
+};
 
 /**
- * 保険の加入手続き用のメンバー名簿CSV（氏名・生年月日など）。メンバーのお子さんも、親のすぐ下に並べる。
+ * 保険の加入手続き用のメンバー名簿CSV（姓・名・生年月日など）。メンバーのお子さんも、親のすぐ下に並べる。
  * ダウンロードできるのは、生年月日の閲覧権限を持つ管理者だけ。
  */
 
@@ -44,14 +51,14 @@ export async function GET(request: NextRequest) {
     getChildrenByParents(ids),
   ]);
 
-  const rows = [["氏名", "生年月日", "年齢", "性別", "メールアドレス", "メンバー区分", "区分", "規約の同意日"].join(",")];
+  const rows = [["姓", "名", "生年月日", "年齢", "性別", "メールアドレス", "メンバー区分", "区分", "規約の同意日"].join(",")];
   for (const m of list) {
     const info = infos.get(m.id);
     const b = info?.birthDate;
     const agreedAt = agreements.get(m.id);
     rows.push(
       [
-        csvCell(m.displayName),
+        ...nameCells(m.displayName),
         b ? b.replace(/-/g, "/") : "未登録",
         b ? String(ageOf(b)) : "",
         info?.gender ? GENDER_LABEL[info.gender] : "未登録",
@@ -66,7 +73,7 @@ export async function GET(request: NextRequest) {
       const cb = c.birthDate;
       rows.push(
         [
-          csvCell(c.displayName),
+          ...nameCells(c.displayName),
           cb ? cb.replace(/-/g, "/") : "未登録",
           cb ? String(ageOf(cb)) : "",
           c.gender ? GENDER_LABEL[c.gender] : "未登録",
