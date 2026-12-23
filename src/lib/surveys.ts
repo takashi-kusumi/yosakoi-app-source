@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { events, surveyQuestions, surveyOptions } from "@/db/schema";
 import { asc, eq, inArray } from "drizzle-orm";
 import { newId } from "@/lib/id";
+import type { ShowIf } from "@/lib/surveyCondition";
 import { VALID_SURVEY_QUESTION_TYPES, type SurveyQuestionType } from "@/lib/labels";
 
 export type ParsedSurveyQuestion = {
@@ -10,7 +11,22 @@ export type ParsedSurveyQuestion = {
   questionText: string;
   required: boolean;
   options: string[];
+  /** この質問を出す条件（全員に出すなら null） */
+  showIf: ShowIf | null;
 };
+
+/** 保存されている条件（選択肢のID）を、質問と選択肢の番号に直す */
+export function showIfFromOptionId(
+  optionId: string | null,
+  questions: { options: { id: string }[] }[]
+): ShowIf | null {
+  if (!optionId) return null;
+  for (let question = 0; question < questions.length; question++) {
+    const option = questions[question].options.findIndex((o) => o.id === optionId);
+    if (option >= 0) return { question, option };
+  }
+  return null;
+}
 
 type ParseResult =
   | { ok: true; questions: ParsedSurveyQuestion[] }
@@ -50,8 +66,21 @@ export function parseQuestionsJson(raw: string): ParseResult {
       return { ok: false, error: "すべての質問に質問内容を入力してください" };
     }
 
+    // 条件は、前にある「1つ選ぶ」質問の選択肢だけ。空の選択肢は保存しないので、詰めたあとの番号に直す
+    let showIf: ShowIf | null = null;
+    if (item.showIf) {
+      const { question, option } = item.showIf as Record<string, unknown>;
+      const source = typeof question === "number" ? questions[question] : undefined;
+      const sourceItem = source ? (data[question as number] as Record<string, unknown>) : null;
+      const labels = Array.isArray(sourceItem?.options) ? sourceItem.options.map((o) => String(o).trim()) : [];
+      if (source?.type !== "SINGLE" || typeof option !== "number" || !labels[option]) {
+        return { ok: false, error: `「${questionText}」を出す条件を選び直してください` };
+      }
+      showIf = { question: question as number, option: labels.slice(0, option).filter(Boolean).length };
+    }
+
     if (type === "TEXT") {
-      questions.push({ type: "TEXT", questionText, required, options: [] });
+      questions.push({ type: "TEXT", questionText, required, options: [], showIf });
       continue;
     }
 
@@ -63,7 +92,7 @@ export function parseQuestionsJson(raw: string): ParseResult {
       return { ok: false, error: `「${questionText}」の選択肢は2つ以上入力してください` };
     }
 
-    questions.push({ type: type as SurveyQuestionType, questionText, required, options });
+    questions.push({ type: type as SurveyQuestionType, questionText, required, options, showIf });
   }
 
   return { ok: true, questions };
@@ -71,7 +100,7 @@ export function parseQuestionsJson(raw: string): ParseResult {
 
 /**
  * 保存済みの質問一式と、フォームから送られてきた質問一式が「実質的に同じ」かどうかを判定する。
- * 質問数・種類・質問文・必須有無・選択肢（内容と順序）が完全に一致する場合のみ true。
+ * 質問数・種類・質問文・必須有無・選択肢（内容と順序）・出す条件が完全に一致する場合のみ true。
  * タイトル・説明・対象者だけを変更した保存では、質問ビルダーが既存の質問をそのまま
  * 送り返してくるため、ここで一致と判定して replaceSurveyQuestions を呼ばず、
  * 既存の回答（surveyAnswers等）を消さずに残す。
@@ -100,6 +129,7 @@ export async function haveQuestionsChanged(
         )
         .orderBy(asc(surveyOptions.order))
     : [];
+  const questionsWithOptions = existingQuestions.map((q) => ({ options: existingOptions.filter((o) => o.questionId === q.id) }));
   const optionLabelsByQuestion = new Map<string, string[]>();
   for (const o of existingOptions) {
     const list = optionLabelsByQuestion.get(o.questionId) ?? [];
@@ -111,11 +141,14 @@ export async function haveQuestionsChanged(
     const existing = existingQuestions[i];
     const incoming = next[i];
     const existingOptionLabels = optionLabelsByQuestion.get(existing.id) ?? [];
+    const existingShowIf = showIfFromOptionId(existing.showIfOptionId, questionsWithOptions);
 
     if (
       existing.type !== incoming.type ||
       existing.questionText !== incoming.questionText ||
       existing.required !== incoming.required ||
+      existingShowIf?.question !== incoming.showIf?.question ||
+      existingShowIf?.option !== incoming.showIf?.option ||
       existingOptionLabels.length !== incoming.options.length ||
       existingOptionLabels.some((label, idx) => label !== incoming.options[idx])
     ) {
@@ -139,6 +172,8 @@ export async function replaceSurveyQuestions(
 ) {
   await db.delete(surveyQuestions).where(eq(surveyQuestions.surveyId, surveyId));
 
+  // 条件は選択肢のIDで持つので、先に全部の選択肢のIDを決めておく
+  const optionIds = questions.map((q) => q.options.map(() => newId()));
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
     const questionId = newId();
@@ -149,12 +184,13 @@ export async function replaceSurveyQuestions(
       questionText: q.questionText,
       required: q.required,
       order: i,
+      showIfOptionId: q.showIf ? optionIds[q.showIf.question][q.showIf.option] : null,
     });
 
     if (q.type !== "TEXT") {
       for (let j = 0; j < q.options.length; j++) {
         await db.insert(surveyOptions).values({
-          id: newId(),
+          id: optionIds[i][j],
           questionId,
           order: j,
           label: q.options[j],

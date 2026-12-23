@@ -7,6 +7,7 @@ import { getSurveyWithQuestions, isSurveyTarget } from "@/lib/queries";
 import { newId } from "@/lib/id";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { isSurveyOpen } from "@/lib/labels";
+import { visibleQuestions } from "@/lib/surveyCondition";
 
 export async function POST(
   request: NextRequest,
@@ -46,8 +47,17 @@ export async function POST(
 
   const answersToInsert: { questionId: string; textAnswer: string | null; optionIds: string[] }[] = [];
 
+  const visibleIds = new Set(
+    visibleQuestions(detail.questions, (qid) => formData.getAll(`q_${qid}`).map(String)).map((q) => q.id)
+  );
+
   for (const q of detail.questions) {
     const fieldName = `q_${q.id}`;
+    // 条件に合わず出なかった質問は、必須でも空の回答として保存する（任意の質問を空で送ったときと同じ形）
+    if (!visibleIds.has(q.id)) {
+      answersToInsert.push({ questionId: q.id, textAnswer: null, optionIds: [] });
+      continue;
+    }
     if (q.type === "TEXT") {
       const value = String(formData.get(fieldName) || "").trim();
       if (q.required && !value) {
