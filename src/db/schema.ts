@@ -59,6 +59,8 @@ export const members = pgTable(
     lastSeenNoticesAt: timestamp("last_seen_notices_at", { withTimezone: true }),
     // メンバー区分（一般（SB社）・一般（SB社以外）・大学生・小中高生・未就学生）。初回登録で選ぶ。この項目を追加する前に登録した人は null
     memberCategory: text("member_category"),
+    // 年度の主な役割の希望（src/orgs/ の plannedRoles の value）。初回登録で選ぶ。お祭りごとの役割は responses に別に持つ。この項目を追加する前に登録した人は null
+    plannedRole: text("planned_role"),
     // 生年月日などの個人情報（member_private_info）を閲覧できる管理者かどうか。管理者でなくなると外れる
     canViewPersonalInfo: boolean("can_view_personal_info").notNull().default(false),
     // 入館証発行担当（出欠CSVでメールアドレスを見られる管理者）かどうか。マスター管理者が付け外しする。管理者でなくなると外れる

@@ -16,6 +16,7 @@ import {
 import { TERMS_VERSION } from "@/lib/terms";
 import { optionalAddressFromForm, optionalAddressesFromForm } from "@/lib/address";
 import { memberCategoryFromForm } from "@/lib/memberCategory";
+import { plannedRoleFromForm } from "@/lib/plannedRole";
 import { features } from "@/orgs";
 
 /**
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest) {
     const gender = genderFromForm(formData);
     const addressForm = optionalAddressesFromForm(formData);
     const memberCategory = memberCategoryFromForm(formData);
+    const plannedRole = plannedRoleFromForm(formData);
     if (!fullName) {
       return redirectWithMessage(request, "/welcome", { error: "フルネームを2〜30文字で入力してください" });
     }
@@ -53,6 +55,9 @@ export async function POST(request: NextRequest) {
     }
     if (features.category && !memberCategory) {
       return redirectWithMessage(request, "/welcome", { error: "区分を選んでください" });
+    }
+    if (features.roles && !plannedRole) {
+      return redirectWithMessage(request, "/welcome", { error: "予定している主な役割を選んでください" });
     }
     if (!agreed) {
       return redirectWithMessage(request, "/welcome", { error: "規約への同意が必要です" });
@@ -69,7 +74,13 @@ export async function POST(request: NextRequest) {
       await recordTermsAgreement(member.id, tx);
       await tx
         .update(members)
-        .set({ displayName: fullName, memberCategory: features.category ? memberCategory : null, onboardedAt: new Date(), updatedAt: new Date() })
+        .set({
+          displayName: fullName,
+          memberCategory: features.category ? memberCategory : null,
+          plannedRole: features.roles ? plannedRole : null,
+          onboardedAt: new Date(),
+          updatedAt: new Date(),
+        })
         .where(eq(members.id, member.id));
     });
     return redirectWithMessage(request, "/dashboard", { ok: `${fullName}さん、ようこそ！` });

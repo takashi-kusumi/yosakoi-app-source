@@ -71,6 +71,13 @@ export type OrgConfig = {
   defaultPaymentInfo: string;
   /** お祭りの役割（features.roles が true のとき使う） */
   festivalRoles: readonly RoleOption[];
+  /** 年度の主な役割の希望。初回登録で選ぶ（features.roles が true のとき使う。お祭りごとの役割とは別） */
+  plannedRoles: {
+    /** 対象の年度（年度が変わったら更新する） */
+    yearLabel: string;
+    /** note は選択肢の下に小さく出す補足 */
+    list: readonly { value: string; label: string; note?: string }[];
+  };
   /** 区分（features.category が true のとき使う） */
   categories: {
     /** 区分を選ぶ基準の時点（年度が変わったら更新する） */
