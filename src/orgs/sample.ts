@@ -20,6 +20,7 @@ export const sample: OrgConfig = {
   },
   defaultPaymentInfo: "",
   festivalRoles: [{ value: "OTHER", label: "その他", short: "その他" }],
+  plannedRoles: { yearLabel: "2027年度", list: [] },
   categories: {
     asOf: "2027年4月",
     schoolYear: 2027,

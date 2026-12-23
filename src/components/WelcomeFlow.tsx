@@ -11,6 +11,8 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { AddressFields } from "@/components/AddressFields";
 import { MemberCategorySelect } from "@/components/MemberCategorySelect";
 import { MEMBER_CATEGORY_AS_OF } from "@/lib/memberCategory";
+import { PlannedRoleSelect } from "@/components/PlannedRoleSelect";
+import { PLANNED_ROLE_YEAR } from "@/lib/plannedRole";
 import { features, org } from "@/orgs";
 
 type Step = "profile" | "terms" | "tour";
@@ -43,7 +45,8 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
     const fields = names.map((n) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement);
     const genderInput = form.querySelector<HTMLInputElement>('input[name="gender"]');
     const categoryInput = form.querySelector<HTMLInputElement>('input[name="memberCategory"]');
-    const invalid = [...fields, genderInput, categoryInput].find((f) => f && !f.checkValidity());
+    const plannedRoleInput = form.querySelector<HTMLInputElement>('input[name="plannedRole"]');
+    const invalid = [...fields, genderInput, categoryInput, plannedRoleInput].find((f) => f && !f.checkValidity());
     if (invalid) {
       invalid.reportValidity();
       return;
@@ -147,6 +150,18 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
               <span className="ml-1.5 font-normal text-neutral-400">{MEMBER_CATEGORY_AS_OF}時点を選択してください</span>
             </p>
             <MemberCategorySelect />
+          </div>
+        )}
+        {features.roles && (
+          <div>
+            <p className="text-xs font-semibold text-neutral-600">主な役割（必須）</p>
+            <p className="mb-1.5 mt-0.5 text-xs leading-relaxed text-neutral-600">
+              {PLANNED_ROLE_YEAR}に予定している主な役割を選択してください。
+            </p>
+            <PlannedRoleSelect />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-500">
+              ※ お祭りごとに変更できます。主に希望する役割を選択してください。
+            </p>
           </div>
         )}
         {features.address && (

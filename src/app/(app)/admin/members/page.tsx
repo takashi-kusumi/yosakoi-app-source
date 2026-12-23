@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { features } from "@/orgs";
+import { PLANNED_ROLE_YEAR, plannedRoleLabel } from "@/lib/plannedRole";
 import { getAllMembers } from "@/lib/queries";
 import { getCurrentMember } from "@/lib/auth";
 import { FlashMessage } from "@/components/FlashMessage";
@@ -209,6 +210,11 @@ export default async function AdminMembersPage({
                     <p className="text-[11px] text-neutral-500">
                       生年月日: {info ? formatBirthDate(info.birthDate) : <span className="text-amber-700">未登録</span>}
                       {" ・ "}性別: {info?.gender ? GENDER_LABEL[info.gender] : <span className="text-amber-700">未登録</span>}
+                    </p>
+                  )}
+                  {features.roles && (
+                    <p className="text-[11px] text-neutral-500">
+                      {PLANNED_ROLE_YEAR}の主な役割: {plannedRoleLabel(m.plannedRole) ?? <span className="text-neutral-400">未回答</span>}
                     </p>
                   )}
                   {features.address && (
