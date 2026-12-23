@@ -8,6 +8,7 @@ import { BackLink, Card, secondaryButton } from "@/components/ui";
 import { ShareTextCard } from "@/components/ShareTextCard";
 import { surveyShareTemplates } from "@/lib/shareText";
 import { getAppUrl } from "@/lib/serverAppUrl";
+import { conditionLabel } from "@/lib/surveyCondition";
 
 export default async function AdminSurveyDetailPage({
   params,
@@ -27,6 +28,7 @@ export default async function AdminSurveyDetailPage({
     appUrl: await getAppUrl(),
     unansweredNames: results.unansweredMembers.map((m) => m.displayName),
   });
+  const questions = results.questionResults.map((qr) => qr.question);
   const pct = results.targetCount > 0 ? Math.min(100, Math.round((results.responseCount / results.targetCount) * 100)) : 0;
 
   return (
@@ -90,6 +92,9 @@ export default async function AdminSurveyDetailPage({
         <Card key={qr.question.id}>
           <p className="mb-3 text-sm font-bold text-neutral-800">
             Q{index + 1}. {qr.question.questionText}
+            {conditionLabel(qr.question, questions) && (
+              <span className="mt-1 block text-[11px] font-semibold text-sky-700">↳ {conditionLabel(qr.question, questions)}</span>
+            )}
           </p>
           {qr.kind === "TEXT" ? (
             qr.items.length === 0 ? (

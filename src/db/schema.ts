@@ -419,6 +419,9 @@ export const surveyQuestions = pgTable(
     questionText: text("question_text").notNull(),
     required: boolean("required").notNull().default(true),
     order: integer("order").notNull().default(0),
+    // 条件つきの質問。前にある「1つ選ぶ」質問のこの選択肢（survey_options.id）を選んだ人だけに出す。null なら全員に出す。
+    // 質問は必ず一式まるごと作り直すので、外部キーは付けない
+    showIfOptionId: text("show_if_option_id"),
   },
   (table) => [index("survey_questions_survey_idx").on(table.surveyId)]
 );

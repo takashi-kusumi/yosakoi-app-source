@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SurveyQuestionBuilder } from "@/components/SurveyQuestionBuilder";
 import type { SurveyQuestionType } from "@/lib/labels";
+import type { ShowIf } from "@/lib/surveyCondition";
 
 export function SurveyForm({
   action,
@@ -25,6 +26,7 @@ export function SurveyForm({
     questionText: string;
     required: boolean;
     options: string[];
+    showIf: ShowIf | null;
   }[];
   hasExistingResponses?: boolean;
   /** 紐づけられる予定（value: 予定ID, label: 表示名） */
@@ -38,7 +40,7 @@ export function SurveyForm({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     const data = new FormData(e.currentTarget);
     const questionsJson = String(data.get("questionsJson") || "[]");
-    let questions: { type: string; questionText: string; options: string[] }[];
+    let questions: { type: string; questionText: string; options: string[]; showIf: ShowIf | null }[];
     try {
       questions = JSON.parse(questionsJson);
     } catch {
@@ -65,6 +67,11 @@ export function SurveyForm({
           setClientError(`質問${i + 1}: 選択肢を2つ以上入力してください`);
           return;
         }
+      }
+      if (q.showIf && !questions[q.showIf.question]?.options[q.showIf.option]?.trim()) {
+        e.preventDefault();
+        setClientError(`質問${i + 1}: 出す条件の選択肢が空欄です。選び直してください`);
+        return;
       }
     }
     setClientError(null);

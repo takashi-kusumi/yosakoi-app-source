@@ -4,6 +4,7 @@ import { toDatetimeLocalValue } from "@/lib/labels";
 import { FlashMessage } from "@/components/FlashMessage";
 import { SurveyForm } from "@/components/SurveyForm";
 import { BackLink, PageTitle } from "@/components/ui";
+import { showIfFromOptionId } from "@/lib/surveys";
 
 function eventOptionLabel(e: { title: string; eventDate: Date | null }) {
   if (!e.eventDate) return `${e.title}（日時未定）`;
@@ -50,6 +51,7 @@ export default async function EditSurveyPage({
           questionText: q.questionText,
           required: q.required,
           options: q.options.map((o) => o.label),
+          showIf: showIfFromOptionId(q.showIfOptionId, detail.questions),
         }))}
       />
     </div>

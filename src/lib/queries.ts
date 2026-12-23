@@ -528,7 +528,11 @@ export async function getSurveyResults(surveyId: string) {
       count: countByOption.get(o.id) ?? 0,
       names: namesByOption.get(o.id) ?? [],
     }));
-    return { question: q, kind: "CHOICE" as const, options, answeredCount: answersForQuestion.length };
+    // 条件つきの質問の割合は、その質問が出た人（条件の選択肢を選んだ人）を分母にする
+    const answeredCount = q.showIfOptionId
+      ? allSelected.filter((so) => so.optionId === q.showIfOptionId).length
+      : answersForQuestion.length;
+    return { question: q, kind: "CHOICE" as const, options, answeredCount };
   });
 
   return {
