@@ -318,7 +318,11 @@ export async function getPendingSurveyCountForMember(memberId: string): Promise<
 
 export async function getSurveysWithCounts() {
   const allSurveys = await db.select().from(surveys).orderBy(desc(surveys.createdAt));
-  const allResponses = await db.select({ surveyId: surveyResponses.surveyId }).from(surveyResponses);
+  // 回答の人数はメンバーだけを数える（お子さんの分は、対象の人数に入らないので混ぜない）
+  const allResponses = await db
+    .select({ surveyId: surveyResponses.surveyId })
+    .from(surveyResponses)
+    .innerJoin(members, and(eq(members.id, surveyResponses.memberId), eq(members.isGuest, false)));
   const countBySurvey = new Map<string, number>();
   for (const r of allResponses) countBySurvey.set(r.surveyId, (countBySurvey.get(r.surveyId) ?? 0) + 1);
   const allCount = (await getActiveMembers()).length;
@@ -500,6 +504,12 @@ export async function getSurveyResults(surveyId: string) {
     optionIdsByAnswerId.set(so.answerId, list);
   }
   const responseById = new Map(allResponses.map((r) => [r.id, r]));
+  const isChild = (memberId: string) => !!memberById.get(memberId)?.parentId;
+  // お子さんの回答は、親が代わりに答えたもの。名前に（子ども）を付けて、同じ集計に入れる
+  const nameOf = (r: { memberId: string } | undefined) => {
+    const m = r && memberById.get(r.memberId);
+    return m ? `${m.displayName}${m.parentId ? "（子ども）" : ""}` : "不明なメンバー";
+  };
 
   const questionResults = detail.questions.map((q) => {
     const answersForQuestion = allAnswers.filter((a) => a.questionId === q.id);
@@ -508,8 +518,7 @@ export async function getSurveyResults(surveyId: string) {
         .filter((a) => a.textAnswer && a.textAnswer.trim())
         .map((a) => {
           const r = responseById.get(a.responseId);
-          const m = r ? memberById.get(r.memberId) : undefined;
-          return { memberName: m?.displayName ?? "不明なメンバー", text: a.textAnswer ?? "" };
+          return { memberName: nameOf(r), text: a.textAnswer ?? "" };
         });
       return { question: q, kind: "TEXT" as const, items };
     }
@@ -517,7 +526,7 @@ export async function getSurveyResults(surveyId: string) {
     const namesByOption = new Map<string, string[]>();
     for (const a of answersForQuestion) {
       const r = responseById.get(a.responseId);
-      const name = (r && memberById.get(r.memberId)?.displayName) || "不明なメンバー";
+      const name = nameOf(r);
       for (const optId of optionIdsByAnswerId.get(a.id) ?? []) {
         countByOption.set(optId, (countByOption.get(optId) ?? 0) + 1);
         namesByOption.set(optId, [...(namesByOption.get(optId) ?? []), name]);
@@ -539,7 +548,8 @@ export async function getSurveyResults(surveyId: string) {
     survey: detail.survey,
     eventTitle: eventId ? titles.get(eventId) ?? null : null,
     targetCount: targetMembers.length,
-    responseCount: allResponses.length,
+    responseCount: allResponses.filter((r) => !isChild(r.memberId)).length,
+    childResponseCount: allResponses.filter((r) => isChild(r.memberId)).length,
     unansweredMembers,
     questionResults,
   };

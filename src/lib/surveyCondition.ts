@@ -5,6 +5,9 @@ export type ShowIf = { question: number; option: number };
 
 type ConditionalQuestion = { id: string; showIfOptionId: string | null };
 
+/** お子さんの回答欄の名前の先頭に付ける文字（本人の回答欄には付けない） */
+export const childFieldPrefix = (childId: string) => `c_${childId}_`;
+
 /**
  * その人に出す質問だけを、順番どおりに返す。selected は、質問ごとに選んだ選択肢のID。
  * 出ていない質問の答えは数えない（質問1→2→3とつながっているとき、2が消えたら3も消える）

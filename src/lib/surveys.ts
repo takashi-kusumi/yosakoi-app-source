@@ -3,7 +3,9 @@ import { db } from "@/db";
 import { events, surveyQuestions, surveyOptions } from "@/db/schema";
 import { asc, eq, inArray } from "drizzle-orm";
 import { newId } from "@/lib/id";
-import type { ShowIf } from "@/lib/surveyCondition";
+import { visibleQuestions, type ShowIf } from "@/lib/surveyCondition";
+import { getChildren, getChildResponses } from "@/lib/children";
+import { getMemberSurveyResponse, type getSurveyWithQuestions } from "@/lib/queries";
 import { VALID_SURVEY_QUESTION_TYPES, type SurveyQuestionType } from "@/lib/labels";
 
 export type ParsedSurveyQuestion = {
@@ -206,4 +208,59 @@ export async function eventIdFromForm(formData: FormData): Promise<string | null
   if (!raw) return null;
   const [row] = await db.select({ id: events.id }).from(events).where(eq(events.id, raw)).limit(1);
   return row?.id ?? null;
+}
+
+// ==================== 回答 ====================
+
+type SurveyQuestionWithOptions = NonNullable<Awaited<ReturnType<typeof getSurveyWithQuestions>>>["questions"][number];
+
+export type ParsedSurveyAnswer = { questionId: string; textAnswer: string | null; optionIds: string[] };
+
+/** 1人分の回答を読み取って検証する。prefix はお子さんの分の欄（childFieldPrefix）。本人の分は空 */
+export function parseSurveyAnswers(
+  questions: SurveyQuestionWithOptions[],
+  formData: FormData,
+  prefix = ""
+): { answers: ParsedSurveyAnswer[]; error?: undefined } | { error: string } {
+  const values = (questionId: string) => formData.getAll(`${prefix}q_${questionId}`).map((v) => String(v).trim());
+  const visibleIds = new Set(visibleQuestions(questions, values).map((q) => q.id));
+
+  const answers: ParsedSurveyAnswer[] = [];
+  for (const q of questions) {
+    // 条件に合わず出なかった質問は、必須でも空の回答として保存する（任意の質問を空で送ったときと同じ形）
+    if (!visibleIds.has(q.id)) {
+      answers.push({ questionId: q.id, textAnswer: null, optionIds: [] });
+      continue;
+    }
+    const sent = values(q.id);
+    const answer: ParsedSurveyAnswer = { questionId: q.id, textAnswer: null, optionIds: [] };
+    if (q.type === "TEXT") {
+      answer.textAnswer = sent[0] || null;
+    } else {
+      // この質問の選択肢以外のIDが送られてきたら無視する。「1つ選ぶ」は最初の1つだけ
+      const picked = q.type === "SINGLE" ? sent.slice(0, 1) : [...new Set(sent)];
+      answer.optionIds = picked.filter((v) => q.options.some((o) => o.id === v));
+    }
+    if (q.required && !answer.textAnswer && answer.optionIds.length === 0) {
+      return { error: `「${q.questionText}」は必須です` };
+    }
+    answers.push(answer);
+  }
+  return { answers };
+}
+
+/**
+ * 親がアンケートで一緒に回答できるお子さんと、その回答。
+ * 予定に紐づくアンケートは、その予定に一緒に参加（参加・調整中）するお子さんだけ（回答済みの子は残す）
+ */
+export async function getSurveyChildren(survey: { id: string; eventId: string | null }, parentId: string) {
+  const children = await getChildren(parentId);
+  if (children.length === 0) return [];
+  const [going, responses] = await Promise.all([
+    survey.eventId ? getChildResponses(survey.eventId, children.map((c) => c.id)) : null,
+    Promise.all(children.map((c) => getMemberSurveyResponse(survey.id, c.id))),
+  ]);
+  return children
+    .map((c, i) => ({ id: c.id, displayName: c.displayName, response: responses[i] }))
+    .filter((c) => !going || going.has(c.id) || c.response);
 }

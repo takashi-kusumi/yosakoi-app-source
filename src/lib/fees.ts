@@ -60,6 +60,8 @@ type Ctx = {
   roles: Map<string, string>;
   /** 宿泊する、と答えたメンバー */
   lodging: Set<string>;
+  /** 宿泊のアンケートに答えた人（お子さんの分を、親が別に答えているかを見る） */
+  lodgingAnswered: Set<string>;
 };
 
 async function loadCtx(charge: Charge): Promise<Ctx> {
@@ -95,7 +97,8 @@ async function loadCtx(charge: Charge): Promise<Ctx> {
       .where(eq(surveyAnswerOptions.optionId, charge.lodgingOptionId));
     for (const r of rows) lodging.add(r.memberId);
   }
-  return { charge, multiDay, attending, roles, lodging };
+  const lodgingAnswered = (await lodgingSurveyStatus(charge))?.answered ?? new Set<string>();
+  return { charge, multiDay, attending, roles, lodging, lodgingAnswered };
 }
 
 export const ruleSetOf = (c: Charge): FeeRuleSet => ({
@@ -155,7 +158,6 @@ async function buildFor(ctx: Ctx, payerId: string): Promise<{ amount: number; br
       category: m.memberCategory,
       role: ctx.roles.get(m.id) ?? null,
       partial: ctx.multiDay && !!r?.attendDays,
-      // お子さんの宿泊は、親と同じ答えにする
       lodging: withLodging,
     };
   };
@@ -165,7 +167,8 @@ async function buildFor(ctx: Ctx, payerId: string): Promise<{ amount: number; br
   }
   for (const c of children) {
     if (byEvent && !ctx.attending.has(c.id)) continue;
-    persons.push(mk(c, payerLodging));
+    // お子さんの宿泊は、アンケートでお子さんの分も答えていればその答え、なければ親と同じ答えにする
+    persons.push(mk(c, ctx.lodgingAnswered.has(c.id) ? ctx.lodging.has(c.id) : payerLodging));
   }
   const breakdown = persons.flatMap((p) => computePerson(rules, p));
   return { amount: Math.max(0, sumLines(breakdown)), breakdown };
