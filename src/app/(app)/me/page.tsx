@@ -10,6 +10,8 @@ import { AddressFields } from "@/components/AddressFields";
 import { ChildrenCard } from "@/components/ChildrenCard";
 import { MemberCategorySelect } from "@/components/MemberCategorySelect";
 import { MEMBER_CATEGORY_AS_OF, memberCategoryLabel } from "@/lib/memberCategory";
+import { PlannedRoleSelect } from "@/components/PlannedRoleSelect";
+import { PLANNED_ROLE_YEAR, plannedRoleLabel } from "@/lib/plannedRole";
 import { getChildren } from "@/lib/children";
 import { features, org } from "@/orgs";
 import { splitFullName } from "@/lib/profile";
@@ -106,6 +108,29 @@ export default async function ProfilePage({
             </p>
             <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
               区分を変更する
+            </button>
+          </form>
+        </Card>
+      )}
+
+      {features.roles && (
+        <Card>
+          <form action="/api/me" method="POST" className="space-y-2">
+            <input type="hidden" name="action" value="updatePlannedRole" />
+            <p className="text-xs font-semibold text-neutral-600">
+              {PLANNED_ROLE_YEAR}の主な役割
+              {plannedRoleLabel(member.plannedRole) ? (
+                <span className="ml-1.5 font-normal text-neutral-400">{plannedRoleLabel(member.plannedRole)}</span>
+              ) : (
+                <span className="ml-1.5 font-normal text-amber-700">未回答</span>
+              )}
+            </p>
+            <PlannedRoleSelect defaultValue={member.plannedRole} />
+            <p className="text-[11px] leading-relaxed text-neutral-400">
+              {PLANNED_ROLE_YEAR}に予定している、主に希望する役割です。メンバーには表示されず、見られるのは管理者だけです。お祭りごとの役割は、予定の回答で選んでください（ここを変えても、回答済みの役割は変わりません）。
+            </p>
+            <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
+              主な役割を変更する
             </button>
           </form>
         </Card>

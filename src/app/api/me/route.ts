@@ -23,7 +23,7 @@ import { features } from "@/orgs";
  * 本人のプロフィール操作
  * - completeOnboarding: 初回のWelcome完了（フルネーム・生年月日・性別・利用規約への同意）
  * - completeRequired: 登録済みのメンバーが、足りない登録（生年月日・性別・年度の主な役割・新しい版の規約への同意）を済ませる
- * - updateName / updatePrivateInfo: プロフィールでの変更
+ * - updateName / updatePrivateInfo / updateCategory / updatePlannedRole / updateAddress: プロフィールでの変更
  */
 export async function POST(request: NextRequest) {
   const member = await getCurrentMember();
@@ -165,6 +165,16 @@ export async function POST(request: NextRequest) {
     }
     await db.update(members).set({ memberCategory, updatedAt: new Date() }).where(eq(members.id, member.id));
     return redirectWithMessage(request, "/me", { ok: "区分を変更しました" });
+  }
+
+  if (action === "updatePlannedRole") {
+    if (!features.roles) return redirectWithMessage(request, "/me", { error: "この操作はできません" });
+    const plannedRole = plannedRoleFromForm(formData);
+    if (!plannedRole) {
+      return redirectWithMessage(request, "/me", { error: "主な役割を選んでください" });
+    }
+    await db.update(members).set({ plannedRole, updatedAt: new Date() }).where(eq(members.id, member.id));
+    return redirectWithMessage(request, "/me", { ok: "主な役割を変更しました" });
   }
 
   if (action === "updateAddress") {

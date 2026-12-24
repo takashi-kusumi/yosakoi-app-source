@@ -37,7 +37,8 @@
 - お知らせの未読: 一覧を開いた日時（`last_seen_notices_at`）＋個別に開いた記録（`notice_reads`）で判定。作った管理者には自分のお知らせは既読
 - 自己紹介: 本人だけが書ける。写真はブラウザで 720×960・JPEG 85% に縮めて送る（`PhotoCropper`）。一覧は写真タイル3列、詳細は選手名鑑ふうのカード（`IntroCard`）。ニックネームの丸文字は `@fontsource/m-plus-rounded-1c`
 - 区分（`member_category`）: 初回登録で必須。登録済みメンバーの分はオーナーが設定済み（管理画面での設定機能は廃止）。基準時点は `src/orgs/yosakoi/index.ts` の `categories.asOf`（と `schoolYear`）。お子さんは生年月日から自動判定（`childCategoryFromBirthDate`）
-- 年度の主な役割（`members.planned_role`）: 初回登録で必須・1つだけ選ぶ（`features.roles` がオンのとき）。年度と選択肢は `src/orgs/yosakoi/index.ts` の `plannedRoles`（`src/lib/plannedRole.ts`）。お祭りごとの役割（`festivalRoles`）とは別に保存し、出欠の回答には入れない。見られるのは管理者のメンバー管理だけ。この項目を足す前に登録した人（null）には、次にアプリを開いたときに `/welcome/required` で1回だけ聞く（答えるまで先に進めない。役割だけが未回答のときは、任意の住所・勤務地は出さない）。まだの人は「登録状況を確認」に出る
+- 登録で聞く項目を増やすときは、次をまとめてそろえる: 初回登録（`WelcomeFlow`）、登録済みの人への質問（`/welcome/required`）、本人の変更（`/me`）、管理者の確認（メンバー管理・登録状況を確認）、使い方（`/help`・`src/lib/tutorial.ts`）
+- 年度の主な役割（`members.planned_role`）: 初回登録で必須・1つだけ選ぶ（`features.roles` がオンのとき）。年度と選択肢は `src/orgs/yosakoi/index.ts` の `plannedRoles`（`src/lib/plannedRole.ts`）。お祭りごとの役割（`festivalRoles`）とは別に保存し、出欠の回答には入れない。本人はプロフィール（`/me`）でいつでも変更できる。ほかの人の分を見られるのは管理者のメンバー管理だけ。この項目を足す前に登録した人（null）には、次にアプリを開いたときに `/welcome/required` で1回だけ聞く（答えるまで先に進めない。役割だけが未回答のときは、任意の住所・勤務地は出さない）。まだの人は「登録状況を確認」に出る
 - 名前: `members.display_name` に「姓 名」（半角スペース区切り）で保存する。入力は姓・名の2つの欄（初回登録・プロフィール・お子さん・体験者）。分けるときは `splitFullName`、2つの欄からは `fullNameFromParts`（`src/lib/profile.ts`）。スペースの無い古い名前は、全体を姓として扱う。これからの予定まとめ・入館証用リスト（CSV・画面・コピー）、保険用の名簿・練習場所用の名簿（CSV）は「姓」「名」の2列
 - 回答の表示は「参加／調整中／不参加」。「未定」は使わない（「日時未定」「時間未定」は予定の日時のことなのでそのまま）
 - 片日参加（2日間以上のお祭り）: 「りかorのりこorくすみんの許可済み（必須）」のチェックが必要（`partialApprovers`、`src/orgs/yosakoi/index.ts`。文言は `PARTIAL_APPROVAL_LABEL`、`src/lib/labels.ts`）。サーバーでも確認する。チェックの有無は記録しない

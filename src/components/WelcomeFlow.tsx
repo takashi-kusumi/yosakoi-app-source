@@ -160,7 +160,7 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
             </p>
             <PlannedRoleSelect />
             <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-500">
-              ※ お祭りごとに変更できます。主に希望する役割を選択してください。
+              ※ お祭りごとに変更できます。主に希望する役割を選択してください。あとからプロフィールでも変更できます。
             </p>
           </div>
         )}
