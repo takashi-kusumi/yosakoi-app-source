@@ -1,6 +1,7 @@
 import { getCurrentMember } from "@/lib/auth";
 import { TutorialGuide } from "@/components/TutorialGuide";
 import { MEMBER_GUIDE, ADMIN_GUIDE } from "@/lib/tutorial";
+import { features } from "@/orgs";
 import { BackLink, Card, PageTitle } from "@/components/ui";
 
 export default async function HelpPage() {
@@ -33,6 +34,17 @@ export default async function HelpPage() {
             <dt className="font-semibold text-neutral-700">名前を間違えて登録しました</dt>
             <dd className="mt-0.5 text-neutral-500">右上のアイコン →「プロフィール」から変更できます。</dd>
           </div>
+          {(features.category || features.roles) && (
+            <div>
+              <dt className="font-semibold text-neutral-700">
+                登録した{[features.category && "区分", features.roles && "主な役割"].filter(Boolean).join("や")}を変えたい
+              </dt>
+              <dd className="mt-0.5 text-neutral-500">
+                右上のアイコン →「プロフィール」から変更できます。
+                {features.roles && "お祭りごとの役割は、そのお祭りの回答で選んでください。"}
+              </dd>
+            </div>
+          )}
         </dl>
       </Card>
     </div>
