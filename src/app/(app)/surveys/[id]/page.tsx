@@ -92,8 +92,8 @@ export default async function SurveyAnswerPage({
             に「参加」「調整中」と回答した方へのアンケートです
           </p>
         )}
-        <p className="mt-2 text-xs font-semibold text-neutral-400">
-          {accepting ? deadline ?? "締切なし" : `受付終了${detail.survey.closesAt ? `（${formatDateTime(detail.survey.closesAt)}）` : ""}`}
+        <p className={`mt-2 ${deadline && !myResponse ? "text-sm font-bold text-red-600" : "text-xs font-semibold text-neutral-400"}`}>
+          {accepting ? (deadline ? `⏰ ${deadline}` : "締切なし") : `受付終了${detail.survey.closesAt ? `（${formatDateTime(detail.survey.closesAt)}）` : ""}`}
         </p>
       </Card>
 
