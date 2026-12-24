@@ -2,15 +2,17 @@ import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { getMissingRegistration } from "@/lib/personalInfo";
 import { TERMS_VERSION } from "@/lib/terms";
+import { PLANNED_ROLE_YEAR } from "@/lib/plannedRole";
 import { org } from "@/orgs";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { GenderSelect } from "@/components/GenderSelect";
 import { TermsCheckbox, TermsText } from "@/components/TermsText";
+import { PlannedRoleSelect } from "@/components/PlannedRoleSelect";
 import { AddressFields } from "@/components/AddressFields";
 
 /**
  * すでに使っているメンバー向けの追加登録。
- * 生年月日が未登録、または今の版の利用規約に同意していない場合に、アプリを開くとここに案内される。
+ * 生年月日・性別・年度の主な役割が未登録、または今の版の利用規約に同意していない場合に、アプリを開くとここに案内される。
  */
 export default async function RequiredRegistrationPage({
   searchParams,
@@ -20,10 +22,15 @@ export default async function RequiredRegistrationPage({
   const member = await getCurrentMember();
   if (!member) redirect("/login");
   if (!member.onboardedAt) redirect("/welcome");
-  const { needsBirthDate, needsGender, needsAddress, needsWorkAddress, needsTerms } = await getMissingRegistration(member.id);
-  if (!needsBirthDate && !needsGender && !needsTerms) redirect("/dashboard");
+  const missing = await getMissingRegistration(member);
+  const { needsBirthDate, needsGender, needsPlannedRole, needsTerms } = missing;
+  if (!needsBirthDate && !needsGender && !needsPlannedRole && !needsTerms) redirect("/dashboard");
   const needsProfile = needsBirthDate || needsGender;
-  const profileLabel = [needsBirthDate && "生年月日", needsGender && "性別"]
+  // 役割だけを聞くときは、任意の住所・勤務地は出さない（質問を1つだけにする）
+  const needsAddress = missing.needsAddress && (needsProfile || needsTerms);
+  const needsWorkAddress = missing.needsWorkAddress && (needsProfile || needsTerms);
+  const needsInput = needsProfile || needsPlannedRole;
+  const profileLabel = [needsBirthDate && "生年月日", needsGender && "性別", needsPlannedRole && "主な役割"]
     .filter(Boolean)
     .join("・");
   const { error } = await searchParams;
@@ -42,9 +49,9 @@ export default async function RequiredRegistrationPage({
         <div className="text-center">
           <h1 className="text-xl font-bold tracking-tight text-neutral-900">{member.displayName}さんへのお願い</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-            {needsProfile && needsTerms
+            {needsInput && needsTerms
               ? `${profileLabel}の登録と、${org.terms.heading}への同意をお願いします。`
-              : needsProfile
+              : needsInput
                 ? `${profileLabel}の登録をお願いします。`
                 : `${org.terms.heading}の内容を確認し、同意をお願いします。`}
           </p>
@@ -68,6 +75,19 @@ export default async function RequiredRegistrationPage({
                 部の保険の加入手続きに使います。メンバーには表示されず、見られるのは一部の管理者だけです。
               </p>
             )}
+          </div>
+        )}
+
+        {needsPlannedRole && (
+          <div>
+            <p className="text-xs font-semibold text-neutral-600">主な役割（必須）</p>
+            <p className="mb-1.5 mt-0.5 text-xs leading-relaxed text-neutral-600">
+              {PLANNED_ROLE_YEAR}に予定している主な役割を選択してください。
+            </p>
+            <PlannedRoleSelect />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-500">
+              ※ お祭りごとに変更できます。主に希望する役割を選択してください。
+            </p>
           </div>
         )}
 
@@ -108,7 +128,7 @@ export default async function RequiredRegistrationPage({
         )}
 
         <button type="submit" className="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white">
-          {needsProfile ? (needsTerms ? "登録して同意する" : "登録する") : "同意する"}
+          {needsInput ? (needsTerms ? "登録して同意する" : "登録する") : "同意する"}
         </button>
       </form>
     </main>
