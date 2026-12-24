@@ -1,10 +1,11 @@
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
 import { db } from "@/db";
 import { notices, noticeAttachments } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { newId } from "@/lib/id";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { markNoticeRead } from "@/lib/queries";
+import { pushNewNotice } from "@/lib/pushMessages";
 import {
   ALLOWED_ATTACHMENT_TYPES,
   MAX_ATTACHMENT_SIZE,
@@ -86,6 +87,15 @@ export async function POST(request: NextRequest) {
 
   // 作成した本人には、自分のお知らせを未読として数えない（ほかの未読はそのまま残す）
   await markNoticeRead(noticeId, admin.id);
+
+  // メンバーのスマホに通知する（画面の表示は待たせない）
+  if (formData.get("notify") === "yes") {
+    after(() =>
+      pushNewNotice({ id: noticeId, title }, admin.id).catch((err) =>
+        console.error("お知らせの通知を送れませんでした", (err as Error)?.name)
+      )
+    );
+  }
 
   return redirectWithMessage(request, `/notices/${noticeId}`, { ok: "お知らせを作成しました" });
 }

@@ -181,7 +181,7 @@ export default async function AdminPage({
         <PushSettingsCard publicKey={pushKey} />
       ) : (
         <p className="px-1 text-[11px] text-neutral-400">
-          🔔 通知は未設定です（VAPID_PUBLIC_KEY と VAPID_PRIVATE_KEY を設定すると、承認待ちの人が来たときにスマホへ通知できます）
+          🔔 通知は未設定です（VAPID_PUBLIC_KEY と VAPID_PRIVATE_KEY を設定すると、承認待ちの人・お知らせ・アンケートをスマホへ通知できます）
         </p>
       )}
     </div>

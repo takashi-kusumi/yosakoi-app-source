@@ -1,3 +1,4 @@
+import { isPushConfigured } from "@/lib/push";
 import { FlashMessage } from "@/components/FlashMessage";
 import { SurveyForm } from "@/components/SurveyForm";
 import { BackLink, PageTitle } from "@/components/ui";
@@ -26,6 +27,7 @@ export default async function NewSurveyPage({
       <SurveyForm
         action="/api/admin/surveys"
         submitLabel="作成する"
+        canNotify={isPushConfigured()}
         defaultValues={{ eventId: eventRows.some((e) => e.id === event) ? event : "" }}
         eventOptions={eventRows.map((e) => ({ value: e.id, label: eventOptionLabel(e) }))}
       />
