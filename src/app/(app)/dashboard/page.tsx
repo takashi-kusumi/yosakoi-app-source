@@ -265,7 +265,7 @@ export default async function DashboardPage({
                 </span>
               </div>
               {deadlineLabel(survey.closesAt) && (
-                <p className="mt-1 text-[11px] font-semibold text-amber-700">
+                <p className="mt-1 text-sm font-bold text-red-600">
                   ⏰ {deadlineLabel(survey.closesAt)}
                 </p>
               )}
