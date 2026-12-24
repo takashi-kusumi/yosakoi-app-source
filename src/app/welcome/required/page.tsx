@@ -55,6 +55,11 @@ export default async function RequiredRegistrationPage({
                 ? `${profileLabel}の登録をお願いします。`
                 : `${org.terms.heading}の内容を確認し、同意をお願いします。`}
           </p>
+          {needsPlannedRole && (
+            <p className="mt-3 rounded-xl bg-orange-50 px-3 py-2.5 text-left text-xs leading-relaxed text-orange-800">
+              この画面は、すでに初回登録が完了している方に表示しています。新しく質問を追加したため、ご回答をお願いします。
+            </p>
+          )}
         </div>
 
         {needsBirthDate && (
