@@ -12,6 +12,8 @@ import { MemberCategorySelect } from "@/components/MemberCategorySelect";
 import { MEMBER_CATEGORY_AS_OF, memberCategoryLabel } from "@/lib/memberCategory";
 import { PlannedRoleSelect } from "@/components/PlannedRoleSelect";
 import { PLANNED_ROLE_YEAR, plannedRoleLabel } from "@/lib/plannedRole";
+import { PushSettingsCard } from "@/components/PushSettingsCard";
+import { pushPublicKey } from "@/lib/pushMessages";
 import { getChildren } from "@/lib/children";
 import { features, org } from "@/orgs";
 import { splitFullName } from "@/lib/profile";
@@ -27,6 +29,7 @@ export default async function ProfilePage({
   const { ok, error } = await searchParams;
   const member = await getCurrentMember();
   if (!member) return null;
+  const pushKey = pushPublicKey();
   const [info, agreedAt, children] = await Promise.all([
     getPrivateInfo(member.id),
     getCurrentTermsAgreement(member.id),
@@ -189,6 +192,8 @@ export default async function ProfilePage({
       )}
 
       {features.children && <ChildrenCard list={children} />}
+
+      {pushKey && <PushSettingsCard publicKey={pushKey} variant="card" isAdmin={member.role === "ADMIN"} />}
 
       <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
         <Link href="/terms" className="flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-neutral-700">

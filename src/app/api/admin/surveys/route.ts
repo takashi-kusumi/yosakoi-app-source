@@ -1,8 +1,9 @@
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
 import { db } from "@/db";
 import { surveys } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { newId } from "@/lib/id";
+import { pushNewSurvey } from "@/lib/pushMessages";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { eventIdFromForm, parseQuestionsJson, replaceSurveyQuestions } from "@/lib/surveys";
 import { parseJstDatetimeLocal } from "@/lib/labels";
@@ -42,6 +43,15 @@ export async function POST(request: NextRequest) {
   });
 
   await replaceSurveyQuestions(surveyId, parsed.questions);
+
+  // 対象のメンバーのスマホに通知する（画面の表示は待たせない）
+  if (formData.get("notify") === "yes") {
+    after(() =>
+      pushNewSurvey({ id: surveyId, title, eventId, isOpen: true, closesAt }, member.id).catch((err) =>
+        console.error("アンケートの通知を送れませんでした", (err as Error)?.name)
+      )
+    );
+  }
 
   return redirectWithMessage(request, `/admin/surveys/${surveyId}`, {
     ok: "アンケートを作成しました",

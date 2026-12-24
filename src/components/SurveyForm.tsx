@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { features } from "@/orgs";
+import { PushNotifyCheckbox } from "@/components/PushNotifyCheckbox";
 import { SurveyQuestionBuilder } from "@/components/SurveyQuestionBuilder";
 import type { SurveyQuestionType } from "@/lib/labels";
 import type { ShowIf } from "@/lib/surveyCondition";
@@ -13,6 +14,7 @@ export function SurveyForm({
   initialQuestions,
   hasExistingResponses,
   eventOptions = [],
+  canNotify = false,
 }: {
   action: string;
   submitLabel: string;
@@ -32,6 +34,8 @@ export function SurveyForm({
   hasExistingResponses?: boolean;
   /** 紐づけられる予定（value: 予定ID, label: 表示名） */
   eventOptions?: { value: string; label: string }[];
+  /** 「スマホに通知を送る」を出すか（新しく作るときだけ） */
+  canNotify?: boolean;
 }) {
   const [clientError, setClientError] = useState<string | null>(null);
 
@@ -158,6 +162,8 @@ export function SurveyForm({
         )}
         <SurveyQuestionBuilder fieldName="questionsJson" initialQuestions={initialQuestions} />
       </div>
+
+      {canNotify && <PushNotifyCheckbox target="対象の人" />}
 
       <button
         type="submit"

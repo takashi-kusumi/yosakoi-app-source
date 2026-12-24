@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { org } from "@/orgs";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
+import { PushNotifyCheckbox } from "@/components/PushNotifyCheckbox";
 import { MAX_EXTERNAL_URL_LABEL_LENGTH } from "@/lib/notices";
 
 // お知らせ添付の画像は、画質より容量を優先して圧縮する
@@ -54,6 +55,7 @@ export function NoticeForm({
   eventOptions,
   existingAttachments,
   deleteAction,
+  canNotify = false,
 }: {
   action: string;
   submitLabel: string;
@@ -62,6 +64,8 @@ export function NoticeForm({
   eventOptions: EventOption[];
   existingAttachments?: ExistingAttachment[];
   deleteAction?: string;
+  /** 「スマホに通知を送る」を出すか（新しく作るときだけ） */
+  canNotify?: boolean;
 }) {
   const [compressing, setCompressing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -211,6 +215,8 @@ export function NoticeForm({
             お祭りの写真をまとめて共有したい場合などは、添付せずにGoogleドライブなどの共有リンクをここに貼ってください（アプリの容量を消費しません）。
           </p>
         </div>
+
+        {canNotify && <PushNotifyCheckbox target="メンバー全員" />}
 
         <button
           type="submit"
