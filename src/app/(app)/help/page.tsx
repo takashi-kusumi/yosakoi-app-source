@@ -30,6 +30,14 @@ export default async function HelpPage() {
             <dt className="font-semibold text-neutral-700">メモだけ変えたいときは？</dt>
             <dd className="mt-0.5 text-neutral-500">メモを書き換えて、今の回答のボタンをもう一度押してください。</dd>
           </div>
+          {features.children && (
+            <div>
+              <dt className="font-semibold text-neutral-700">アンケートで、子どもの分も答えたい</dt>
+              <dd className="mt-0.5 text-neutral-500">
+                「プロフィール」でお子さんを登録すると、アンケートの下に「お子さんの分も回答する」が出ます。予定についてのアンケートでは、その予定に一緒に参加するお子さんだけに出ます。
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="font-semibold text-neutral-700">名前を間違えて登録しました</dt>
             <dd className="mt-0.5 text-neutral-500">右上のアイコン →「プロフィール」から変更できます。</dd>

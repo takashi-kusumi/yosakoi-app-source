@@ -9,7 +9,7 @@ const inputClass =
 const choiceClass =
   "flex cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm text-neutral-700 has-[:checked]:border-orange-400 has-[:checked]:bg-orange-50";
 
-type Question = {
+export type SurveyFieldQuestion = {
   id: string;
   type: "TEXT" | "SINGLE" | "MULTI";
   questionText: string;
@@ -19,8 +19,8 @@ type Question = {
   answer: { textAnswer: string | null; optionIds: string[] } | null;
 };
 
-/** アンケートの回答欄。条件つきの質問は、条件に合う答えを選んだときだけ出す */
-export function SurveyAnswerFields({ questions }: { questions: Question[] }) {
+/** アンケートの回答欄。条件つきの質問は、条件に合う答えを選んだときだけ出す。prefix はお子さんの分の欄に付ける */
+export function SurveyAnswerFields({ questions, prefix = "" }: { questions: SurveyFieldQuestion[]; prefix?: string }) {
   const [single, setSingle] = useState<Record<string, string[]>>(() =>
     Object.fromEntries(questions.filter((q) => q.type === "SINGLE").map((q) => [q.id, q.answer?.optionIds ?? []]))
   );
@@ -38,7 +38,7 @@ export function SurveyAnswerFields({ questions }: { questions: Question[] }) {
           </p>
           {q.type === "TEXT" && (
             <textarea
-              name={`q_${q.id}`}
+              name={`${prefix}q_${q.id}`}
               rows={3}
               required={q.required}
               defaultValue={q.answer?.textAnswer ?? ""}
@@ -51,7 +51,7 @@ export function SurveyAnswerFields({ questions }: { questions: Question[] }) {
                 <label key={o.id} className={choiceClass}>
                   <input
                     type={q.type === "SINGLE" ? "radio" : "checkbox"}
-                    name={`q_${q.id}`}
+                    name={`${prefix}q_${q.id}`}
                     value={o.id}
                     required={q.type === "SINGLE" && q.required}
                     defaultChecked={q.answer?.optionIds.includes(o.id) ?? false}

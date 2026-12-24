@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { features } from "@/orgs";
 import { SurveyQuestionBuilder } from "@/components/SurveyQuestionBuilder";
 import type { SurveyQuestionType } from "@/lib/labels";
 import type { ShowIf } from "@/lib/surveyCondition";
@@ -150,6 +151,11 @@ export function SurveyForm({
 
       <div>
         <p className="mb-2 text-sm font-semibold text-neutral-700">質問</p>
+        {features.children && (
+          <p className="mb-2 text-[11px] leading-relaxed text-neutral-500">
+            お子さんを登録している方には、「お子さんの分も回答する」のチェックが出て、同じ質問にお子さんの分も答えられます（任意）。
+          </p>
+        )}
         <SurveyQuestionBuilder fieldName="questionsJson" initialQuestions={initialQuestions} />
       </div>
 

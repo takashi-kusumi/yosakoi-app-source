@@ -1,13 +1,14 @@
 import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { surveyResponses, surveyAnswers, surveyAnswerOptions } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getCurrentMember } from "@/lib/auth";
 import { getSurveyWithQuestions, isSurveyTarget } from "@/lib/queries";
 import { newId } from "@/lib/id";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { isSurveyOpen } from "@/lib/labels";
-import { visibleQuestions } from "@/lib/surveyCondition";
+import { childFieldPrefix } from "@/lib/surveyCondition";
+import { getSurveyChildren, parseSurveyAnswers, type ParsedSurveyAnswer } from "@/lib/surveys";
 
 export async function POST(
   request: NextRequest,
@@ -30,70 +31,43 @@ export async function POST(
   }
   // 予定に紐づくアンケートは、その予定に「参加」「調整中」と回答した人だけ（回答済みの人は更新できる）
   if (!(await isSurveyTarget(detail.survey, member.id))) {
-    const [mine] = await db
+    const [existing] = await db
       .select({ id: surveyResponses.id })
       .from(surveyResponses)
       .where(and(eq(surveyResponses.surveyId, surveyId), eq(surveyResponses.memberId, member.id)))
       .limit(1);
-    if (!mine) {
+    if (!existing) {
       return redirectWithMessage(request, `/surveys/${surveyId}`, {
         error: "このアンケートは、関連する予定に「参加」「調整中」と回答した方が対象です",
       });
     }
   }
 
-
   const formData = await request.formData();
 
-  const answersToInsert: { questionId: string; textAnswer: string | null; optionIds: string[] }[] = [];
+  const mine = parseSurveyAnswers(detail.questions, formData);
+  if (mine.error !== undefined) {
+    return redirectWithMessage(request, `/surveys/${surveyId}`, { error: mine.error });
+  }
+  const toSave: { memberId: string; answers: ParsedSurveyAnswer[] }[] = [{ memberId: member.id, answers: mine.answers }];
+  const toClear: string[] = [member.id];
 
-  const visibleIds = new Set(
-    visibleQuestions(detail.questions, (qid) => formData.getAll(`q_${qid}`).map(String)).map((q) => q.id)
-  );
-
-  for (const q of detail.questions) {
-    const fieldName = `q_${q.id}`;
-    // 条件に合わず出なかった質問は、必須でも空の回答として保存する（任意の質問を空で送ったときと同じ形）
-    if (!visibleIds.has(q.id)) {
-      answersToInsert.push({ questionId: q.id, textAnswer: null, optionIds: [] });
-      continue;
-    }
-    if (q.type === "TEXT") {
-      const value = String(formData.get(fieldName) || "").trim();
-      if (q.required && !value) {
+  // お子さんの分。自分のお子さん（予定に紐づくアンケートは、一緒に参加する子）だけを受け付ける
+  const shown = new Set(formData.getAll("shownChildren").map(String));
+  const picked = new Set(formData.getAll("answerChildren").map(String));
+  if (shown.size > 0) {
+    for (const child of await getSurveyChildren(detail.survey, member.id)) {
+      if (!shown.has(child.id)) continue;
+      // チェックを外して送ったお子さんは、前の回答を取り消す
+      toClear.push(child.id);
+      if (!picked.has(child.id)) continue;
+      const parsed = parseSurveyAnswers(detail.questions, formData, childFieldPrefix(child.id));
+      if (parsed.error !== undefined) {
         return redirectWithMessage(request, `/surveys/${surveyId}`, {
-          error: `「${q.questionText}」は必須です`,
+          error: `${child.displayName}さんの分: ${parsed.error}`,
         });
       }
-      answersToInsert.push({ questionId: q.id, textAnswer: value || null, optionIds: [] });
-    } else if (q.type === "SINGLE") {
-      const value = String(formData.get(fieldName) || "").trim();
-      if (q.required && !value) {
-        return redirectWithMessage(request, `/surveys/${surveyId}`, {
-          error: `「${q.questionText}」は必須です`,
-        });
-      }
-      // この質問の選択肢以外のIDが送られてきたら無視する
-      const valid = q.options.some((o) => o.id === value);
-      if (q.required && !valid) {
-        return redirectWithMessage(request, `/surveys/${surveyId}`, {
-          error: `「${q.questionText}」は必須です`,
-        });
-      }
-      answersToInsert.push({
-        questionId: q.id,
-        textAnswer: null,
-        optionIds: valid ? [value] : [],
-      });
-    } else {
-      const optionIds = new Set(q.options.map((o) => o.id));
-      const values = [...new Set(formData.getAll(fieldName).map((v) => String(v)))].filter((v) => optionIds.has(v));
-      if (q.required && values.length === 0) {
-        return redirectWithMessage(request, `/surveys/${surveyId}`, {
-          error: `「${q.questionText}」は必須です`,
-        });
-      }
-      answersToInsert.push({ questionId: q.id, textAnswer: null, optionIds: values });
+      toSave.push({ memberId: child.id, answers: parsed.answers });
     }
   }
 
@@ -101,21 +75,23 @@ export async function POST(
   await db.transaction(async (tx) => {
     await tx
       .delete(surveyResponses)
-      .where(and(eq(surveyResponses.surveyId, surveyId), eq(surveyResponses.memberId, member.id)));
+      .where(and(eq(surveyResponses.surveyId, surveyId), inArray(surveyResponses.memberId, toClear)));
 
-    const responseId = newId();
-    await tx.insert(surveyResponses).values({ id: responseId, surveyId, memberId: member.id });
+    for (const { memberId, answers } of toSave) {
+      const responseId = newId();
+      await tx.insert(surveyResponses).values({ id: responseId, surveyId, memberId });
 
-    for (const a of answersToInsert) {
-      const answerId = newId();
-      await tx.insert(surveyAnswers).values({
-        id: answerId,
-        responseId,
-        questionId: a.questionId,
-        textAnswer: a.textAnswer,
-      });
-      if (a.optionIds.length > 0) {
-        await tx.insert(surveyAnswerOptions).values(a.optionIds.map((optionId) => ({ id: newId(), answerId, optionId })));
+      for (const a of answers) {
+        const answerId = newId();
+        await tx.insert(surveyAnswers).values({
+          id: answerId,
+          responseId,
+          questionId: a.questionId,
+          textAnswer: a.textAnswer,
+        });
+        if (a.optionIds.length > 0) {
+          await tx.insert(surveyAnswerOptions).values(a.optionIds.map((optionId) => ({ id: newId(), answerId, optionId })));
+        }
       }
     }
   });
