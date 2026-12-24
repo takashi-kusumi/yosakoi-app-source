@@ -21,9 +21,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   if (!member.onboardedAt) {
     redirect("/welcome");
   }
-  // 生年月日・性別が未登録、または今の版の利用規約に同意していない人は、追加登録へ
-  const missing = await getMissingRegistration(member.id);
-  if (missing.needsBirthDate || missing.needsGender || missing.needsTerms) {
+  // 生年月日・性別・年度の主な役割が未登録、または今の版の利用規約に同意していない人は、追加登録へ
+  const missing = await getMissingRegistration(member);
+  if (missing.needsBirthDate || missing.needsGender || missing.needsPlannedRole || missing.needsTerms) {
     redirect("/welcome/required");
   }
 

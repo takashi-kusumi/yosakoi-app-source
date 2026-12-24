@@ -131,7 +131,7 @@ export default async function AdminMembersPage({
         <span>
           <span className="block text-sm font-bold text-neutral-800">📋 登録状況を確認</span>
           <span className={`mt-0.5 block text-[11px] ${incomplete > 0 ? "text-amber-700" : "text-neutral-500"}`}>
-            {incomplete > 0 ? `未登録の項目がある人が${incomplete}人います（規約の同意${features.birthDateGender ? "・生年月日" : ""}など）` : "全員の登録がそろっています"}
+            {incomplete > 0 ? `未登録の項目がある人が${incomplete}人います（規約の同意${features.birthDateGender ? "・生年月日" : ""}${features.roles ? "・主な役割" : ""}など）` : "全員の登録がそろっています"}
           </span>
         </span>
         <span className="text-neutral-300">›</span>

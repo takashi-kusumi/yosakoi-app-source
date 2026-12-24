@@ -22,7 +22,7 @@ import { features } from "@/orgs";
 /**
  * 本人のプロフィール操作
  * - completeOnboarding: 初回のWelcome完了（フルネーム・生年月日・性別・利用規約への同意）
- * - completeRequired: 登録済みのメンバーが、足りない登録（生年月日・性別・新しい版の規約への同意）を済ませる
+ * - completeRequired: 登録済みのメンバーが、足りない登録（生年月日・性別・年度の主な役割・新しい版の規約への同意）を済ませる
  * - updateName / updatePrivateInfo: プロフィールでの変更
  */
 export async function POST(request: NextRequest) {
@@ -90,6 +90,9 @@ export async function POST(request: NextRequest) {
     const [current, agreedAt] = await Promise.all([getPrivateInfo(member.id), getCurrentTermsAgreement(member.id)]);
     const birthDate = !features.birthDateGender || current?.birthDate ? null : birthDateFromForm(formData);
     const gender = !features.birthDateGender || current?.gender ? null : genderFromForm(formData);
+    // 年度の主な役割は、まだ答えていない人だけ（回答済みの人の役割は書き換えない）
+    const needsPlannedRole = features.roles && !member.plannedRole;
+    const plannedRole = needsPlannedRole ? plannedRoleFromForm(formData) : null;
     // お住まい・勤務地は任意（入力されたときだけ保存）
     const addressForm = optionalAddressesFromForm(formData);
     if (addressForm.error) {
@@ -103,6 +106,9 @@ export async function POST(request: NextRequest) {
     if (features.birthDateGender && !current?.gender && !gender) {
       return redirectWithMessage(request, "/welcome/required", { error: "性別を選んでください" });
     }
+    if (needsPlannedRole && !plannedRole) {
+      return redirectWithMessage(request, "/welcome/required", { error: "予定している主な役割を選んでください" });
+    }
     if (!agreedAt && !agreed) {
       return redirectWithMessage(request, "/welcome/required", { error: "規約への同意が必要です" });
     }
@@ -113,6 +119,9 @@ export async function POST(request: NextRequest) {
           { ...(birthDate ? { birthDate } : {}), ...(gender ? { gender } : {}), ...(address ?? {}) },
           tx
         );
+      }
+      if (plannedRole) {
+        await tx.update(members).set({ plannedRole, updatedAt: new Date() }).where(eq(members.id, member.id));
       }
       if (!agreedAt) await recordTermsAgreement(member.id, tx);
     });
