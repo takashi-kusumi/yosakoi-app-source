@@ -44,9 +44,8 @@ export default async function SurveysPage({
           </span>
         </div>
         {eventTitle && <p className="mt-1 text-[11px] font-semibold text-orange-700">🎯 {eventTitle}に参加・調整中の方へ</p>}
-        {/* まだ答えていないアンケートの締切は、赤字で目立たせる */}
-        <p className={`mt-1 ${deadline && !answered ? "text-sm font-bold text-red-600" : "text-xs text-neutral-400"}`}>
-          {deadline ? `⏰ ${deadline}` : formatDateTime(survey.createdAt)}
+        <p className="mt-1 text-xs text-neutral-400">
+          {deadline ?? formatDateTime(survey.createdAt)}
         </p>
       </ListLinkCard>
     );
