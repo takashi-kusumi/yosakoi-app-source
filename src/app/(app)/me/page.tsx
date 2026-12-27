@@ -48,7 +48,7 @@ export default async function ProfilePage({
         <div className="flex items-center gap-3">
           <Avatar name={member.displayName} pictureUrl={member.pictureUrl} size={48} />
           <div className="min-w-0">
-            <p className="truncate text-base font-bold text-neutral-900">{member.displayName}</p>
+            <p className="truncate text-base font-bold text-neutral-900">{member.shownName}</p>
             {member.googleEmail && <p className="truncate text-xs text-neutral-400">{member.googleEmail}</p>}
             {member.role === "ADMIN" && <p className="text-xs font-semibold text-orange-600">管理者</p>}
           </div>

@@ -2,7 +2,7 @@ import "@fontsource/m-plus-rounded-1c/800.css";
 import type { IntroView } from "@/lib/introFields";
 import { org } from "@/orgs";
 
-// 自己紹介カード（選手名鑑ふう）: 写真を大きく、ニックネームを写真に重ね、入部年・役割はバッジ、一言は吹き出し
+// 自己紹介カード（選手名鑑ふう）: 写真を大きく、ニックネームを写真に重ね、入部年度・役割はバッジ、一言は吹き出し
 const ROUNDED = "'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif";
 
 /** 「踊り子・MC」「踊り子、MC」などを、バッジ用に分ける */
@@ -46,7 +46,7 @@ export function IntroCard({ intro }: { intro: IntroView }) {
         <div className="absolute inset-0 bg-gradient-to-b from-transparent from-45% to-[rgba(16,24,40,0.8)]" />
         {intro.joinedYear && (
           <span className="absolute left-3.5 top-3.5 rounded-full bg-orange-600 px-3 py-1 text-xs font-extrabold tracking-wide text-white">
-            {intro.joinedYear}年入部
+            {intro.joinedYear}年度入部
           </span>
         )}
         <span className="absolute right-3 top-2.5 flex h-[58px] w-11 items-center justify-center rounded-[10px] bg-white/90">

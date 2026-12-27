@@ -60,7 +60,7 @@ export default async function UpcomingTablePage({ searchParams }: { searchParams
           </div>
         </div>
         <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
-          名前は「姓」と「名」の列に分かれています。ExcelやGoogleスプレッドシートに貼り付けると、別々の列に入ります。
+          名前は「姓」「名」「自己紹介の名前」の列に分かれています。ExcelやGoogleスプレッドシートに貼り付けると、別々の列に入ります。
         </p>
         {unsplitCount > 0 && (
           <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-800">

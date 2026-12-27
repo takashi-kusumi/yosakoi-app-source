@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/db";
 import { members, memberPrivateInfo } from "@/db/schema";
+import { memberColumns } from "@/lib/memberName";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { getCurrentTermsAgreements } from "@/lib/personalInfo";
 import { PLANNED_ROLE_YEAR } from "@/lib/plannedRole";
@@ -31,7 +32,7 @@ export const REGISTRATION_ITEMS = ALL_REGISTRATION_ITEMS.filter((i) => {
 
 export async function getRegistrationStatus() {
   const list = await db
-    .select()
+    .select(memberColumns)
     .from(members)
     .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(asc(members.createdAt));

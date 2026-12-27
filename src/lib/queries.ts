@@ -15,7 +15,8 @@ import {
   surveyAnswerOptions,
   responseChanges,
 } from "@/db/schema";
-import { eq, and, or, asc, desc, inArray, gt, gte, isNull } from "drizzle-orm";
+import { eq, and, or, asc, desc, inArray, gt, gte, isNull, sql } from "drizzle-orm";
+import { memberColumns, shownNameSql } from "@/lib/memberName";
 import { jstTodayKey } from "@/lib/calendar";
 import { isEventOpen, isSurveyOpen } from "@/lib/labels";
 import { lastMinuteSince } from "@/lib/responses";
@@ -51,7 +52,7 @@ export async function getEventWithResponses(eventId: string) {
   // 「対象者」の母集団は体験参加者（ゲスト）を含めない。ゲストはイベントごとに
   // 任意で追加されるものであり、全イベント共通の回答対象ではないため。
   const activeMembers = await db
-    .select()
+    .select(memberColumns)
     .from(members)
     .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(asc(members.createdAt));
@@ -74,7 +75,7 @@ export async function getEventWithResponses(eventId: string) {
   const respondedMemberIds = eventResponses.map((r) => r.memberId);
   const guestMembers = respondedMemberIds.length
     ? await db
-        .select()
+        .select(memberColumns)
         .from(members)
         .where(and(inArray(members.id, respondedMemberIds), eq(members.isGuest, true)))
         .orderBy(asc(members.createdAt))
@@ -85,9 +86,11 @@ export async function getEventWithResponses(eventId: string) {
   }
 
   // 体験参加者を追加した人の名前（「〇〇さんが追加」の表示用）
-  const nameById = new Map(activeMembers.map((m) => [m.id, m.displayName]));
+  const nameById = new Map(activeMembers.map((m) => [m.id, m.shownName]));
+  // CSVに出す本名（「子ども（○○さんの家族）」用）
+  const realNameById = new Map(activeMembers.map((m) => [m.id, m.displayName]));
 
-  return { event, answered, unanswered, nameById };
+  return { event, answered, unanswered, nameById, realNameById };
 }
 
 export async function getEventsWithCounts() {
@@ -142,7 +145,7 @@ export async function getPendingEventCountForMember(memberId: string): Promise<n
 
 export async function getAllMembers() {
   return db
-    .select()
+    .select(memberColumns)
     .from(members)
     .where(eq(members.isGuest, false))
     .orderBy(asc(members.createdAt));
@@ -220,7 +223,7 @@ export async function markNoticesSeen(memberId: string) {
 
 export async function getNoticeWithAttachments(noticeId: string) {
   const [row] = await db
-    .select({ notice: notices, eventTitle: events.title, authorName: members.displayName })
+    .select({ notice: notices, eventTitle: events.title, authorName: sql<string | null>`${shownNameSql}` })
     .from(notices)
     .leftJoin(events, eq(notices.eventId, events.id))
     .leftJoin(members, eq(notices.createdBy, members.id))
@@ -248,7 +251,7 @@ export async function getNoticeWithAttachments(noticeId: string) {
 
 async function getActiveMembers() {
   return db
-    .select()
+    .select(memberColumns)
     .from(members)
     .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
     .orderBy(asc(members.createdAt));
@@ -484,7 +487,7 @@ export async function getSurveyResults(surveyId: string) {
     .from(surveyResponses)
     .where(eq(surveyResponses.surveyId, surveyId))
     .orderBy(asc(surveyResponses.submittedAt));
-  const allMembers = await db.select().from(members);
+  const allMembers = await db.select(memberColumns).from(members);
   const memberById = new Map(allMembers.map((m) => [m.id, m]));
   const responded = new Set(allResponses.map((r) => r.memberId));
   const unansweredMembers = targetMembers.filter((m) => !responded.has(m.id));
@@ -508,7 +511,7 @@ export async function getSurveyResults(surveyId: string) {
   // お子さんの回答は、親が代わりに答えたもの。名前に（子ども）を付けて、同じ集計に入れる
   const nameOf = (r: { memberId: string } | undefined) => {
     const m = r && memberById.get(r.memberId);
-    return m ? `${m.displayName}${m.parentId ? "（子ども）" : ""}` : "不明なメンバー";
+    return m ? `${m.shownName}${m.parentId ? "（子ども）" : ""}` : "不明なメンバー";
   };
 
   const questionResults = detail.questions.map((q) => {
@@ -562,16 +565,16 @@ export async function getLastMinuteChanges(event: { id: string; eventDate: Date 
   const since = lastMinuteSince(event);
   if (!since) return [];
   const rows = await db
-    .select({ change: responseChanges, memberName: members.displayName, isGuest: members.isGuest, parentId: members.parentId })
+    .select({ change: responseChanges, memberName: shownNameSql, isGuest: members.isGuest, parentId: members.parentId })
     .from(responseChanges)
     .innerJoin(members, eq(members.id, responseChanges.memberId))
     .where(and(eq(responseChanges.eventId, event.id), gte(responseChanges.changedAt, since)))
     .orderBy(desc(responseChanges.changedAt));
   const changerIds = [...new Set(rows.map((r) => r.change.changedBy).filter((v): v is string => !!v))];
   const changers = changerIds.length
-    ? await db.select({ id: members.id, displayName: members.displayName }).from(members).where(inArray(members.id, changerIds))
+    ? await db.select({ id: members.id, name: shownNameSql }).from(members).where(inArray(members.id, changerIds))
     : [];
-  const nameById = new Map(changers.map((c) => [c.id, c.displayName]));
+  const nameById = new Map(changers.map((c) => [c.id, c.name]));
   return rows.map((r) => ({
     ...r,
     proxyName:

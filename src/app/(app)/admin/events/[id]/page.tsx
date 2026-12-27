@@ -41,10 +41,10 @@ export default async function AdminEventDetailPage({
   ]);
   const lastMinuteIds = new Set(lastMinute.map((c) => c.change.memberId));
   const proxyOptions = [
-    ...detail.unanswered.map((m) => ({ id: m.id, displayName: m.displayName, currentLabel: null })),
+    ...detail.unanswered.map((m) => ({ id: m.id, name: m.shownName, currentLabel: null })),
     ...detail.answered
       .filter((a) => !a.member.isGuest)
-      .map((a) => ({ id: a.member.id, displayName: a.member.displayName, currentLabel: STATUS_SHORT[a.response.status] })),
+      .map((a) => ({ id: a.member.id, name: a.member.shownName, currentLabel: STATUS_SHORT[a.response.status] })),
   ];
   const selfPath = `/admin/events/${event.id}`;
   const dayKeys = eventDayKeys(event);
@@ -53,8 +53,8 @@ export default async function AdminEventDetailPage({
 
   const shareTemplates = eventShareTemplates(event, {
     appUrl: await getAppUrl(),
-    unansweredNames: detail.unanswered.map((m) => m.displayName),
-    attendingNames: detail.answered.filter((a) => a.response.status === "ATTENDING").map((a) => a.member.displayName),
+    unansweredNames: detail.unanswered.map((m) => m.shownName),
+    attendingNames: detail.answered.filter((a) => a.response.status === "ATTENDING").map((a) => a.member.shownName),
   });
 
   const btn = "rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-center text-xs font-bold text-neutral-700 shadow-sm";

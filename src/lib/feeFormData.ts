@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, desc, inArray, isNotNull, isNull, or, eq } from "drizzle-orm";
+import { shownNameSql } from "@/lib/memberName";
 import { db } from "@/db";
 import { events, members, surveyOptions, surveyQuestions, surveys } from "@/db/schema";
 import { eventDateBlock } from "@/lib/labels";
@@ -59,7 +60,7 @@ export async function loadFeeFormData(): Promise<{ events: FeeEventOption[]; sur
   }
   // 個別に請求する人の候補（お子さんは親にまとめるので、親だけ）
   const people = await db
-    .select({ id: members.id, name: members.displayName })
+    .select({ id: members.id, name: shownNameSql })
     .from(members)
     .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true), isNull(members.parentId)))
     .orderBy(asc(members.displayName));

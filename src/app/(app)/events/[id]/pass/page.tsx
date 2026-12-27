@@ -20,7 +20,7 @@ export default async function PassListPage({ params }: { params: Promise<{ id: s
   if (!list) notFound();
   const { event, rows, multiDay, attendingCount, undecidedCount, childCount } = list;
 
-  // CSVと同じ列（メールアドレスは見せてよい人だけ・参加日は複数日の予定だけ）
+  // CSVと同じ列（「自己紹介の名前」はCSVだけ。メールアドレスは見せてよい人だけ・参加日は複数日の予定だけ）
   const showEmail = access.showEmail;
   const headers = ["姓", "名", ...(showEmail ? ["メールアドレス"] : []), "種別", "回答", ...(multiDay ? ["参加日"] : [])];
   const cells = (r: (typeof rows)[number]) => [

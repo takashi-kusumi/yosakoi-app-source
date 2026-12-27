@@ -47,7 +47,7 @@ export default async function RequiredRegistrationPage({
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
         <div className="text-center">
-          <h1 className="text-xl font-bold tracking-tight text-neutral-900">{member.displayName}さんへのお願い</h1>
+          <h1 className="text-xl font-bold tracking-tight text-neutral-900">{member.shownName}さんへのお願い</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
             {needsInput && needsTerms
               ? `${profileLabel}の登録と、${org.terms.heading}への同意をお願いします。`

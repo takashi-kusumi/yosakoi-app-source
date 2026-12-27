@@ -5,6 +5,7 @@ import { cache } from "react";
 import { db } from "@/db";
 import { members } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { memberColumns } from "@/lib/memberName";
 
 export const SESSION_COOKIE = "yosakoi_session";
 
@@ -73,7 +74,7 @@ export const getLoggedInMember = cache(async function getLoggedInMember() {
   const session = await getSession();
   if (!session) return null;
   const [member] = await db
-    .select()
+    .select(memberColumns)
     .from(members)
     .where(eq(members.id, session.memberId))
     .limit(1);

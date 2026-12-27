@@ -6,6 +6,8 @@ import { FESTIVAL_ROLES, roleShortLabel } from "@/lib/roles";
 type Member = {
   id: string;
   displayName: string;
+  /** アプリの中で出す名前（「ニックネーム（姓 名）」） */
+  shownName: string;
   pictureUrl: string | null;
   isGuest: boolean;
   guestAddedBy: string | null;
@@ -100,7 +102,7 @@ export function AttendanceList({
                     <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={30} />
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-neutral-800">
-                        {m.displayName}
+                        {m.shownName}
                         {m.id === viewer.id && <span className="text-[11px] font-normal text-neutral-400">（あなた）</span>}
                         {m.isGuest && (
                           <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">
@@ -176,7 +178,7 @@ export function AttendanceList({
           <div className="flex flex-wrap gap-1.5">
             {unanswered.map((m) => (
               <span key={m.id} className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-500">
-                {m.displayName}
+                {m.shownName}
               </span>
             ))}
           </div>

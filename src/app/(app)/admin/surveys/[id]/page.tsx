@@ -26,7 +26,7 @@ export default async function AdminSurveyDetailPage({
   const action = `/api/admin/surveys/${id}`;
   const shareTemplates = surveyShareTemplates(results.survey, {
     appUrl: await getAppUrl(),
-    unansweredNames: results.unansweredMembers.map((m) => m.displayName),
+    unansweredNames: results.unansweredMembers.map((m) => m.shownName),
   });
   const questions = results.questionResults.map((qr) => qr.question);
   const pct = results.targetCount > 0 ? Math.min(100, Math.round((results.responseCount / results.targetCount) * 100)) : 0;
@@ -146,7 +146,7 @@ export default async function AdminSurveyDetailPage({
           <div className="flex flex-wrap gap-1.5">
             {results.unansweredMembers.map((m) => (
               <span key={m.id} className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-500">
-                {m.displayName}
+                {m.shownName}
               </span>
             ))}
           </div>

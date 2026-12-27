@@ -116,7 +116,7 @@ export default async function DashboardPage({
       <section>
         <p className="text-xs font-medium text-neutral-400">こんにちは</p>
         <h1 className="text-xl font-bold tracking-tight text-neutral-900">
-          {member.displayName}さん
+          {member.shownName}さん
         </h1>
         <p className="mt-1 text-sm text-neutral-500">
           {todoCount > 0 ? (
