@@ -1,13 +1,13 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentMember } from "@/lib/auth";
+import { getLoggedInMember } from "@/lib/auth";
 import { resolveAppUrl } from "@/lib/appUrl";
 import { org } from "@/orgs";
 
-/** 規約の原本PDF（団体ごとの設定にあるファイル。content/ の下）。ログインしているメンバーだけが開ける */
+/** 規約の原本PDF（団体ごとの設定にあるファイル。content/ の下）。ログインしている人だけが開ける（初回登録で同意してもらうため、承認がまだの人も開ける） */
 export async function GET(request: NextRequest) {
-  const member = await getCurrentMember();
+  const member = await getLoggedInMember();
   if (!member) {
     return NextResponse.redirect(new URL("/login", resolveAppUrl(request.nextUrl.origin)));
   }

@@ -7,7 +7,7 @@ import { FlashMessage } from "@/components/FlashMessage";
 import { IntroForm } from "@/components/IntroForm";
 
 /**
- * 承認待ちの画面。はじめてログインした人は、管理者が承認するまでこの画面だけを使える。
+ * 承認待ちの画面。初回登録を済ませた人は、管理者が承認するまでこの画面だけを使える。
  * その間に、自己紹介（写真つき）だけは書いておける（承認されるまで、ほかのメンバーには見えない）。
  */
 export default async function PendingPage({
@@ -18,6 +18,8 @@ export default async function PendingPage({
   const member = await getLoggedInMember();
   if (!member) redirect("/login");
   if (member.isApproved) redirect("/dashboard");
+  // 承認の前に、初回登録（氏名・生年月日・規約への同意など）を済ませてもらう
+  if (!member.onboardedAt) redirect("/welcome");
   const { ok, error } = await searchParams;
   const intro = await getIntro(member.id);
 

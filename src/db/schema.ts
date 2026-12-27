@@ -67,8 +67,8 @@ export const members = pgTable(
     canIssuePass: boolean("can_issue_pass").notNull().default(false),
     // 会計担当（会費の請求・入金チェックの画面を使える人）かどうか。マスター管理者が付け外しする。管理者でなくてもなれる
     isTreasurer: boolean("is_treasurer").notNull().default(false),
-    // 管理者が承認したメンバーかどうか。はじめてGoogleでログインした人は false（承認待ち）で入り、
-    // 管理者が承認するまでは「承認待ち」の画面と自己紹介の入力しか使えない。
+    // 管理者が承認したメンバーかどうか。はじめてGoogleでログインした人は false で入り、初回登録を済ませると承認待ちになる。
+    // 管理者が承認するまでは、初回登録・「承認待ち」の画面・自己紹介の入力しか使えない。
     // この列を足す前からいた人・お子さん・体験者は true（初期値）。最初の管理者も true で入る
     isApproved: boolean("is_approved").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

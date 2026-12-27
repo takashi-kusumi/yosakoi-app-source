@@ -148,7 +148,7 @@ export default async function DashboardPage({
           <div className="min-w-0">
             <p className="text-[11px] font-semibold text-amber-800">管理者の方へ</p>
             <p className="text-[15px] font-bold text-neutral-900">承認待ち {pendingApprovals}人</p>
-            <p className="text-[11px] text-neutral-500">新しくログインした人を確認して、承認してください</p>
+            <p className="text-[11px] text-neutral-500">新しく登録した人を確認して、承認してください</p>
           </div>
           <span className="shrink-0 text-xs font-bold text-amber-800">確認する ›</span>
         </Link>

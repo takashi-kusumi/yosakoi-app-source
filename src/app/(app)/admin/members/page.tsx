@@ -9,7 +9,7 @@ import { isMasterAdmin } from "@/lib/master";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { getChildrenByParents } from "@/lib/children";
 import { countIncompleteMembers } from "@/lib/registrationStatus";
-import { listPendingMembers } from "@/lib/approval";
+import { listPendingMembers, listUnfinishedSignups } from "@/lib/approval";
 import {
   canViewPersonalInfo,
   formatBirthDate,
@@ -29,7 +29,12 @@ export default async function AdminMembersPage({
   searchParams: Promise<{ ok?: string; error?: string; open?: string }>;
 }) {
   const { ok, error, open } = await searchParams;
-  const [allMembers, me, pending] = await Promise.all([getAllMembers(), getCurrentMember(), listPendingMembers()]);
+  const [allMembers, me, pending, unfinished] = await Promise.all([
+    getAllMembers(),
+    getCurrentMember(),
+    listPendingMembers(),
+    listUnfinishedSignups(),
+  ]);
   // 承認待ちの人は、上の「承認待ち」にだけ出す（お断りした人は、利用停止中として下の一覧に出る）
   const memberList = allMembers.filter((m) => m.isApproved || !m.isActive);
   const ids = memberList.map((m) => m.id);
@@ -60,7 +65,7 @@ export default async function AdminMembersPage({
       <div>
         <h1 className="text-xl font-bold tracking-tight text-neutral-900">メンバー管理</h1>
         <p className="mt-1 text-xs text-neutral-400">
-          Googleでログインした人は、承認するとここに追加されます（{memberList.length}人）。利用停止にした人はログインできなくなります。
+          初回登録を終えた人は、承認するとここに追加されます（{memberList.length}人）。利用停止にした人はログインできなくなります。
         </p>
       </div>
 
@@ -69,7 +74,7 @@ export default async function AdminMembersPage({
           <div>
             <p className="text-sm font-bold text-amber-900">⏳ 承認待ち（{pending.length}人）</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-amber-800/80">
-              はじめてログインした人です。部員だと確認できたら「承認する」を押してください。承認するまで、予定・名簿・自己紹介などは見られません。部員でない人は「お断り」を押してください（利用停止になります）。
+              初回登録を終えた人です。部員だと確認できたら「承認する」を押してください。承認するまで、予定・名簿・自己紹介などは見られません。部員でない人は「お断り」を押してください（利用停止になります）。
             </p>
           </div>
           <ul className="space-y-2">
@@ -95,7 +100,7 @@ export default async function AdminMembersPage({
                         <span className="text-neutral-400">まだ書いていません</span>
                       )}
                     </p>
-                    <p className="text-[11px] text-neutral-400">ログインした日: {shortDate(p.createdAt)}</p>
+                    {p.onboardedAt && <p className="text-[11px] text-neutral-400">登録した日: {shortDate(p.onboardedAt)}</p>}
                   </div>
                 </div>
                 <div className="mt-2.5 grid grid-cols-[1fr_auto] gap-2">
@@ -118,6 +123,24 @@ export default async function AdminMembersPage({
                     </ConfirmSubmitButton>
                   </form>
                 </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {unfinished.length > 0 && (
+        <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
+          <p className="text-sm font-bold text-neutral-800">✏️ 登録の途中（{unfinished.length}人）</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
+            Googleでログインしましたが、初回登録がまだ終わっていない人です。登録が終わると、承認待ちに出ます。
+          </p>
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {unfinished.map((u) => (
+              <li key={u.id} className="py-2 last:pb-0">
+                <p className="truncate text-sm font-semibold text-neutral-700">{u.displayName}</p>
+                {u.googleEmail && <p className="break-all text-[11px] text-neutral-500">✉ {u.googleEmail}</p>}
+                <p className="text-[11px] text-neutral-400">ログインした日: {shortDate(u.createdAt)}</p>
               </li>
             ))}
           </ul>
