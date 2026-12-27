@@ -20,10 +20,11 @@ type Step = "profile" | "terms" | "tour";
 /**
  * 初回ログイン時のWelcome。
  * ①本名のフルネーム（姓・名）・生年月日・性別・住まいと勤務地（任意） → ②利用規約への同意 → ③使い方のスライド → 登録完了。
- * 全ステップが1つのフォームになっていて、最後の「はじめる」（またはスキップ）でまとめて送信する。
+ * このあと、承認がまだの人（needsApproval）は承認待ちの画面へ、承認済みの人はホームへ進む。
+ * 全ステップが1つのフォームになっていて、最後のボタン（またはスキップ）でまとめて送信する。
  * 前のステップは画面から隠すだけなので、入力した値はそのまま送られる。
  */
-export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
+export function WelcomeFlow({ isAdmin, needsApproval }: { isAdmin: boolean; needsApproval: boolean }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState<Step>("profile");
   const [lastName, setLastName] = useState("");
@@ -236,11 +237,11 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
           </p>
           <TutorialSlides
             slides={slides}
-            finish={submit("はじめる", "flex-1 rounded-xl bg-orange-600 py-3 text-sm font-bold text-white")}
+            finish={submit(needsApproval ? "登録を完了する" : "はじめる", "flex-1 rounded-xl bg-orange-600 py-3 text-sm font-bold text-white")}
           />
           <div className="mt-3 text-center">
             {submit(
-              "説明をスキップしてはじめる",
+              needsApproval ? "説明をスキップして登録を完了する" : "説明をスキップしてはじめる",
               "text-xs font-semibold text-neutral-400 underline-offset-2 hover:underline"
             )}
           </div>

@@ -66,7 +66,7 @@ export const getSession = cache(async function getSession(): Promise<SessionPayl
 
 /**
  * ログイン中の人（利用停止中の人は除く）。承認待ちの人も含む。
- * 承認待ちの人が使えるのは「承認待ち」の画面と自己紹介の入力だけなので、
+ * 承認がまだの人が使えるのは、初回登録（規約のPDFを含む）・「承認待ち」の画面・自己紹介の入力だけなので、
  * それ以外の画面・APIでは、承認済みの人だけを返す getCurrentMember を使う。
  */
 export const getLoggedInMember = cache(async function getLoggedInMember() {

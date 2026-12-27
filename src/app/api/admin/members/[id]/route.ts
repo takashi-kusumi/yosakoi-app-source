@@ -36,6 +36,9 @@ export async function POST(
       return redirectWithMessage(request, "/admin/members", { error: "承認待ちの人が見つかりません（ほかの管理者が対応済みかもしれません）" });
     }
     if (action === "approve") {
+      if (!target.onboardedAt) {
+        return redirectWithMessage(request, "/admin/members", { error: "この人はまだ初回登録の途中です。登録が終わると承認できます" });
+      }
       await db.update(members).set({ isApproved: true, updatedAt: new Date() }).where(eq(members.id, memberId));
       return redirectWithMessage(request, "/admin/members", {
         ok: `${target.displayName}さんを承認しました（次に開いたときから使えます）`,

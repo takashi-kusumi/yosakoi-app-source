@@ -37,7 +37,7 @@ export default async function LoginPage({
   if (member) {
     redirect("/dashboard");
   }
-  // 承認待ちの人は、承認待ちの画面へ
+  // 承認がまだの人は、承認待ちの画面へ（初回登録がまだなら、そこから初回登録へ進む）
   if (await getLoggedInMember()) {
     redirect("/pending");
   }

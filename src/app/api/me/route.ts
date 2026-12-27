@@ -1,8 +1,8 @@
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
 import { db } from "@/db";
 import { members } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import { getCurrentMember } from "@/lib/auth";
+import { and, eq, isNull } from "drizzle-orm";
+import { getLoggedInMember } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { normalizeFullName, fullNameFromParts } from "@/lib/profile";
 import {
@@ -17,21 +17,26 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { optionalAddressFromForm, optionalAddressesFromForm } from "@/lib/address";
 import { memberCategoryFromForm } from "@/lib/memberCategory";
 import { plannedRoleFromForm } from "@/lib/plannedRole";
+import { sendPushToAdmins } from "@/lib/push";
 import { features } from "@/orgs";
 
 /**
  * 本人のプロフィール操作
- * - completeOnboarding: 初回のWelcome完了（フルネーム・生年月日・性別・利用規約への同意）
+ * - completeOnboarding: 初回のWelcome完了（フルネーム・生年月日・性別・利用規約への同意）。承認がまだの人も使えるのは、これだけ
  * - completeRequired: 登録済みのメンバーが、足りない登録（生年月日・性別・年度の主な役割・新しい版の規約への同意）を済ませる
  * - updateName / updatePrivateInfo / updateCategory / updatePlannedRole / updateAddress: プロフィールでの変更
  */
 export async function POST(request: NextRequest) {
-  const member = await getCurrentMember();
+  const member = await getLoggedInMember();
   if (!member) {
     return redirectWithMessage(request, "/login");
   }
   const formData = await request.formData();
   const action = formData.get("action");
+  // 承認がまだの人は、初回登録だけできる
+  if (!member.isApproved && (action !== "completeOnboarding" || member.onboardedAt)) {
+    return redirectWithMessage(request, "/pending");
+  }
   const agreed = formData.get("agreeTerms") === "yes" && formData.get("termsVersion") === TERMS_VERSION;
 
   if (action === "completeOnboarding") {
@@ -62,7 +67,7 @@ export async function POST(request: NextRequest) {
     if (!agreed) {
       return redirectWithMessage(request, "/welcome", { error: "規約への同意が必要です" });
     }
-    await db.transaction(async (tx) => {
+    const firstTime = await db.transaction(async (tx) => {
       // 生年月日・性別・住まいは、団体の設定でオンのときだけ保存する
       if (features.birthDateGender && birthDate) {
         await savePrivateInfo(
@@ -72,7 +77,7 @@ export async function POST(request: NextRequest) {
         );
       }
       await recordTermsAgreement(member.id, tx);
-      await tx
+      const updated = await tx
         .update(members)
         .set({
           displayName: fullName,
@@ -81,8 +86,24 @@ export async function POST(request: NextRequest) {
           onboardedAt: new Date(),
           updatedAt: new Date(),
         })
-        .where(eq(members.id, member.id));
+        // ボタンを2回押しても、登録と管理者への通知は1回だけにする
+        .where(and(eq(members.id, member.id), isNull(members.onboardedAt)))
+        .returning({ id: members.id });
+      return updated.length > 0;
     });
+    if (!member.isApproved) {
+      // 承認待ちの人が来たことを、管理者のスマホに通知する（画面の表示は待たせない）
+      if (firstTime) {
+        after(() =>
+          sendPushToAdmins({
+            title: "承認待ちの人がいます",
+            body: `${fullName}さんが初回登録を終えました。部員か確認して、承認してください。`,
+            url: "/admin/members#pending",
+          }).catch((err) => console.error("承認待ちの通知を送れませんでした", err))
+        );
+      }
+      return redirectWithMessage(request, "/pending");
+    }
     return redirectWithMessage(request, "/dashboard", { ok: `${fullName}さん、ようこそ！` });
   }
 

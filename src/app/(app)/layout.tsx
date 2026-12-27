@@ -14,7 +14,7 @@ import { BottomNav } from "@/components/BottomNav";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const member = await getCurrentMember();
   if (!member) {
-    // 承認待ちの人は、承認待ちの画面へ
+    // 承認がまだの人は、承認待ちの画面へ（初回登録がまだなら、そこから初回登録へ進む）
     redirect((await getLoggedInMember()) ? "/pending" : "/login");
   }
   // 初回ログインの人は、フルネームの入力と使い方の説明（Welcome）へ
