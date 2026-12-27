@@ -59,12 +59,18 @@ export const members = pgTable(
     lastSeenNoticesAt: timestamp("last_seen_notices_at", { withTimezone: true }),
     // メンバー区分（一般（SB社）・一般（SB社以外）・大学生・小中高生・未就学生）。初回登録で選ぶ。この項目を追加する前に登録した人は null
     memberCategory: text("member_category"),
+    // 年度の主な役割の希望（src/orgs/ の plannedRoles の value）。初回登録で選ぶ。お祭りごとの役割は responses に別に持つ。この項目を追加する前に登録した人は null
+    plannedRole: text("planned_role"),
     // 生年月日などの個人情報（member_private_info）を閲覧できる管理者かどうか。管理者でなくなると外れる
     canViewPersonalInfo: boolean("can_view_personal_info").notNull().default(false),
     // 入館証発行担当（出欠CSVでメールアドレスを見られる管理者）かどうか。マスター管理者が付け外しする。管理者でなくなると外れる
     canIssuePass: boolean("can_issue_pass").notNull().default(false),
     // 会計担当（会費の請求・入金チェックの画面を使える人）かどうか。マスター管理者が付け外しする。管理者でなくてもなれる
     isTreasurer: boolean("is_treasurer").notNull().default(false),
+    // 管理者が承認したメンバーかどうか。はじめてGoogleでログインした人は false で入り、初回登録を済ませると承認待ちになる。
+    // 管理者が承認するまでは、初回登録・「承認待ち」の画面・自己紹介の入力しか使えない。
+    // この列を足す前からいた人・お子さん・体験者は true（初期値）。最初の管理者も true で入る
+    isApproved: boolean("is_approved").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -99,7 +105,7 @@ export const memberIntros = pgTable("member_intros", {
     .primaryKey()
     .references(() => members.id, { onDelete: "cascade" }),
   nickname: text("nickname").notNull(), // カードに大きく出す呼び名（例: くすみん）
-  joinedYear: integer("joined_year"), // 入部した年
+  joinedYear: integer("joined_year"), // 入部した年度（4月〜翌3月。2027年4月より前でも、次の年度を選べる）
   reason: text("reason"), // 入部した理由
   job: text("job"), // お仕事
   mainRole: text("main_role"), // メインの役割（自由記入）
@@ -413,6 +419,9 @@ export const surveyQuestions = pgTable(
     questionText: text("question_text").notNull(),
     required: boolean("required").notNull().default(true),
     order: integer("order").notNull().default(0),
+    // 条件つきの質問。前にある「1つ選ぶ」質問のこの選択肢（survey_options.id）を選んだ人だけに出す。null なら全員に出す。
+    // 質問は必ず一式まるごと作り直すので、外部キーは付けない
+    showIfOptionId: text("show_if_option_id"),
   },
   (table) => [index("survey_questions_survey_idx").on(table.surveyId)]
 );
@@ -534,4 +543,24 @@ export const eventVenueSlots = pgTable(
     teamName: text("team_name").notNull(),
   },
   (table) => [index("event_venue_slots_event_idx").on(table.eventId, table.dayKey, table.venueOrder, table.timeOrder)]
+);
+
+// プッシュ通知を受け取る端末（ブラウザ）ごとの登録。管理者が「この端末で通知を受け取る」を押すと1行できる。
+// 端末を替えたり通知をオフにしたりして届かなくなったものは、送るときに自動で消す。
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    // 通知の送り先（ブラウザの会社が用意するURL）と、暗号化の鍵
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    // どの端末か（一覧に「iPhone」などと出すため）
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("push_subscriptions_member_idx").on(table.memberId)]
 );

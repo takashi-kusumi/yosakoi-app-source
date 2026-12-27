@@ -200,15 +200,16 @@ export async function recordTermsAgreement(memberId: string, tx: Tx | typeof db 
     .onConflictDoNothing();
 }
 
-/** ログイン済みのメンバーに、まだ足りない登録（生年月日・性別・規約への同意） */
-export async function getMissingRegistration(memberId: string) {
-  const [info, agreedAt] = await Promise.all([getPrivateInfo(memberId), getCurrentTermsAgreement(memberId)]);
+/** ログイン済みのメンバーに、まだ足りない登録（生年月日・性別・年度の主な役割・規約への同意） */
+export async function getMissingRegistration(member: { id: string; plannedRole: string | null }) {
+  const [info, agreedAt] = await Promise.all([getPrivateInfo(member.id), getCurrentTermsAgreement(member.id)]);
   return {
     // 団体の設定（src/orgs/）でオフの項目は、聞かない
     needsBirthDate: features.birthDateGender && !info?.birthDate,
     needsGender: features.birthDateGender && !info?.gender,
     needsAddress: features.address && (!info?.prefecture || !info?.city),
     needsWorkAddress: features.address && (!info?.workPrefecture || !info?.workCity),
+    needsPlannedRole: features.roles && !member.plannedRole,
     needsTerms: !agreedAt,
   };
 }

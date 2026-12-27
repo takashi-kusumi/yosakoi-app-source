@@ -40,6 +40,8 @@ try {
   const sql = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "data.sql"), "utf8");
   await client.query("begin");
   await client.query(sql);
+  // data.sql を作ったあとに増えた列の分（update.sql）も入れる
+  await client.query(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "update.sql"), "utf8"));
   await client.query("commit");
   const { rows: after } = await client.query("select count(*)::int as n from members");
   console.log(`入れました。メンバー ${after[0].n} 人（お子さん含む）。`);

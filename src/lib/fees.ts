@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { shownNameSql } from "@/lib/memberName";
 import { db } from "@/db";
 import {
   events,
@@ -60,6 +61,8 @@ type Ctx = {
   roles: Map<string, string>;
   /** 宿泊する、と答えたメンバー */
   lodging: Set<string>;
+  /** 宿泊のアンケートに答えた人（お子さんの分を、親が別に答えているかを見る） */
+  lodgingAnswered: Set<string>;
 };
 
 async function loadCtx(charge: Charge): Promise<Ctx> {
@@ -95,7 +98,8 @@ async function loadCtx(charge: Charge): Promise<Ctx> {
       .where(eq(surveyAnswerOptions.optionId, charge.lodgingOptionId));
     for (const r of rows) lodging.add(r.memberId);
   }
-  return { charge, multiDay, attending, roles, lodging };
+  const lodgingAnswered = (await lodgingSurveyStatus(charge))?.answered ?? new Set<string>();
+  return { charge, multiDay, attending, roles, lodging, lodgingAnswered };
 }
 
 export const ruleSetOf = (c: Charge): FeeRuleSet => ({
@@ -114,7 +118,7 @@ async function autoPayerIds(ctx: Ctx): Promise<string[]> {
     const rows = await db
       .select({ id: members.id })
       .from(members)
-      .where(and(eq(members.isActive, true), eq(members.isGuest, false)))
+      .where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true)))
       .orderBy(asc(members.displayName));
     return rows.map((r) => r.id);
   }
@@ -155,7 +159,6 @@ async function buildFor(ctx: Ctx, payerId: string): Promise<{ amount: number; br
       category: m.memberCategory,
       role: ctx.roles.get(m.id) ?? null,
       partial: ctx.multiDay && !!r?.attendDays,
-      // お子さんの宿泊は、親と同じ答えにする
       lodging: withLodging,
     };
   };
@@ -165,7 +168,8 @@ async function buildFor(ctx: Ctx, payerId: string): Promise<{ amount: number; br
   }
   for (const c of children) {
     if (byEvent && !ctx.attending.has(c.id)) continue;
-    persons.push(mk(c, payerLodging));
+    // お子さんの宿泊は、アンケートでお子さんの分も答えていればその答え、なければ親と同じ答えにする
+    persons.push(mk(c, ctx.lodgingAnswered.has(c.id) ? ctx.lodging.has(c.id) : payerLodging));
   }
   const breakdown = persons.flatMap((p) => computePerson(rules, p));
   return { amount: Math.max(0, sumLines(breakdown)), breakdown };
@@ -197,7 +201,7 @@ export async function pendingCandidates(charge: Charge): Promise<{ id: string; n
   const haveSet = new Set(have.map((h) => h.memberId));
   const missing = ids.filter((i) => !haveSet.has(i));
   if (missing.length === 0) return [];
-  const rows = await db.select({ id: members.id, name: members.displayName }).from(members).where(inArray(members.id, missing));
+  const rows = await db.select({ id: members.id, name: shownNameSql }).from(members).where(inArray(members.id, missing));
   return rows.sort((a, b) => a.name.localeCompare(b.name, "ja"));
 }
 

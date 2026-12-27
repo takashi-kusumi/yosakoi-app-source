@@ -8,6 +8,7 @@ import { BackLink, Card, secondaryButton } from "@/components/ui";
 import { ShareTextCard } from "@/components/ShareTextCard";
 import { surveyShareTemplates } from "@/lib/shareText";
 import { getAppUrl } from "@/lib/serverAppUrl";
+import { conditionLabel } from "@/lib/surveyCondition";
 
 export default async function AdminSurveyDetailPage({
   params,
@@ -25,8 +26,9 @@ export default async function AdminSurveyDetailPage({
   const action = `/api/admin/surveys/${id}`;
   const shareTemplates = surveyShareTemplates(results.survey, {
     appUrl: await getAppUrl(),
-    unansweredNames: results.unansweredMembers.map((m) => m.displayName),
+    unansweredNames: results.unansweredMembers.map((m) => m.shownName),
   });
+  const questions = results.questionResults.map((qr) => qr.question);
   const pct = results.targetCount > 0 ? Math.min(100, Math.round((results.responseCount / results.targetCount) * 100)) : 0;
 
   return (
@@ -66,6 +68,11 @@ export default async function AdminSurveyDetailPage({
           <div className="h-2.5 overflow-hidden rounded-full bg-neutral-100">
             <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
           </div>
+          {results.childResponseCount > 0 && (
+            <p className="mt-1.5 text-[11px] text-neutral-500">
+              このほかに、お子さん{results.childResponseCount}人分の回答があります（下の集計に入っています）。
+            </p>
+          )}
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
@@ -90,6 +97,9 @@ export default async function AdminSurveyDetailPage({
         <Card key={qr.question.id}>
           <p className="mb-3 text-sm font-bold text-neutral-800">
             Q{index + 1}. {qr.question.questionText}
+            {conditionLabel(qr.question, questions) && (
+              <span className="mt-1 block text-[11px] font-semibold text-sky-700">↳ {conditionLabel(qr.question, questions)}</span>
+            )}
           </p>
           {qr.kind === "TEXT" ? (
             qr.items.length === 0 ? (
@@ -136,7 +146,7 @@ export default async function AdminSurveyDetailPage({
           <div className="flex flex-wrap gap-1.5">
             {results.unansweredMembers.map((m) => (
               <span key={m.id} className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-500">
-                {m.displayName}
+                {m.shownName}
               </span>
             ))}
           </div>

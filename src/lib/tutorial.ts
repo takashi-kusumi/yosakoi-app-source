@@ -13,6 +13,16 @@ const S = (id: string, imageAlt: string, title: string, body: string): Slide => 
   body,
 });
 
+/** プロフィールで変更できる項目（団体の設定でオンのものだけ） */
+const PROFILE_ITEMS = [
+  "名前",
+  features.birthDateGender && "生年月日",
+  features.category && "区分",
+  features.roles && "主な役割",
+]
+  .filter(Boolean)
+  .join("・");
+
 /** メンバー向けの使い方（「使い方」ページにはすべて、Welcomeには主なものだけ表示） */
 export const MEMBER_GUIDE: Slide[] = [
   S(
@@ -56,8 +66,8 @@ export const MEMBER_GUIDE: Slide[] = [
   S(
     "profile",
     features.birthDateGender ? "プロフィール画面の名前と生年月日" : "プロフィール画面の名前",
-    features.birthDateGender ? "名前・生年月日の変更" : "名前の変更",
-    `右上のアイコンを押すとプロフィールが開きます。${features.birthDateGender ? "名前や生年月日" : "名前"}の変更、${org.terms.heading}の確認はここからできます。${
+    "登録した内容の変更",
+    `右上のアイコンを押すとプロフィールが開きます。${PROFILE_ITEMS}の変更、${org.terms.heading}の確認はここからできます。${
       features.children ? "お子さんと一緒に参加する人は、ここでお子さんを登録すると、予定の詳細で「一緒に参加するお子さん」を選べます。" : ""
     }`
   ),

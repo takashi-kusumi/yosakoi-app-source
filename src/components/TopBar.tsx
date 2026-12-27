@@ -5,10 +5,15 @@ import { AppLogo } from "@/components/AppLogo";
 
 export function TopBar({
   displayName,
+  nickname,
+  shownName,
   pictureUrl,
   isAdmin,
 }: {
   displayName: string;
+  nickname: string | null;
+  /** 「ニックネーム（姓 名）」。広い画面で出す */
+  shownName: string;
   pictureUrl: string | null;
   isAdmin: boolean;
 }) {
@@ -26,7 +31,9 @@ export function TopBar({
         >
           <Avatar name={displayName} pictureUrl={pictureUrl} size={28} />
           {/* 幅の狭いスマホ（iPhone SEなど）では、チーム名を優先して自分の名前を省略する */}
-          <span className="max-w-28 truncate text-xs font-semibold text-neutral-700 max-[379px]:hidden">{displayName}</span>
+          {/* スマホでは「ニックネーム（姓 名）」が入りきらないので、ニックネームだけを出す */}
+          <span className="max-w-28 truncate text-xs font-semibold text-neutral-700 max-[379px]:hidden sm:hidden">{nickname ?? displayName}</span>
+          <span className="hidden max-w-72 truncate text-xs font-semibold text-neutral-700 sm:inline">{shownName}</span>
           {isAdmin && (
             <span className="rounded-full bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">管理者</span>
           )}

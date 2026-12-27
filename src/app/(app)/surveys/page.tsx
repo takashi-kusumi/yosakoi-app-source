@@ -1,5 +1,7 @@
 import { getCurrentMember } from "@/lib/auth";
 import { getSurveysForMember, getUnreadNoticeCount } from "@/lib/queries";
+import { PushSettingsCard } from "@/components/PushSettingsCard";
+import { pushPublicKey } from "@/lib/pushMessages";
 import { InfoTabs } from "@/components/InfoTabs";
 import { deadlineLabel, formatDateTime, isSurveyOpen } from "@/lib/labels";
 import { FlashMessage } from "@/components/FlashMessage";
@@ -13,6 +15,7 @@ export default async function SurveysPage({
   const { ok, error } = await searchParams;
   const member = await getCurrentMember();
   if (!member) return null;
+  const pushKey = pushPublicKey();
 
   const [rows, unreadNotices] = await Promise.all([
     getSurveysForMember(member.id),
@@ -53,6 +56,7 @@ export default async function SurveysPage({
       <FlashMessage ok={ok} error={error} />
       <PageTitle>お知らせ</PageTitle>
       <InfoTabs current="surveys" notices={unreadNotices} surveys={pending.length} />
+      {pushKey && <PushSettingsCard publicKey={pushKey} variant="banner" />}
 
       {rows.length === 0 && <EmptyState>まだアンケートはありません</EmptyState>}
 

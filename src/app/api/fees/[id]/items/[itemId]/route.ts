@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { shownNameSql } from "@/lib/memberName";
 import { db } from "@/db";
 import { feeItems, members } from "@/db/schema";
 import { getTreasurer } from "@/lib/fees";
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
   const view = formData.get("view") === "excluded" ? "?view=excluded" : "";
   const back = `/fees/${id}${view}#i-${itemId}`;
   if (!item) return redirectWithMessage(request, `/fees/${id}`, { error: "対象の人が見つかりません" });
-  const [person] = await db.select({ name: members.displayName }).from(members).where(eq(members.id, item.memberId)).limit(1);
+  const [person] = await db.select({ name: shownNameSql }).from(members).where(eq(members.id, item.memberId)).limit(1);
   const name = person?.name ?? "";
   const now = new Date();
   const action = String(formData.get("action") ?? "");

@@ -8,7 +8,7 @@ import { FlashMessage } from "@/components/FlashMessage";
 import { IntroTile } from "@/components/IntroCard";
 import { EmptyState, PageTitle, primaryButton } from "@/components/ui";
 
-/** メンバー紹介（自己紹介カードの一覧）。入部年で絞り込める */
+/** メンバー紹介（自己紹介カードの一覧）。入部年度で絞り込める */
 export default async function MembersPage({
   searchParams,
 }: {
@@ -21,7 +21,7 @@ export default async function MembersPage({
 
   const [all, activeMembers] = await Promise.all([
     listIntros(),
-    db.select({ id: members.id }).from(members).where(and(eq(members.isActive, true), eq(members.isGuest, false))),
+    db.select({ id: members.id }).from(members).where(and(eq(members.isActive, true), eq(members.isGuest, false), eq(members.isApproved, true))),
   ]);
   // 管理者が非表示にしたものは、本人と管理者にだけ出す
   const visible = all.filter((i) => !i.isHidden || isAdmin || i.memberId === member.id);
@@ -59,7 +59,7 @@ export default async function MembersPage({
           </Link>
           {years.map((y) => (
             <Link key={y} href={`/members?year=${y}`} className={chip(selectedYear === y)}>
-              {y}年入部
+              {y}年度入部
             </Link>
           ))}
         </div>

@@ -37,6 +37,17 @@ export const yosakoi: OrgConfig = {
     { value: "CHEER", label: "応援", short: "応援" },
     { value: "OTHER", label: "その他", short: "その他" },
   ],
+  plannedRoles: {
+    yearLabel: "FY27",
+    list: [
+      { value: "DANCER", label: "踊り子" },
+      { value: "FLAG", label: "旗士" },
+      { value: "SUPPORT", label: "サポ", note: "道具/給水等" },
+      { value: "PHOTO", label: "撮影" },
+      { value: "MANAGER", label: "マネージャー" },
+      { value: "SINGER_MC", label: "MC/歌い手" },
+    ],
+  },
   categories: {
     asOf: "2027年4月",
     schoolYear: 2027,

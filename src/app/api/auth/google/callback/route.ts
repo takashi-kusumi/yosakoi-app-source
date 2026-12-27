@@ -48,7 +48,8 @@ export async function GET(request: NextRequest) {
       // 最初の管理者の決め方は、団体の設定（src/orgs/）で決まる。
       // - firstLogin: まだ管理者が一人もいない場合、最初にログインした人が自動的に管理者になる
       // - email: 環境変数 MASTER_ADMIN_EMAIL のメールアドレスの人だけが、最初の管理者になる
-      // それ以外の人は、ログインするだけでそのままメンバーとして使える（部員登録は不要）。
+      // それ以外の人は未承認で入り、初回登録（/welcome）を済ませると「承認待ち」になる。
+      //   管理者が承認するまで、初回登録・承認待ちの画面・自己紹介の入力しか使えない。
       let becomesAdmin: boolean;
       if (org.firstAdmin === "email") {
         const configured = process.env.MASTER_ADMIN_EMAIL?.trim().toLowerCase();
@@ -77,6 +78,8 @@ export async function GET(request: NextRequest) {
           displayName,
           pictureUrl: profile.picture,
           role: becomesAdmin ? "ADMIN" : "MEMBER",
+          // 最初の管理者だけは承認なしで入れる
+          isApproved: becomesAdmin,
           // 最初の管理者は、生年月日などの個人情報も見られる（生年月日を集める団体だけ）
           canViewPersonalInfo: becomesAdmin && features.birthDateGender,
         })
@@ -103,7 +106,9 @@ export async function GET(request: NextRequest) {
     }
 
     await createSession({ memberId: member.id, role: member.role });
-    const response = NextResponse.redirect(new URL("/dashboard", appUrl));
+    // 初回登録がまだの人は初回登録へ、済んでいて承認がまだの人は承認待ちの画面へ
+    const nextPath = !member.onboardedAt ? "/welcome" : member.isApproved ? "/dashboard" : "/pending";
+    const response = NextResponse.redirect(new URL(nextPath, appUrl));
     response.cookies.delete("google_oauth_state");
     return response;
   } catch (err) {

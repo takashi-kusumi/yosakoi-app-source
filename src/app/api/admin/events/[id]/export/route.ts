@@ -9,6 +9,7 @@ import { attendDaysLabel, attendsOn, eventDayKeys, formatDayKey } from "@/lib/mu
 import { FESTIVAL_ROLES, hasRoles, roleLabel } from "@/lib/roles";
 import { getAttendanceExportAccess } from "@/lib/passIssuer";
 import { dedupeGuestAnswers } from "@/lib/dedupeGuests";
+import { NICKNAME_HEADER, splitFullName } from "@/lib/profile";
 import { features } from "@/orgs";
 
 export async function GET(
@@ -85,7 +86,9 @@ export async function GET(
   const rows: string[] = [
     ...summary,
     [
-      "メンバー名",
+      "姓",
+      "名",
+      NICKNAME_HEADER,
       ...(showEmail ? ["メールアドレス"] : []),
       "種別",
       ...(features.category ? ["メンバー区分"] : []),
@@ -101,6 +104,11 @@ export async function GET(
   ];
 
   type Member = (typeof detail.answered)[number]["member"];
+  // 姓・名・自己紹介の名前（スペースの無い名前は、全体を姓に入れて名は空）
+  const nameCells = (m: Member): string[] => {
+    const { last, first } = splitFullName(m.displayName);
+    return [csvCell(last), csvCell(first), csvCell(m.nickname ?? "")];
+  };
   const categoryOf = (m: Member): string => {
     if (m.isGuest) {
       if (!m.parentId) return "";
@@ -130,11 +138,11 @@ export async function GET(
     const going = response.status === "ATTENDING" || response.status === "UNDECIDED";
     rows.push(
       [
-        csvCell(member.displayName),
+        ...nameCells(member),
         ...(showEmail ? [csvCell(member.googleEmail ?? member.guestEmail ?? "")] : []),
         member.isGuest
           ? member.parentId
-            ? csvCell(`子ども（${detail.nameById.get(member.parentId) ?? ""}さんの家族）`)
+            ? csvCell(`子ども（${detail.realNameById.get(member.parentId) ?? ""}さんの家族）`)
             : "体験参加"
           : "メンバー",
         ...(features.category ? [csvCell(categoryOf(member))] : []),
@@ -155,7 +163,7 @@ export async function GET(
   for (const member of detail.unanswered) {
     rows.push(
       [
-        csvCell(member.displayName),
+        ...nameCells(member),
         ...(showEmail ? [csvCell(member.googleEmail ?? "")] : []),
         "メンバー",
         ...(features.category ? [csvCell(categoryOf(member))] : []),

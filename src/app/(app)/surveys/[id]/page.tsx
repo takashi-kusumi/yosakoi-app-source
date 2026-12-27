@@ -8,11 +8,35 @@ import { eq } from "drizzle-orm";
 import { FlashMessage } from "@/components/FlashMessage";
 import { deadlineLabel, formatDateTime, isSurveyOpen } from "@/lib/labels";
 import { BackLink, Card } from "@/components/ui";
+import { SurveyAnswerFields } from "@/components/SurveyAnswerFields";
+import { SurveyChildFields } from "@/components/SurveyChildFields";
+import { getSurveyChildren } from "@/lib/surveys";
+import { visibleQuestions } from "@/lib/surveyCondition";
 
-const inputClass =
-  "w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100";
-const choiceClass =
-  "flex cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm text-neutral-700 has-[:checked]:border-orange-400 has-[:checked]:bg-orange-50";
+type Detail = NonNullable<Awaited<ReturnType<typeof getSurveyWithQuestions>>>;
+type Response = NonNullable<Awaited<ReturnType<typeof getMemberSurveyResponse>>>;
+
+/** 1人分の回答の内容（受付終了のあとに見る用） */
+function AnswerList({ questions, response }: { questions: Detail["questions"]; response: Response }) {
+  return visibleQuestions(questions, (qid) => response.byQuestionId.get(qid)?.optionIds ?? []).map((q, index) => {
+    const answer = response.byQuestionId.get(q.id);
+    return (
+      <Card key={q.id}>
+        <p className="mb-2 text-sm font-bold text-neutral-800">
+          Q{index + 1}. {q.questionText}
+        </p>
+        <p className="whitespace-pre-wrap text-sm text-neutral-600">
+          {q.type === "TEXT"
+            ? answer?.textAnswer || "（未回答）"
+            : q.options
+                .filter((o) => answer?.optionIds.includes(o.id))
+                .map((o) => o.label)
+                .join("、") || "（未回答）"}
+        </p>
+      </Card>
+    );
+  });
+}
 
 export default async function SurveyAnswerPage({
   params,
@@ -34,6 +58,8 @@ export default async function SurveyAnswerPage({
   const [linkedEvent] = detail.survey.eventId
     ? await db.select({ id: events.id, title: events.title }).from(events).where(eq(events.id, detail.survey.eventId)).limit(1)
     : [];
+  // 登録しているお子さんの分も、親がまとめて回答できる
+  const children = await getSurveyChildren(detail.survey, member.id);
   const accepting = isSurveyOpen(detail.survey);
   const open = accepting && (target || !!myResponse);
   const deadline = accepting ? deadlineLabel(detail.survey.closesAt) : null;
@@ -74,24 +100,18 @@ export default async function SurveyAnswerPage({
       {!open ? (
         <div className="space-y-3">
           {myResponse ? (
-            detail.questions.map((q, index) => {
-              const answer = myResponse.byQuestionId.get(q.id);
-              return (
-                <Card key={q.id}>
-                  <p className="mb-2 text-sm font-bold text-neutral-800">
-                    Q{index + 1}. {q.questionText}
-                  </p>
-                  <p className="whitespace-pre-wrap text-sm text-neutral-600">
-                    {q.type === "TEXT"
-                      ? answer?.textAnswer || "（未回答）"
-                      : q.options
-                          .filter((o) => answer?.optionIds.includes(o.id))
-                          .map((o) => o.label)
-                          .join("、") || "（未回答）"}
-                  </p>
-                </Card>
-              );
-            })
+            <>
+              <AnswerList questions={detail.questions} response={myResponse} />
+              {children.map(
+                (c) =>
+                  c.response && (
+                    <section key={c.id} className="space-y-3 border-l-4 border-sky-200 pl-3">
+                      <h2 className="text-sm font-bold text-sky-900">👪 {c.displayName}さんの回答</h2>
+                      <AnswerList questions={detail.questions} response={c.response} />
+                    </section>
+                  )
+              )}
+            </>
           ) : (
             <p className="rounded-xl bg-neutral-100 px-4 py-3 text-sm text-neutral-500">
               {accepting && !target
@@ -107,44 +127,17 @@ export default async function SurveyAnswerPage({
               回答済みです。内容を変えて送信すると、回答が上書きされます。
             </p>
           )}
-          {detail.questions.map((q, index) => {
-            const answer = myResponse?.byQuestionId.get(q.id);
-            return (
-              <Card key={q.id} className="space-y-3">
-                <p className="text-sm font-bold text-neutral-800">
-                  Q{index + 1}. {q.questionText}
-                  {q.required && <span className="ml-1.5 text-[11px] font-bold text-orange-600">必須</span>}
-                </p>
-                {q.type === "TEXT" && (
-                  <textarea
-                    name={`q_${q.id}`}
-                    rows={3}
-                    required={q.required}
-                    defaultValue={answer?.textAnswer ?? ""}
-                    className={inputClass}
-                  />
-                )}
-                {q.type !== "TEXT" && (
-                  <div className="space-y-2">
-                    {q.options.map((o) => (
-                      <label key={o.id} className={choiceClass}>
-                        <input
-                          type={q.type === "SINGLE" ? "radio" : "checkbox"}
-                          name={`q_${q.id}`}
-                          value={o.id}
-                          required={q.type === "SINGLE" && q.required}
-                          defaultChecked={answer?.optionIds.includes(o.id) ?? false}
-                          className="h-4 w-4 accent-orange-600"
-                        />
-                        {o.label}
-                      </label>
-                    ))}
-                    {q.type === "MULTI" && <p className="text-[11px] text-neutral-400">複数選べます</p>}
-                  </div>
-                )}
-              </Card>
-            );
-          })}
+          <SurveyAnswerFields
+            questions={detail.questions.map((q) => ({ ...q, answer: myResponse?.byQuestionId.get(q.id) ?? null }))}
+          />
+          {children.map((c) => (
+            <SurveyChildFields
+              key={c.id}
+              child={{ id: c.id, displayName: c.displayName }}
+              answered={!!c.response}
+              questions={detail.questions.map((q) => ({ ...q, answer: c.response?.byQuestionId.get(q.id) ?? null }))}
+            />
+          ))}
           <button type="submit" className="w-full rounded-xl bg-orange-600 py-3 text-sm font-bold text-white">
             {myResponse ? "回答を更新する" : "回答する"}
           </button>

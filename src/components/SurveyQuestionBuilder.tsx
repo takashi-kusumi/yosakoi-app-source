@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ShowIf } from "@/lib/surveyCondition";
 import { SURVEY_QUESTION_TYPE_OPTIONS, type SurveyQuestionType } from "@/lib/labels";
 
 type BuilderQuestion = {
@@ -9,6 +10,8 @@ type BuilderQuestion = {
   questionText: string;
   required: boolean;
   options: string[];
+  /** この質問を出す条件。元の質問は、削除で番号がずれないよう clientId で持つ */
+  showIf: { sourceId: string; option: number } | null;
 };
 
 let clientIdSeq = 0;
@@ -18,7 +21,7 @@ function newClientId() {
 }
 
 function emptyQuestion(): BuilderQuestion {
-  return { clientId: newClientId(), type: "TEXT", questionText: "", required: true, options: [] };
+  return { clientId: newClientId(), type: "TEXT", questionText: "", required: true, options: [], showIf: null };
 }
 
 export function SurveyQuestionBuilder({
@@ -31,21 +34,38 @@ export function SurveyQuestionBuilder({
     questionText: string;
     required: boolean;
     options: string[];
+    showIf: ShowIf | null;
   }[];
 }) {
   const [questions, setQuestions] = useState<BuilderQuestion[]>(() => {
     if (initialQuestions && initialQuestions.length > 0) {
-      return initialQuestions.map((q) => ({ ...q, clientId: newClientId() }));
+      const ids = initialQuestions.map(() => newClientId());
+      return initialQuestions.map((q, i) => ({
+        ...q,
+        clientId: ids[i],
+        showIf: q.showIf ? { sourceId: ids[q.showIf.question], option: q.showIf.option } : null,
+      }));
     }
     return [emptyQuestion()];
   });
+
+  /** 条件の元になっている質問が変わったとき、それを使っている条件を直す（next が null なら条件を外す） */
+  function fixConditions(qs: BuilderQuestion[], sourceId: string, next: (option: number) => number | null) {
+    return qs.map((q) => {
+      if (q.showIf?.sourceId !== sourceId) return q;
+      const option = next(q.showIf.option);
+      return { ...q, showIf: option === null ? null : { sourceId, option } };
+    });
+  }
 
   function updateQuestion(clientId: string, patch: Partial<BuilderQuestion>) {
     setQuestions((qs) => qs.map((q) => (q.clientId === clientId ? { ...q, ...patch } : q)));
   }
 
   function removeQuestion(clientId: string) {
-    setQuestions((qs) => (qs.length <= 1 ? qs : qs.filter((q) => q.clientId !== clientId)));
+    setQuestions((qs) =>
+      qs.length <= 1 ? qs : fixConditions(qs.filter((q) => q.clientId !== clientId), clientId, () => null)
+    );
   }
 
   function addQuestion() {
@@ -70,16 +90,38 @@ export function SurveyQuestionBuilder({
 
   function removeOption(clientId: string, index: number) {
     setQuestions((qs) =>
-      qs.map((q) =>
-        q.clientId === clientId ? { ...q, options: q.options.filter((_, i) => i !== index) } : q
+      fixConditions(
+        qs.map((q) => (q.clientId === clientId ? { ...q, options: q.options.filter((_, i) => i !== index) } : q)),
+        clientId,
+        (option) => (option === index ? null : option > index ? option - 1 : option)
       )
     );
   }
 
-  const serialized = questions.map(({ clientId, ...rest }) => {
+  function changeType(q: BuilderQuestion, type: SurveyQuestionType) {
+    setQuestions((qs) => {
+      const next = qs.map((x) =>
+        x.clientId === q.clientId
+          ? { ...x, type, options: type === "TEXT" ? [] : x.options.length ? x.options : ["", ""] }
+          : x
+      );
+      // 条件に使えるのは「1つ選ぶ」質問だけ
+      return type === "SINGLE" ? next : fixConditions(next, q.clientId, () => null);
+    });
+  }
+
+  const serialized = questions.map(({ clientId, showIf, ...rest }) => {
     void clientId;
-    return rest;
+    const question = showIf ? questions.findIndex((q) => q.clientId === showIf.sourceId) : -1;
+    return { ...rest, showIf: showIf && question >= 0 ? { question, option: showIf.option } : null };
   });
+
+  /** この質問より前にある「1つ選ぶ」質問の、入力済みの選択肢 */
+  const conditionSources = (qIndex: number) =>
+    questions
+      .slice(0, qIndex)
+      .map((q, i) => ({ q, number: i + 1 }))
+      .filter(({ q }) => q.type === "SINGLE" && q.options.some((o) => o.trim()));
 
   return (
     <div className="space-y-3">
@@ -116,12 +158,7 @@ export function SurveyQuestionBuilder({
               <label className="mb-1 block text-xs font-semibold text-neutral-600">回答形式</label>
               <select
                 value={q.type}
-                onChange={(e) =>
-                  updateQuestion(q.clientId, {
-                    type: e.target.value as SurveyQuestionType,
-                    options: e.target.value === "TEXT" ? [] : q.options.length ? q.options : ["", ""],
-                  })
-                }
+                onChange={(e) => changeType(q, e.target.value as SurveyQuestionType)}
                 className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
               >
                 {SURVEY_QUESTION_TYPE_OPTIONS.map((opt) => (
@@ -172,6 +209,36 @@ export function SurveyQuestionBuilder({
               >
                 ＋ 選択肢を追加
               </button>
+            </div>
+          )}
+
+          {(q.showIf || conditionSources(qIndex).length > 0) && (
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-neutral-600">この質問を出す人</label>
+              <select
+                aria-label={`質問${qIndex + 1}を出す人`}
+                value={q.showIf ? `${q.showIf.sourceId}:${q.showIf.option}` : ""}
+                onChange={(e) => {
+                  const [sourceId, option] = e.target.value.split(":");
+                  updateQuestion(q.clientId, { showIf: sourceId ? { sourceId, option: Number(option) } : null });
+                }}
+                className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  q.showIf ? "border-sky-300 bg-sky-50 text-sky-900" : "border-neutral-300"
+                }`}
+              >
+                <option value="">全員</option>
+                {conditionSources(qIndex).map(({ q: source, number }) => (
+                  <optgroup key={source.clientId} label={`質問${number}: ${source.questionText || "（質問内容が未入力）"}`}>
+                    {source.options.map((o, i) =>
+                      o.trim() || (q.showIf?.sourceId === source.clientId && q.showIf.option === i) ? (
+                        <option key={i} value={`${source.clientId}:${i}`}>
+                          質問{number}で「{o.trim() || "（空欄）"}」と答えた人だけ
+                        </option>
+                      ) : null
+                    )}
+                  </optgroup>
+                ))}
+              </select>
             </div>
           )}
         </div>

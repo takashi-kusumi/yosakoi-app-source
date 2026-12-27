@@ -8,12 +8,18 @@ import { newId } from "@/lib/id";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
 import { MAX_RESPONSE_NOTE_LENGTH, isEventOpen } from "@/lib/labels";
 import { saveResponse } from "@/lib/responses";
-import { normalizeEmail } from "@/lib/profile";
+import { fullNameFromParts, normalizeEmail } from "@/lib/profile";
+
+/** 体験者の名前（姓と名の2つの欄から作る。古い画面から1つの欄で送られたときは、そのまま受け付ける） */
+function guestNameFromForm(formData: FormData): string {
+  if (formData.has("lastName")) return fullNameFromParts(formData.get("lastName"), formData.get("firstName"), 25) ?? "";
+  return String(formData.get("displayName") || "").trim().slice(0, 50);
+}
 import { hasRoles } from "@/lib/roles";
 
 /**
  * 体験参加者（ゲスト）の追加・訂正・削除。
- * - 追加: ログインしているメンバーなら誰でもできる（名前だけで追加。体験者本人はログインしない）
+ * - 追加: ログインしているメンバーなら誰でもできる（姓と名だけで追加。体験者本人はログインしない）
  * - 訂正・削除: 追加した本人と管理者だけ
  */
 export async function POST(
@@ -45,11 +51,11 @@ export async function POST(
     if (!isEventOpen(event)) {
       return redirectWithMessage(request, back, { error: "この予定は回答受付を締め切っています" });
     }
-    const displayName = String(formData.get("displayName") || "").trim().slice(0, 50);
+    const displayName = guestNameFromForm(formData);
     const note = String(formData.get("note") || "").trim().slice(0, MAX_RESPONSE_NOTE_LENGTH);
     const guestEmail = features.passIssuer ? normalizeEmail(formData.get("email")) : null;
     if (!displayName) {
-      return redirectWithMessage(request, back, { error: "体験者の名前を入力してください" });
+      return redirectWithMessage(request, back, { error: "体験者の姓と名を、それぞれ入力してください" });
     }
     if (guestEmail === undefined) {
       return redirectWithMessage(request, back, { error: "メールアドレスの形式が正しくありません" });
@@ -94,12 +100,12 @@ export async function POST(
   }
 
   if (action === "update") {
-    const displayName = String(formData.get("displayName") || "").trim().slice(0, 50);
+    const displayName = guestNameFromForm(formData);
     const note = String(formData.get("note") || "").trim().slice(0, MAX_RESPONSE_NOTE_LENGTH);
     const status = formData.get("status");
     const guestEmail = features.passIssuer ? normalizeEmail(formData.get("email")) : null;
     if (!displayName) {
-      return redirectWithMessage(request, back, { error: "名前を入力してください" });
+      return redirectWithMessage(request, back, { error: "姓と名を、それぞれ入力してください" });
     }
     if (guestEmail === undefined) {
       return redirectWithMessage(request, back, { error: "メールアドレスの形式が正しくありません" });

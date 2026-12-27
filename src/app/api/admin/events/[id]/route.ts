@@ -6,6 +6,7 @@ import { resolveAppUrl } from "@/lib/appUrl";
 import { syncEventById } from "@/lib/eventSync";
 import { calendarErrorNote, removeEventFromCalendar } from "@/lib/googleCalendar";
 import { eq } from "drizzle-orm";
+import { memberColumns } from "@/lib/memberName";
 import { requireAdmin } from "@/lib/auth";
 import { eventDayKeys, normalizeAttendDays } from "@/lib/multiday";
 import { redirectWithMessage, safeRedirectTarget } from "@/lib/formRedirect";
@@ -98,14 +99,14 @@ export async function POST(
       status === "ATTENDING" && proxyDays !== "all"
         ? (normalizeAttendDays([proxyDays], eventDayKeys(ev)) ?? null)
         : null;
-    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    const [target] = await db.select(memberColumns).from(members).where(eq(members.id, memberId)).limit(1);
     if (!target || target.isGuest || !target.isActive) {
       return redirectWithMessage(request, `/admin/events/${eventId}#proxy`, { error: "メンバーを選んでください" });
     }
     if (status === "RESET") {
       await clearResponse(eventId, memberId);
       return redirectWithMessage(request, `/admin/events/${eventId}`, {
-        ok: `${target.displayName}さんの回答を取り消しました（未回答に戻しました）`,
+        ok: `${target.shownName}さんの回答を取り消しました（未回答に戻しました）`,
       });
     }
     // お祭りの役割: 「参加」は必須、「調整中」は任意、「不参加」は不要
@@ -127,7 +128,7 @@ export async function POST(
       role: roleForm.error ? undefined : roleForm.role,
     });
     return redirectWithMessage(request, `/admin/events/${eventId}`, {
-      ok: `${target.displayName}さんの回答を代理で入力しました`,
+      ok: `${target.shownName}さんの回答を代理で入力しました`,
     });
   } else if (action === "delete") {
     // 出欠の回答・写真の記録もカスケード削除される。写真ファイル本体はストレージからも消す

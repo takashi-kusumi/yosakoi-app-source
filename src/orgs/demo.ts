@@ -29,6 +29,17 @@ export const demo: OrgConfig = {
     { value: "CHEER", label: "応援", short: "応援" },
     { value: "OTHER", label: "その他", short: "その他" },
   ],
+  // 年度の主な役割（初回登録で選ぶ）。scripts/demo/update.sql が、デモ用のメンバーにこの value を入れる
+  plannedRoles: {
+    yearLabel: "2027年度",
+    list: [
+      { value: "DANCER", label: "踊り子" },
+      { value: "FLAG", label: "旗士" },
+      { value: "SUPPORT", label: "サポート", note: "道具・給水など" },
+      { value: "PHOTO", label: "撮影" },
+      { value: "SINGER_MC", label: "MC・歌い手" },
+    ],
+  },
   categories: {
     asOf: "2027年4月",
     schoolYear: 2027,

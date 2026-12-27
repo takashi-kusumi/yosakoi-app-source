@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getReadNoticeIds, getNoticesList, getPendingSurveyCountForMember, markNoticesSeen } from "@/lib/queries";
+import { PushSettingsCard } from "@/components/PushSettingsCard";
+import { pushPublicKey } from "@/lib/pushMessages";
 import { InfoTabs } from "@/components/InfoTabs";
 import { getCurrentMember } from "@/lib/auth";
 import { FlashMessage } from "@/components/FlashMessage";
@@ -14,6 +16,7 @@ export default async function NoticesPage({
   const { ok, error } = await searchParams;
   const member = await getCurrentMember();
   if (!member) return null;
+  const pushKey = pushPublicKey();
   const rows = await getNoticesList();
   const lastSeen = member.lastSeenNoticesAt;
   const [readIds, pendingSurveys] = await Promise.all([
@@ -38,6 +41,7 @@ export default async function NoticesPage({
         お知らせ
       </PageTitle>
       <InfoTabs current="notices" notices={0} surveys={pendingSurveys} />
+      {pushKey && <PushSettingsCard publicKey={pushKey} variant="banner" />}
       {rows.length === 0 && <EmptyState>まだお知らせはありません</EmptyState>}
       <div className="space-y-2.5">
         {rows.map(({ notice, eventTitle, attachmentCount }) => (

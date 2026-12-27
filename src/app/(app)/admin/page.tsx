@@ -10,6 +10,12 @@ import { scheduleShareTemplate } from "@/lib/shareText";
 import { getAppUrl } from "@/lib/serverAppUrl";
 import { eventLastDayKey } from "@/lib/multiday";
 import { features } from "@/orgs";
+import { countPendingMembers } from "@/lib/approval";
+import { getVapidPublicKey, isPushConfigured } from "@/lib/push";
+import { PushSettingsCard } from "@/components/PushSettingsCard";
+
+// 管理画面の「これからの予定」は、近い順にこの件数だけ出して、残りはたたむ
+const UPCOMING_SHOWN = 5;
 
 const tile = "flex flex-col gap-1 rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm active:scale-[0.99]";
 
@@ -23,6 +29,8 @@ export default async function AdminPage({
   const todayKey = jstTodayKey();
   const showPast = past === "1";
   const calendarOn = isCalendarSyncConfigured();
+  const pendingApprovals = await countPendingMembers();
+  const pushKey = isPushConfigured() ? getVapidPublicKey() : null;
 
   const upcoming = rows
     .filter((r) => !r.event.eventDate || eventLastDayKey(r.event)! >= todayKey)
@@ -87,9 +95,17 @@ export default async function AdminPage({
             <span className="text-[11px] text-neutral-400">動画の追加・削除</span>
           </Link>
         )}
-        <Link href="/admin/members" className={`${tile} col-span-2`}>
-          <span className="text-sm font-bold text-neutral-800">👥 メンバー管理</span>
-          <span className="text-[11px] text-neutral-400">管理者の設定・利用停止</span>
+        <Link
+          href={pendingApprovals > 0 ? "/admin/members#pending" : "/admin/members"}
+          className={`${tile} col-span-2 ${pendingApprovals > 0 ? "border-amber-300 bg-amber-50" : ""}`}
+        >
+          <span className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+            👥 メンバー管理
+            {pendingApprovals > 0 && (
+              <span className="rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">承認待ち {pendingApprovals}人</span>
+            )}
+          </span>
+          <span className="text-[11px] text-neutral-400">新しく登録した人の承認・管理者の設定・利用停止</span>
         </Link>
       </div>
 
@@ -140,7 +156,16 @@ export default async function AdminPage({
             これからの予定はありません
           </p>
         )}
-        {upcoming.map((r) => renderRow(r))}
+        {upcoming.slice(0, UPCOMING_SHOWN).map((r) => renderRow(r))}
+        {upcoming.length > UPCOMING_SHOWN && (
+          <details className="group space-y-2.5 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="block w-full cursor-pointer list-none rounded-xl border border-dashed border-neutral-300 py-2.5 text-center text-xs font-semibold text-neutral-500">
+              <span className="group-open:hidden">残りの予定を表示 ▾（{upcoming.length - UPCOMING_SHOWN}件）</span>
+              <span className="hidden group-open:inline">残りの予定を隠す ▲</span>
+            </summary>
+            {upcoming.slice(UPCOMING_SHOWN).map((r) => renderRow(r))}
+          </details>
+        )}
       </section>
 
       <Link
@@ -150,6 +175,15 @@ export default async function AdminPage({
         {showPast ? "過去の予定を隠す ▲" : `過去の予定を表示 ▾（${pastRows.length}件）`}
       </Link>
       {showPast && <div className="space-y-2.5">{pastRows.map((r) => renderRow(r, true))}</div>}
+
+      {/* この端末への通知。一度設定すれば触らないので、いちばん下に目立たない形で置く */}
+      {pushKey ? (
+        <PushSettingsCard publicKey={pushKey} />
+      ) : (
+        <p className="px-1 text-[11px] text-neutral-400">
+          🔔 通知は未設定です（VAPID_PUBLIC_KEY と VAPID_PRIVATE_KEY を設定すると、承認待ちの人・お知らせ・アンケートをスマホへ通知できます）
+        </p>
+      )}
     </div>
   );
 }

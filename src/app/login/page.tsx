@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentMember } from "@/lib/auth";
+import { getCurrentMember, getLoggedInMember } from "@/lib/auth";
 import { isGoogleLoginConfigured } from "@/lib/google";
 import { APP_NAME } from "@/lib/brand";
 import { AppLogo } from "@/components/AppLogo";
@@ -46,6 +46,10 @@ export default async function LoginPage({
   if (member) {
     redirect("/dashboard");
   }
+  // 承認がまだの人は、承認待ちの画面へ（初回登録がまだなら、そこから初回登録へ進む）
+  if (await getLoggedInMember()) {
+    redirect("/pending");
+  }
   const { error } = await searchParams;
   const configured = isGoogleLoginConfigured();
 
@@ -78,7 +82,7 @@ export default async function LoginPage({
           )}
 
           <p className="mt-4 text-center text-xs leading-relaxed text-neutral-400">
-            Gmail（Googleアカウント）でログインすると、そのまま使い始められます。
+            Gmail（Googleアカウント）でログインしてください。はじめての方は、管理者の確認のあとに使い始められます。
           </p>
         </div>
 

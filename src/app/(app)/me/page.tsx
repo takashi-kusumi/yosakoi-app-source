@@ -10,8 +10,16 @@ import { AddressFields } from "@/components/AddressFields";
 import { ChildrenCard } from "@/components/ChildrenCard";
 import { MemberCategorySelect } from "@/components/MemberCategorySelect";
 import { MEMBER_CATEGORY_AS_OF, memberCategoryLabel } from "@/lib/memberCategory";
+import { PlannedRoleSelect } from "@/components/PlannedRoleSelect";
+import { PLANNED_ROLE_YEAR, plannedRoleLabel } from "@/lib/plannedRole";
+import { PushSettingsCard } from "@/components/PushSettingsCard";
+import { pushPublicKey } from "@/lib/pushMessages";
 import { getChildren } from "@/lib/children";
 import { features, org } from "@/orgs";
+import { splitFullName } from "@/lib/profile";
+
+const nameInput =
+  "min-w-0 flex-1 rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100";
 
 export default async function ProfilePage({
   searchParams,
@@ -21,12 +29,15 @@ export default async function ProfilePage({
   const { ok, error } = await searchParams;
   const member = await getCurrentMember();
   if (!member) return null;
+  const pushKey = pushPublicKey();
   const [info, agreedAt, children] = await Promise.all([
     getPrivateInfo(member.id),
     getCurrentTermsAgreement(member.id),
     getChildren(member.id),
   ]);
   const birthDate = info?.birthDate ?? null;
+  // 名前は姓と名の欄に分けて出す（スペースの無い古い名前は、全体を姓の欄に入れる）
+  const nameParts = splitFullName(member.displayName);
 
   return (
     <div className="space-y-4">
@@ -37,7 +48,7 @@ export default async function ProfilePage({
         <div className="flex items-center gap-3">
           <Avatar name={member.displayName} pictureUrl={member.pictureUrl} size={48} />
           <div className="min-w-0">
-            <p className="truncate text-base font-bold text-neutral-900">{member.displayName}</p>
+            <p className="truncate text-base font-bold text-neutral-900">{member.shownName}</p>
             {member.googleEmail && <p className="truncate text-xs text-neutral-400">{member.googleEmail}</p>}
             {member.role === "ADMIN" && <p className="text-xs font-semibold text-orange-600">管理者</p>}
           </div>
@@ -45,23 +56,37 @@ export default async function ProfilePage({
 
         <form action="/api/me" method="POST" className="mt-5 space-y-2">
           <input type="hidden" name="action" value="updateName" />
-          <label htmlFor="fullName" className="block text-xs font-semibold text-neutral-600">
-            フルネーム（本名）
-          </label>
+          <p className="text-xs font-semibold text-neutral-600">フルネーム（本名）</p>
           <p className="text-[11px] leading-relaxed text-neutral-400">
             {features.birthDateGender
               ? "部の保険の手続きに使うため、本名の姓と名を入力してください（例: 山田 太郎）。"
               : "出欠の一覧などに表示されます。姓と名を入力してください（例: 山田 太郎）。"}
           </p>
-          <input
-            id="fullName"
-            name="fullName"
-            required
-            minLength={2}
-            maxLength={30}
-            defaultValue={member.displayName}
-            className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-          />
+          <div className="flex gap-2">
+            <input
+              name="lastName"
+              required
+              maxLength={15}
+              autoComplete="family-name"
+              defaultValue={nameParts.last}
+              placeholder="姓（例: 山田）"
+              aria-label="姓"
+              className={nameInput}
+            />
+            <input
+              name="firstName"
+              required
+              maxLength={15}
+              autoComplete="given-name"
+              defaultValue={nameParts.first}
+              placeholder="名（例: 太郎）"
+              aria-label="名"
+              className={nameInput}
+            />
+          </div>
+          {!nameParts.first && (
+            <p className="text-[11px] font-semibold text-amber-700">姓と名を分けて入力し直して、「名前を変更する」を押してください。</p>
+          )}
           <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
             名前を変更する
           </button>
@@ -86,6 +111,29 @@ export default async function ProfilePage({
             </p>
             <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
               区分を変更する
+            </button>
+          </form>
+        </Card>
+      )}
+
+      {features.roles && (
+        <Card>
+          <form action="/api/me" method="POST" className="space-y-2">
+            <input type="hidden" name="action" value="updatePlannedRole" />
+            <p className="text-xs font-semibold text-neutral-600">
+              {PLANNED_ROLE_YEAR}の主な役割
+              {plannedRoleLabel(member.plannedRole) ? (
+                <span className="ml-1.5 font-normal text-neutral-400">{plannedRoleLabel(member.plannedRole)}</span>
+              ) : (
+                <span className="ml-1.5 font-normal text-amber-700">未回答</span>
+              )}
+            </p>
+            <PlannedRoleSelect defaultValue={member.plannedRole} />
+            <p className="text-[11px] leading-relaxed text-neutral-400">
+              {PLANNED_ROLE_YEAR}に予定している、主に希望する役割です。メンバーには表示されず、見られるのは管理者だけです。お祭りごとの役割は、予定の回答で選んでください（ここを変えても、回答済みの役割は変わりません）。
+            </p>
+            <button type="submit" className="w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-bold text-white">
+              主な役割を変更する
             </button>
           </form>
         </Card>
@@ -144,6 +192,8 @@ export default async function ProfilePage({
       )}
 
       {features.children && <ChildrenCard list={children} />}
+
+      {pushKey && <PushSettingsCard publicKey={pushKey} variant="card" isAdmin={member.role === "ADMIN"} />}
 
       <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
         <Link href="/terms" className="flex items-center justify-between px-4 py-3.5 text-sm font-semibold text-neutral-700">

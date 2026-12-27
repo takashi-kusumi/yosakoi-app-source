@@ -53,7 +53,7 @@ function GearIcon() {
   );
 }
 
-export type NavBadges = { events?: number; notices?: number; surveys?: number };
+export type NavBadges = { events?: number; notices?: number; surveys?: number; admin?: number };
 
 export function BottomNav({ isAdmin, badges }: { isAdmin: boolean; badges: NavBadges }) {
   const pathname = usePathname();
@@ -72,7 +72,8 @@ export function BottomNav({ isAdmin, badges }: { isAdmin: boolean; badges: NavBa
     { href: "/members", label: "メンバー", icon: <PeopleIcon /> },
   ];
   if (isAdmin) {
-    items.push({ href: "/admin", label: "管理", icon: <GearIcon /> });
+    // バッジは承認待ちの人数
+    items.push({ href: "/admin", label: "管理", icon: <GearIcon />, badge: badges.admin });
   }
 
   return (

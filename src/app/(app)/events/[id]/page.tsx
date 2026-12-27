@@ -249,19 +249,33 @@ export default async function EventDetailPage({
         <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
           <h2 className="text-sm font-bold text-neutral-800">体験者を追加</h2>
           <p className="mt-1 text-xs text-neutral-400">
-            体験に来る人を、名前だけで参加者に追加できます（体験者本人のログインは不要です）。{features.passIssuer && "会場の入館証が必要な場合は、メールアドレスも入れてください（見られるのは追加した人と管理者だけです）。"}
+            体験に来る人を、姓と名だけで参加者に追加できます（体験者本人のログインは不要です）。{features.passIssuer && "会場の入館証が必要な場合は、メールアドレスも入れてください（見られるのは追加した人と管理者だけです）。"}
           </p>
           <form action={`/api/events/${event.id}/guests`} method="POST" className="mt-3 space-y-2">
             <input type="hidden" name="action" value="add" />
             <input type="hidden" name="redirectTo" value={selfPath} />
-            <input
-              type="text"
-              name="displayName"
-              required
-              maxLength={50}
-              placeholder="体験者の名前"
-              className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
-            />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                name="lastName"
+                required
+                maxLength={25}
+                autoComplete="off"
+                placeholder="姓（例: 山田）"
+                aria-label="体験者の姓"
+                className="min-w-0 flex-1 rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+              />
+              <input
+                type="text"
+                name="firstName"
+                required
+                maxLength={25}
+                autoComplete="off"
+                placeholder="名（例: 花子）"
+                aria-label="体験者の名"
+                className="min-w-0 flex-1 rounded-xl border border-neutral-300 px-3 py-2.5 text-sm placeholder:text-neutral-300 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+              />
+            </div>
             {features.passIssuer && (
               <input
                 type="email"

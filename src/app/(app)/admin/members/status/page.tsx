@@ -50,7 +50,7 @@ export default async function RegistrationStatusPage({
                 {list.length === 0 ? (
                   <p className="mt-2 text-xs text-emerald-700">全員が登録済みです。</p>
                 ) : (
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-700">{list.map((m) => m.displayName).join("、")}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-700">{list.map((m) => m.shownName).join("、")}</p>
                 )}
               </div>
             </details>

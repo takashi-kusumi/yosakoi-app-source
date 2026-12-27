@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { features } from "@/orgs";
+import { PushNotifyCheckbox } from "@/components/PushNotifyCheckbox";
 import { SurveyQuestionBuilder } from "@/components/SurveyQuestionBuilder";
 import type { SurveyQuestionType } from "@/lib/labels";
+import type { ShowIf } from "@/lib/surveyCondition";
 
 export function SurveyForm({
   action,
@@ -11,6 +14,7 @@ export function SurveyForm({
   initialQuestions,
   hasExistingResponses,
   eventOptions = [],
+  canNotify = false,
 }: {
   action: string;
   submitLabel: string;
@@ -25,10 +29,13 @@ export function SurveyForm({
     questionText: string;
     required: boolean;
     options: string[];
+    showIf: ShowIf | null;
   }[];
   hasExistingResponses?: boolean;
   /** 紐づけられる予定（value: 予定ID, label: 表示名） */
   eventOptions?: { value: string; label: string }[];
+  /** 「スマホに通知を送る」を出すか（新しく作るときだけ） */
+  canNotify?: boolean;
 }) {
   const [clientError, setClientError] = useState<string | null>(null);
 
@@ -38,7 +45,7 @@ export function SurveyForm({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     const data = new FormData(e.currentTarget);
     const questionsJson = String(data.get("questionsJson") || "[]");
-    let questions: { type: string; questionText: string; options: string[] }[];
+    let questions: { type: string; questionText: string; options: string[]; showIf: ShowIf | null }[];
     try {
       questions = JSON.parse(questionsJson);
     } catch {
@@ -65,6 +72,11 @@ export function SurveyForm({
           setClientError(`質問${i + 1}: 選択肢を2つ以上入力してください`);
           return;
         }
+      }
+      if (q.showIf && !questions[q.showIf.question]?.options[q.showIf.option]?.trim()) {
+        e.preventDefault();
+        setClientError(`質問${i + 1}: 出す条件の選択肢が空欄です。選び直してください`);
+        return;
       }
     }
     setClientError(null);
@@ -143,8 +155,15 @@ export function SurveyForm({
 
       <div>
         <p className="mb-2 text-sm font-semibold text-neutral-700">質問</p>
+        {features.children && (
+          <p className="mb-2 text-[11px] leading-relaxed text-neutral-500">
+            お子さんを登録している方には、「お子さんの分も回答する」のチェックが出て、同じ質問にお子さんの分も答えられます（任意）。
+          </p>
+        )}
         <SurveyQuestionBuilder fieldName="questionsJson" initialQuestions={initialQuestions} />
       </div>
+
+      {canNotify && <PushNotifyCheckbox target="対象の人" />}
 
       <button
         type="submit"

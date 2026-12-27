@@ -11,6 +11,8 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { AddressFields } from "@/components/AddressFields";
 import { MemberCategorySelect } from "@/components/MemberCategorySelect";
 import { MEMBER_CATEGORY_AS_OF } from "@/lib/memberCategory";
+import { PlannedRoleSelect } from "@/components/PlannedRoleSelect";
+import { PLANNED_ROLE_YEAR } from "@/lib/plannedRole";
 import { features, org } from "@/orgs";
 
 type Step = "profile" | "terms" | "tour";
@@ -18,10 +20,11 @@ type Step = "profile" | "terms" | "tour";
 /**
  * 初回ログイン時のWelcome。
  * ①本名のフルネーム（姓・名）・生年月日・性別・住まいと勤務地（任意） → ②利用規約への同意 → ③使い方のスライド → 登録完了。
- * 全ステップが1つのフォームになっていて、最後の「はじめる」（またはスキップ）でまとめて送信する。
+ * このあと、承認がまだの人（needsApproval）は承認待ちの画面へ、承認済みの人はホームへ進む。
+ * 全ステップが1つのフォームになっていて、最後のボタン（またはスキップ）でまとめて送信する。
  * 前のステップは画面から隠すだけなので、入力した値はそのまま送られる。
  */
-export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
+export function WelcomeFlow({ isAdmin, needsApproval }: { isAdmin: boolean; needsApproval: boolean }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState<Step>("profile");
   const [lastName, setLastName] = useState("");
@@ -43,7 +46,8 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
     const fields = names.map((n) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement);
     const genderInput = form.querySelector<HTMLInputElement>('input[name="gender"]');
     const categoryInput = form.querySelector<HTMLInputElement>('input[name="memberCategory"]');
-    const invalid = [...fields, genderInput, categoryInput].find((f) => f && !f.checkValidity());
+    const plannedRoleInput = form.querySelector<HTMLInputElement>('input[name="plannedRole"]');
+    const invalid = [...fields, genderInput, categoryInput, plannedRoleInput].find((f) => f && !f.checkValidity());
     if (invalid) {
       invalid.reportValidity();
       return;
@@ -149,6 +153,18 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
             <MemberCategorySelect />
           </div>
         )}
+        {features.roles && (
+          <div>
+            <p className="text-xs font-semibold text-neutral-600">主な役割（必須）</p>
+            <p className="mb-1.5 mt-0.5 text-xs leading-relaxed text-neutral-600">
+              {PLANNED_ROLE_YEAR}に予定している主な役割を選択してください。
+            </p>
+            <PlannedRoleSelect />
+            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-500">
+              ※ お祭りごとに変更できます。主に希望する役割を選択してください。あとからプロフィールでも変更できます。
+            </p>
+          </div>
+        )}
         {features.address && (
           <>
           <div className="flex items-center gap-2.5 pt-1">
@@ -221,11 +237,11 @@ export function WelcomeFlow({ isAdmin }: { isAdmin: boolean }) {
           </p>
           <TutorialSlides
             slides={slides}
-            finish={submit("はじめる", "flex-1 rounded-xl bg-orange-600 py-3 text-sm font-bold text-white")}
+            finish={submit(needsApproval ? "登録を完了する" : "はじめる", "flex-1 rounded-xl bg-orange-600 py-3 text-sm font-bold text-white")}
           />
           <div className="mt-3 text-center">
             {submit(
-              "説明をスキップしてはじめる",
+              needsApproval ? "説明をスキップして登録を完了する" : "説明をスキップしてはじめる",
               "text-xs font-semibold text-neutral-400 underline-offset-2 hover:underline"
             )}
           </div>
