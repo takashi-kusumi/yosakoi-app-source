@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-1 flex-col">
-      <TopBar displayName={member.displayName} pictureUrl={member.pictureUrl} isAdmin={member.role === "ADMIN"} />
+      <TopBar displayName={member.displayName} nickname={member.nickname} shownName={member.shownName} pictureUrl={member.pictureUrl} isAdmin={member.role === "ADMIN"} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-8 pt-4">{children}</main>
       <BottomNav
         isAdmin={member.role === "ADMIN"}

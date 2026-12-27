@@ -164,7 +164,7 @@ export default async function AdminMembersPage({
       <section className="rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 shadow-sm">
         <p className="text-sm font-bold text-neutral-800">🏫 団体登録用の名簿</p>
         <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
-          練習場所（公共施設）の団体登録に使う、住所・勤務地の市区町村別の人数を画面で見られます。元データ（姓・名・住所・勤務地）はCSVでダウンロードできます。
+          練習場所（公共施設）の団体登録に使う、住所・勤務地の市区町村別の人数を画面で見られます。元データ（姓・名・自己紹介の名前・住所・勤務地）はCSVでダウンロードできます。
         </p>
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           <Link href="/admin/members/roster" className="rounded-lg bg-neutral-900 py-2 text-center text-sm font-bold text-white">
@@ -183,7 +183,7 @@ export default async function AdminMembersPage({
         <section className="rounded-2xl border border-orange-200 bg-orange-50/60 px-4 py-3.5">
           <p className="text-sm font-bold text-neutral-800">🔒 保険用の名簿</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
-            あなたは生年月日の閲覧権限を持っています。姓・名・生年月日・年齢・性別の一覧をCSVでダウンロードできます。取り扱いに注意してください。
+            あなたは生年月日の閲覧権限を持っています。姓・名・自己紹介の名前・生年月日・年齢・性別の一覧をCSVでダウンロードできます。取り扱いに注意してください。
           </p>
           <form action="/api/admin/members/export" method="GET" className="mt-2.5">
             <button type="submit" className="w-full rounded-lg bg-neutral-900 py-2 text-sm font-bold text-white">
@@ -206,7 +206,7 @@ export default async function AdminMembersPage({
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5">
                   <Avatar name={m.displayName} pictureUrl={m.pictureUrl} size={32} />
                   <p className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-sm font-semibold text-neutral-800">
-                    <span className="truncate">{m.displayName}</span>
+                    <span className="truncate">{m.shownName}</span>
                     {m.role === "ADMIN" && (
                       <span className="rounded-full bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">管理者</span>
                     )}
@@ -300,7 +300,7 @@ export default async function AdminMembersPage({
                         <form action={`/api/admin/members/${m.id}`} method="POST">
                           <input type="hidden" name="action" value="withdraw" />
                           <ConfirmSubmitButton
-                            message={`${m.displayName}さんの退部処理をしますか？\n生年月日・性別・お住まい・勤務地・メールアドレスを削除し、ログインできなくします（名前と過去の出欠は残ります）。登録しているお子さんの情報も削除します。`}
+                            message={`${m.shownName}さんの退部処理をしますか？\n生年月日・性別・お住まい・勤務地・メールアドレスを削除し、ログインできなくします（名前と過去の出欠は残ります）。登録しているお子さんの情報も削除します。`}
                             className={`${btn} text-amber-700`}
                           >
                             退部処理
@@ -311,7 +311,7 @@ export default async function AdminMembersPage({
                         <form action={`/api/admin/members/${m.id}`} method="POST">
                           <input type="hidden" name="action" value="purge" />
                           <ConfirmSubmitButton
-                            message={`${m.displayName}さんを完全に削除しますか？\n出欠の記録や登録しているお子さんも含めてすべて消え、元に戻せません。`}
+                            message={`${m.shownName}さんを完全に削除しますか？\n出欠の記録や登録しているお子さんも含めてすべて消え、元に戻せません。`}
                             className={`${btn} text-red-600`}
                           >
                             完全に削除

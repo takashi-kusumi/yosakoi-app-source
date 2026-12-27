@@ -105,7 +105,7 @@ export const memberIntros = pgTable("member_intros", {
     .primaryKey()
     .references(() => members.id, { onDelete: "cascade" }),
   nickname: text("nickname").notNull(), // カードに大きく出す呼び名（例: くすみん）
-  joinedYear: integer("joined_year"), // 入部した年
+  joinedYear: integer("joined_year"), // 入部した年度（4月〜翌3月。2027年4月より前でも、次の年度を選べる）
   reason: text("reason"), // 入部した理由
   job: text("job"), // お仕事
   mainRole: text("main_role"), // メインの役割（自由記入）

@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { memberIntros } from "@/db/schema";
 import { getLoggedInMember } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
-import { introFromForm } from "@/lib/intro";
+import { getIntro, introFromForm } from "@/lib/intro";
 
 /** 自分の自己紹介を保存する（承認待ちの人も書ける。承認されるまで、ほかのメンバーには見えない） */
 export async function POST(request: NextRequest) {
@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   if (member.isGuest) return redirectWithMessage(request, "/dashboard", { error: "この操作はできません" });
 
   const formData = await request.formData();
-  const parsed = introFromForm(formData);
+  const parsed = introFromForm(formData, !!(await getIntro(member.id))?.hasPhoto);
   const formPage = member.isApproved ? "/me/intro" : "/pending";
   if (!parsed.value) return redirectWithMessage(request, formPage, { error: parsed.error ?? "入力が正しくありません" });
 

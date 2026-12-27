@@ -8,7 +8,7 @@ export function ProxyRespondForm({
   showRoles = false,
 }: {
   action: string;
-  options: { id: string; displayName: string; currentLabel: string | null }[];
+  options: { id: string; name: string; currentLabel: string | null }[];
   /** 複数日の予定の各日（"YYYY-MM-DD" と表示名）。2日以上あるときだけ参加日を選べる */
   days?: { key: string; label: string }[];
   /** よさこい祭りなら、役割も選べる */
@@ -37,7 +37,7 @@ export function ProxyRespondForm({
             <optgroup label="未回答">
               {unanswered.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.displayName}
+                  {o.name}
                 </option>
               ))}
             </optgroup>
@@ -46,7 +46,7 @@ export function ProxyRespondForm({
             <optgroup label="回答済み（上書きされます）">
               {answered.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.displayName}（今: {o.currentLabel}）
+                  {o.name}（今: {o.currentLabel}）
                 </option>
               ))}
             </optgroup>

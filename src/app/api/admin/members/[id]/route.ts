@@ -3,6 +3,7 @@ import { features } from "@/orgs";
 import { db } from "@/db";
 import { members, memberPrivateInfo } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
+import { memberColumns } from "@/lib/memberName";
 import { requireAdmin } from "@/lib/auth";
 import { redirectWithMessage } from "@/lib/formRedirect";
 import { canViewPersonalInfo } from "@/lib/personalInfo";
@@ -31,7 +32,7 @@ export async function POST(
   if (action === "approve" || action === "decline") {
     // 承認待ちの人を承認する／お断りする（管理者ならだれでもできる）。お断りは「利用停止」と同じ扱いで、
     // メンバー管理の「利用再開」を押すと、承認待ちに戻る
-    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    const [target] = await db.select(memberColumns).from(members).where(eq(members.id, memberId)).limit(1);
     if (!target || target.isGuest || target.isApproved || !target.isActive) {
       return redirectWithMessage(request, "/admin/members", { error: "承認待ちの人が見つかりません（ほかの管理者が対応済みかもしれません）" });
     }
@@ -41,19 +42,19 @@ export async function POST(
       }
       await db.update(members).set({ isApproved: true, updatedAt: new Date() }).where(eq(members.id, memberId));
       return redirectWithMessage(request, "/admin/members", {
-        ok: `${target.displayName}さんを承認しました（次に開いたときから使えます）`,
+        ok: `${target.shownName}さんを承認しました（次に開いたときから使えます）`,
       });
     }
     await db.update(members).set({ isActive: false, updatedAt: new Date() }).where(eq(members.id, memberId));
     return redirectWithMessage(request, "/admin/members", {
-      ok: `${target.displayName}さんをお断りしました（利用停止にしました）`,
+      ok: `${target.shownName}さんをお断りしました（利用停止にしました）`,
     });
   }
 
   if (action === "setCategory") {
     // メンバー区分を管理者が設定する（区分を選ぶ前に登録した人の分を入れるため。自分の分も設定できる）
     const category = memberCategoryFromForm(formData);
-    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    const [target] = await db.select(memberColumns).from(members).where(eq(members.id, memberId)).limit(1);
     if (!target || target.isGuest) {
       return redirectWithMessage(request, "/admin/members", { error: "メンバーが見つかりません" });
     }
@@ -62,12 +63,12 @@ export async function POST(
     }
     await db.update(members).set({ memberCategory: category, updatedAt: new Date() }).where(eq(members.id, memberId));
     return redirectWithMessage(request, `/admin/members#m-${memberId}`, {
-      ok: `${target.displayName}さんの区分を「${memberCategoryLabel(category)}」にしました`,
+      ok: `${target.shownName}さんの区分を「${memberCategoryLabel(category)}」にしました`,
     });
   }
 
   if (action === "toggleRole") {
-    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    const [target] = await db.select(memberColumns).from(members).where(eq(members.id, memberId)).limit(1);
     if (target) {
       const nextRole = target.role === "ADMIN" ? "MEMBER" : "ADMIN";
       if (target.role === "ADMIN" && target.id === admin.id) {
@@ -86,7 +87,7 @@ export async function POST(
         .where(eq(members.id, memberId));
     }
   } else if (action === "toggleActive") {
-    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    const [target] = await db.select(memberColumns).from(members).where(eq(members.id, memberId)).limit(1);
     if (target) {
       if (target.id === admin.id) {
         return redirectWithMessage(request, "/admin/members", {
@@ -107,7 +108,7 @@ export async function POST(
     if (!(await canViewPersonalInfo(admin))) {
       return redirectWithMessage(request, "/admin/members", { error: "この操作はできません" });
     }
-    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    const [target] = await db.select(memberColumns).from(members).where(eq(members.id, memberId)).limit(1);
     if (!target || target.id === admin.id) {
       return redirectWithMessage(request, "/admin/members", { error: "自分自身の権限は変更できません" });
     }
@@ -120,15 +121,15 @@ export async function POST(
       .where(eq(members.id, memberId));
     return redirectWithMessage(request, "/admin/members", {
       ok: target.canViewPersonalInfo
-        ? `${target.displayName}さんの生年月日の閲覧権限を外しました`
-        : `${target.displayName}さんが生年月日を閲覧できるようにしました`,
+        ? `${target.shownName}さんの生年月日の閲覧権限を外しました`
+        : `${target.shownName}さんが生年月日を閲覧できるようにしました`,
     });
   } else if (action === "togglePassIssuer") {
     // 入館証発行担当（メールアドレスを見られる）の付け外しは、マスター管理者だけができる（この機能がオンの団体だけ）
     if (!features.passIssuer || !(await isMasterAdmin(admin))) {
       return redirectWithMessage(request, "/admin/members", { error: "この操作はできません" });
     }
-    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    const [target] = await db.select(memberColumns).from(members).where(eq(members.id, memberId)).limit(1);
     if (!target || target.isGuest) {
       return redirectWithMessage(request, "/admin/members", { error: "メンバーが見つかりません" });
     }
@@ -141,15 +142,15 @@ export async function POST(
       .where(eq(members.id, memberId));
     return redirectWithMessage(request, `/admin/members#m-${memberId}`, {
       ok: target.canIssuePass
-        ? `${target.displayName}さんの入館証発行担当を外しました`
-        : `${target.displayName}さんを入館証発行担当にしました（出欠CSVでメールアドレスが見られます）`,
+        ? `${target.shownName}さんの入館証発行担当を外しました`
+        : `${target.shownName}さんを入館証発行担当にしました（出欠CSVでメールアドレスが見られます）`,
     });
   } else if (action === "toggleTreasurer") {
     // 会計担当（会費の請求・入金チェックを使える人）の付け外しは、マスター管理者だけができる（この機能がオンの団体だけ）
     if (!features.fees || !(await isMasterAdmin(admin))) {
       return redirectWithMessage(request, "/admin/members", { error: "この操作はできません" });
     }
-    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    const [target] = await db.select(memberColumns).from(members).where(eq(members.id, memberId)).limit(1);
     if (!target || target.isGuest) {
       return redirectWithMessage(request, "/admin/members", { error: "メンバーが見つかりません" });
     }
@@ -162,15 +163,15 @@ export async function POST(
       .where(eq(members.id, memberId));
     return redirectWithMessage(request, `/admin/members#m-${memberId}`, {
       ok: target.isTreasurer
-        ? `${target.displayName}さんの会計担当を外しました`
-        : `${target.displayName}さんを会計担当にしました（ホームに「会費の管理」が出ます）`,
+        ? `${target.shownName}さんの会計担当を外しました`
+        : `${target.shownName}さんを会計担当にしました（ホームに「会費の管理」が出ます）`,
     });
   } else if (action === "withdraw" || action === "purge") {
     // 退部処理・完全削除は、マスター管理者だけができる（画面にもマスター管理者にだけ表示する）
     if (!(await isMasterAdmin(admin))) {
       return redirectWithMessage(request, "/admin/members", { error: "この操作はできません" });
     }
-    const [target] = await db.select().from(members).where(eq(members.id, memberId)).limit(1);
+    const [target] = await db.select(memberColumns).from(members).where(eq(members.id, memberId)).limit(1);
     if (!target || target.isGuest) {
       return redirectWithMessage(request, "/admin/members", { error: "メンバーが見つかりません" });
     }
@@ -207,12 +208,12 @@ export async function POST(
           .where(eq(members.id, target.id));
       });
       return redirectWithMessage(request, "/admin/members", {
-        ok: `${target.displayName}さんの退部処理をしました（個人情報を削除し、利用停止にしました）`,
+        ok: `${target.shownName}さんの退部処理をしました（個人情報を削除し、利用停止にしました）`,
       });
     }
     // 完全削除: 出欠の記録なども含めて、すべて消す（関連する記録は自動で削除される）
     await db.delete(members).where(eq(members.id, target.id));
-    return redirectWithMessage(request, "/admin/members", { ok: `${target.displayName}さんを完全に削除しました` });
+    return redirectWithMessage(request, "/admin/members", { ok: `${target.shownName}さんを完全に削除しました` });
   }
 
   return redirectWithMessage(request, "/admin/members");

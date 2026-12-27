@@ -1,5 +1,8 @@
 export const MAX_NAME_LENGTH = 30;
 
+/** CSVの、姓・名のとなりに出す列（自己紹介のニックネーム。まだの人・お子さん・体験者は空欄） */
+export const NICKNAME_HEADER = "自己紹介の名前";
+
 /** メールアドレスの入力を整える。空なら null、形式が正しくなければ undefined（エラー） */
 export function normalizeEmail(value: FormDataEntryValue | null): string | null | undefined {
   const v = String(value ?? "").trim();

@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { shownNameSql } from "@/lib/memberName";
 import { db } from "@/db";
 import {
   events,
@@ -200,7 +201,7 @@ export async function pendingCandidates(charge: Charge): Promise<{ id: string; n
   const haveSet = new Set(have.map((h) => h.memberId));
   const missing = ids.filter((i) => !haveSet.has(i));
   if (missing.length === 0) return [];
-  const rows = await db.select({ id: members.id, name: members.displayName }).from(members).where(inArray(members.id, missing));
+  const rows = await db.select({ id: members.id, name: shownNameSql }).from(members).where(inArray(members.id, missing));
   return rows.sort((a, b) => a.name.localeCompare(b.name, "ja"));
 }
 

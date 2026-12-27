@@ -11,6 +11,8 @@ export type PassListRow = {
   /** 姓と名（スペースの無い名前は、全体を姓に入れて名は空） */
   lastName: string;
   firstName: string;
+  /** 自己紹介の名前（CSVだけに出す。まだの人は空） */
+  nickname: string;
   /** メールアドレス（見せてよい人にだけ渡す。見せない場合は null） */
   email: string | null;
   /** 「メンバー」「子ども（○○さんの家族）」「体験参加」 */
@@ -34,6 +36,7 @@ export type PassList = {
 /**
  * 入館証用リスト。この予定に「参加」「調整中」の人だけを、参加→調整中の順に並べる。
  * 画面とCSV（/api/admin/events/[id]/pass-export）の両方がこの結果を使う（中身がずれないように）。
+ * 「自己紹介の名前」の列はCSVだけに出す（画面のコピーは、貼り付け先の列がずれないように足さない）。
  * メールアドレスは showEmail が true のときだけ入れる。
  */
 export async function getPassList(eventId: string, showEmail: boolean): Promise<PassList | null> {
@@ -52,10 +55,11 @@ export async function getPassList(eventId: string, showEmail: boolean): Promise<
     name: member.displayName,
     lastName: splitFullName(member.displayName).last,
     firstName: splitFullName(member.displayName).first,
+    nickname: member.nickname ?? "",
     email: showEmail ? (member.googleEmail ?? member.guestEmail ?? "") : null,
     kind: member.isGuest
       ? member.parentId
-        ? `子ども（${detail.nameById.get(member.parentId) ?? ""}さんの家族）`
+        ? `子ども（${detail.realNameById.get(member.parentId) ?? ""}さんの家族）`
         : "体験参加"
       : "メンバー",
     status: response.status as "ATTENDING" | "UNDECIDED",

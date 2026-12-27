@@ -8,7 +8,7 @@ import { FlashMessage } from "@/components/FlashMessage";
 import { IntroTile } from "@/components/IntroCard";
 import { EmptyState, PageTitle, primaryButton } from "@/components/ui";
 
-/** メンバー紹介（自己紹介カードの一覧）。入部年で絞り込める */
+/** メンバー紹介（自己紹介カードの一覧）。入部年度で絞り込める */
 export default async function MembersPage({
   searchParams,
 }: {
@@ -59,7 +59,7 @@ export default async function MembersPage({
           </Link>
           {years.map((y) => (
             <Link key={y} href={`/members?year=${y}`} className={chip(selectedYear === y)}>
-              {y}年入部
+              {y}年度入部
             </Link>
           ))}
         </div>

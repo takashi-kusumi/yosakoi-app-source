@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq, isNull, notInArray } from "drizzle-orm";
+import { shownNameSql } from "@/lib/memberName";
 import { db } from "@/db";
 import { feeCharges, feeItems, members } from "@/db/schema";
 import { FlashMessage } from "@/components/FlashMessage";
@@ -33,7 +34,7 @@ export default async function FeeDetailPage({
   if (!charge) notFound();
 
   const itemRows = await db
-    .select({ item: feeItems, name: members.displayName, active: members.isActive })
+    .select({ item: feeItems, name: shownNameSql, active: members.isActive })
     .from(feeItems)
     .innerJoin(members, eq(members.id, feeItems.memberId))
     .where(eq(feeItems.chargeId, id))
@@ -60,7 +61,7 @@ export default async function FeeDetailPage({
   const lodgingUnansweredIds = new Set(lodgingUnanswered.map((r) => r.item.memberId));
   const inList = itemRows.map((r) => r.item.memberId);
   const addable = await db
-    .select({ id: members.id, name: members.displayName })
+    .select({ id: members.id, name: shownNameSql })
     .from(members)
     .where(
       and(

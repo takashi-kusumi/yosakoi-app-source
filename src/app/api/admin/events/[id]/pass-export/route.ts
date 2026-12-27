@@ -2,6 +2,7 @@ import { csvCell } from "@/lib/csv";
 import { NextRequest, NextResponse } from "next/server";
 import { features } from "@/orgs";
 import { resolveAppUrl } from "@/lib/appUrl";
+import { NICKNAME_HEADER } from "@/lib/profile";
 import { getPassList } from "@/lib/passList";
 import { getAttendanceExportAccess } from "@/lib/passIssuer";
 
@@ -33,6 +34,7 @@ export async function GET(
     [
       "姓",
       "名",
+      NICKNAME_HEADER,
       ...(showEmail ? ["メールアドレス"] : []),
       "種別",
       "回答",
@@ -44,6 +46,7 @@ export async function GET(
       [
         csvCell(r.lastName),
         csvCell(r.firstName),
+        csvCell(r.nickname),
         ...(showEmail ? [csvCell(r.email ?? "")] : []),
         csvCell(r.kind),
         csvCell(r.statusLabel),
